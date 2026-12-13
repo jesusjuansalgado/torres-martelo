@@ -497,7 +497,7 @@
         if (e.kind === 'out') {
           const ms = WALL_MERLONS[wi];
           machicolation(e, Hs.walk, 2, ms === 'square' ? { step: 1.1, merlons: 'square', mstep: 1.65 } : { step: 0.85, merlons: ms, wall: true, mstep: 1.9 });
-          if (e.L > 6 && wi !== 0) slits(e, [3.2], 5.5);   // the SE curtain is plain from end to end (photos from the south-east)
+          // no slits: the curtains are plain ashlar outside (photos from all round); the only opening is the niche's window
         }
         if (e.kind === 'court' && e.L > 1.5) walkRails.push(e);   // railing on the wall walk, built once the stairs are placed
       });
@@ -529,20 +529,26 @@
     // fields to the south-east): plain ashlar with one slit at mid-height a third of the way from the curtain, and a few
     // stones jutting out below the eaves; no window
     roofedTower(DATA.keep, Hs.east, 0.45, true, e => {
+      if (e.ox > 0.9 && e.L > 5) {   // east face (photo from the east): one slit near its south end, jutting stones high up, no window
+        const T = f => e.L * (1 - f);                                    // f measured from the south end
+        { const [x, z] = along(e, T(0.23), 0.04); box('dark', 0.15, 1.3, 0.06, x, 2.9, z, e.ry); }
+        [[0.32, 6.0], [0.62, 7.0], [0.8, 6.5]].forEach(([f, y]) => { const [x, z] = along(e, T(f), 0.1); box('stone2', 0.26, 0.22, 0.3, x, y, z, e.ry); });
+        return true;
+      }
       if (e.oz < 0.9 || e.L < 5) return false;
       const t = e.L * 0.66;                                              // the edge runs from the east corner towards the curtain
       { const [x, z] = along(e, t, 0.04); box('dark', 0.16, 1.0, 0.06, x, 3.5, z, e.ry); }
       [[0.6, 6.4], [0.33, 7.3], [0.18, 7.0]].forEach(([f, y]) => { const [x, z] = along(e, e.L * f, 0.1); box('stone2', 0.26, 0.22, 0.3, x, y, z, e.ry); });
       return true;
     });
-    roofedTower(DATA.towerN, Hs.towerN, 0.45);
-    // north tower: the top of its south face, above the roof of the range against it (photos from the east tower's
-    // terrace and from the fields to the south-east): a green-framed window under the eaves towards its west end and
-    // a small dark window towards its east end
+    roofedTower(DATA.towerN, Hs.towerN, 0.45, false, e => e.ox > 0.9 && e.L > 2);
+    // north tower: its east face (photos from the east and from the east tower's terrace): a two-light window just
+    // under the eaves, towards the south end, and a slit below it
     {
-      const e = edgesOf(DATA.towerN).find(e => e.oz > 0.9 && e.L > 5);   // runs from the east end westwards
-      framedWindow(e, e.L * 0.78, Hs.towerN - 1.25, 0.55, 0.85);
-      const [x, z] = along(e, e.L * 0.12, 0.04); box('dark', 0.32, 0.45, 0.06, x, Hs.towerN - 0.85, z, e.ry);
+      const e = edgesOf(DATA.towerN).find(e => e.ox > 0.9 && e.L > 2);   // runs from the north end southwards
+      const t = e.L * 0.7;
+      framedWindow(e, t, Hs.towerN - 1.25, 0.6, 0.85);
+      const [x, z] = along(e, e.L * 0.65, 0.04); box('dark', 0.15, 0.8, 0.06, x, 5.6, z, e.ry);
     }
     // west tower (drone photo from the south): a green two-pane window in its south face, a little west of the middle,
     // with a slit lower down; and a dark doorway, set back under the eaves, where the wall walk of the SW curtain
@@ -586,8 +592,7 @@
           const q = [0 + 0.991 * KS + 0.135 * 4.8, 12 - 0.135 * KS + 0.991 * 4.8], t = (q[0] - e.a[0]) * e.dx + (q[1] - e.a[1]) * e.dz;
           const [x, z] = along(e, t, 0.04); box('dark', 0.16, 0.85, 0.06, x, 7.45, z, e.ry);
         } else if (e.kind === 'out') {
-          slits(e, [2.6], 3);
-          for (const d of [-0.28, 0.28]) opening(e, e.L / 2 + d, 7.5, 0.32, 0.8, 'arch');
+          slits(e, [2.6], 3);   // the short west face: one slit, no windows up top (nothing inside answers to them)
         }
       });
       // roof terrace (orthophoto and drone photo): a large pale platform fills most of the space inside the parapet,
