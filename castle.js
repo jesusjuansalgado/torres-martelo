@@ -446,8 +446,18 @@
         });
       });
     }
+    // the recess off the terrace by the shed (photos): a broad lintelled opening into the thickness of the north wall,
+    // a stone seat along each side and a small window at the back. The wall's outline is cut back for it here; the
+    // masonry under its floor and over its lintel, and the window wall at the back, are built with the terrace
+    const NICHE = (() => {
+      const e = edgesOf(DATA.walls[3]).filter(e => e.kind === 'court' && e.L > 2 && Math.min(e.a[0], e.b[0]) > 7)
+        .sort((a, b) => a.a[0] + a.b[0] - b.a[0] - b.b[0])[0];
+      const W = 1.7, D = 1.95, t0 = e.L / 2 - W / 2, t1 = e.L / 2 + W / 2, pts = DATA.walls[3].slice();
+      pts.splice(pts.indexOf(e.a) + 1, 0, along(e, t0, 0), along(e, t0, -D), along(e, t1, -D), along(e, t1, 0));
+      return { e, W, D, pts };
+    })();
     DATA.walls.forEach((w, wi) => {
-      extrude('stone', w, BASE, Hs.walk);
+      extrude('stone', wi === 3 ? NICHE.pts : w, BASE, Hs.walk);
       edgesOf(w).forEach(e => {
         if (e.kind === 'out') {
           const ms = WALL_MERLONS[wi];
@@ -900,7 +910,30 @@
         const [px, pz] = along(et, et.L / 2, tw / 2); box('stone3', et.L, 0.04, tw, px, TH, pz, et.ry);
         const pts = [0.1, et.L - 0.1].map(t => { const [rx, rz] = along(et, t, tw - 0.05); box('iron', 0.04, 1.0, 0.04, rx, TH, rz, et.ry); return new THREE.Vector3(rx, TH + 1.0, rz); });
         rail(pts);
-        opening(et, et.L / 2, TH, 0.9, 1.9, 'rect'); }                  // door into the wall
+      }
+      {
+        const N = NICHE, e = N.e, tm = e.L / 2, H = 2.4, W = N.W;
+        const blk = (key, t, d0, d1, y, h, w) => { const [x, z] = along(e, t, -(d0 + d1) / 2); box(key, w, h, d1 - d0, x, y, z, e.ry); };
+        blk('stone', tm, 0, N.D, BASE, TH - BASE, W + 0.02);                  // masonry under the floor
+        blk('stone', tm, 0, N.D, TH + H, Hs.walk - TH - H, W + 0.02);         // and over the lintel, up to the wall walk
+        blk('stone3', tm, 0, N.D, TH, 0.04, W);                               // floor slabs
+        surround(e, tm, TH, W, H, 'rect');
+        // the window wall at the back, with a small square window deep in it
+        const d0 = 1.35, d1 = N.D + 0.01, ww = 0.5, wy = TH + 0.85, wh = 0.75, sw = (W - ww) / 2;
+        for (const sd of [-1, 1]) blk('stone', tm + sd * (ww / 2 + sw / 2), d0, d1, TH, H, sw);
+        blk('stone', tm, d0, d1, TH, wy - TH, ww); blk('stone', tm, d0, d1, wy + wh, TH + H - wy - wh, ww);
+        blk('dressed', tm, d0 - 0.06, d0 + 0.1, wy - 0.06, 0.06, ww + 0.16);   // its stone sill
+        blk('light', tm, d1 - 0.04, d1 - 0.02, wy, wh, ww);
+        { const c = along(e, tm, -(d1 - 0.046)); (POI.wins || (POI.wins = [])).push({ c: [c[0], wy + wh / 2, c[1]], n: [-e.ox, -e.oz], w: ww, h: wh }); }
+        // the two seats, facing each other along the sides
+        for (const sd of [-1, 1]) { blk('stone2', tm + sd * (W / 2 - 0.2), 0.12, d0, TH, 0.44, 0.4); blk('dressed', tm + sd * (W / 2 - 0.21), 0.1, d0, TH + 0.44, 0.05, 0.44); }
+        // and the window as it shows on the outer face of the wall
+        const eo = edgesOf(DATA.walls[3]).filter(q => q.kind === 'out').sort((a, b) => b.L - a.L)[0], P = along(e, tm, -2.0);
+        const to = (P[0] - eo.a[0]) * eo.dx + (P[1] - eo.a[1]) * eo.dz, [ox, oz] = along(eo, to, 0.03);
+        box('dark', ww - 0.1, wh - 0.05, 0.04, ox, wy + 0.03, oz, eo.ry);
+        { const [sx, sz] = along(eo, to, 0.08); box('dressed', ww + 0.1, 0.08, 0.16, sx, wy - 0.05, sz, eo.ry); }
+        POI.niche = { front: along(e, tm, 1.0), inside: along(e, tm, -0.9), win: [along(e, tm, -1.9)[0], wy + 0.4, along(e, tm, -1.9)[1]] };
+      }
       // the terrace runs on round the corner and along the courtyard face of the east tower as a raised walkway
       // (courtyard photo looking east); the upper flight climbs from it westwards along the north curtain to the walk
       { const [x, z] = along(es2, es2.L / 2, tw / 2); box('stone2', es2.L + 0.3, TH, tw, x, 0, z, es2.ry);
