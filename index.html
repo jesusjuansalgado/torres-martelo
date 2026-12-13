@@ -40,7 +40,13 @@ input[type=range]{width:140px;accent-color:var(--acc)}
 .fhint[hidden]{display:none}
 .fjump{position:absolute;right:22px;bottom:96px;width:72px;height:72px;border-radius:50%;font-size:30px;z-index:3;touch-action:none}.fjump[hidden]{display:none}
 .fbal{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);min-height:52px;padding:0 20px;font-size:18px;z-index:3;background:var(--acc);color:#1d282a;border-color:var(--acc)}.fbal[hidden]{display:none}
-.fjump.fvent{bottom:180px}
+.fjump.fvent{bottom:96px}.fjump.up{bottom:180px}
+.fpanel{position:absolute;left:16px;top:16px;width:min(330px,calc(100% - 32px));padding:12px 14px;border-radius:14px;background:#1d282aeb;border:1px solid #ffffff44;color:#f3efe6;z-index:3;font-size:15px;line-height:1.35}.fpanel[hidden]{display:none}
+.fpanel h3{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;gap:8px}.fpanel h3 span{font-weight:400;color:#e8b33a;font-variant-numeric:tabular-nums}
+.fpanel ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}.fpanel li{display:flex;gap:10px;align-items:center;padding:2px 4px;border-radius:8px}.fpanel li.on{background:#b5573a66}
+.fpanel .k{flex:0 0 112px;display:flex;gap:4px;flex-wrap:wrap}.fpanel kbd{font:600 13px/1 system-ui,sans-serif;padding:4px 6px;border-radius:5px;background:#f3efe6;color:#1d282a;border-bottom:2px solid #9b968c}
+.fpanel .land{margin:8px 0 0;padding-top:8px;border-top:1px solid #ffffff33;color:#e9e3d6}
+@media (max-width:640px){.fpanel{font-size:13.5px;padding:9px 11px}.fpanel .k{flex-basis:84px}.fpanel .kb{display:none}}
 .fhurt{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,#b0000000 35%,#b00000 100%);z-index:2}
 .wfade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .45s;pointer-events:none}
 .whud{position:absolute;left:0;right:0;bottom:0;padding:12px clamp(16px,3vw,32px) 14px;background:linear-gradient(#1d282a00,#1d282ae0 45%)}
@@ -99,6 +105,7 @@ a{color:var(--acc)}
   <button class="fjump" id="fJump" hidden aria-label="Saltar">⤒</button>
   <button class="fjump fvent" id="fVent" hidden aria-label="Bajar">⤓</button>
   <button class="fbal" id="fBal" hidden>🎈</button>
+  <div class="fpanel" id="fPanel" role="region" hidden></div>
   <div class="fhurt" id="fHurt" aria-hidden="true"></div>
   <div class="bar">
     <button id="walk" data-t="walk">Paseo a pie</button>
@@ -1089,7 +1096,7 @@ function balToggle() {
     if (!balNear(f) || f.fallFrom !== null) return;
     f.bal = true; f.vy = 0; bal.vy = 0; bal.home = false; hint(''); fHelp.textContent = '🎈 ' + UIT[tourLang].fbal;
     if (marks) marks.list.forEach(m => (m.sp.visible = false)); if (noSign) noSign.visible = false;
-    fVent.hidden = joy.hidden; fBal.hidden = true;
+    fVent.hidden = fJumpB.hidden = false; fJumpB.classList.add('up'); fBal.hidden = true; balPanel(); fPanel.hidden = false;
   } else {
     if (!balLanded()) return;
     // step out over the side, ahead if there is floor there, else round the basket
@@ -1099,12 +1106,23 @@ function balToggle() {
       if (i === 7) { f.x = bal.x; f.z = bal.z; f.y = bal.y; }
     }
     f.bal = false; f.vy = 0; f.fallFrom = null; f.eye = f.y + 1.62; f.burnBtn = f.ventBtn = false; f.cool = null;
-    bal.flame.visible = false; fVent.hidden = true; hint(''); fHelp.textContent = UIT[tourLang].fhelp;
+    bal.flame.visible = false; fVent.hidden = true; fJumpB.hidden = joy.hidden; fJumpB.classList.remove('up'); fPanel.hidden = true; hint(''); fHelp.textContent = UIT[tourLang].fhelp;
     if (aud && aud.burnG) aud.burnG.gain.setTargetAtTime(0, ac.currentTime, 0.1);
   }
   fBal.textContent = '🎈 ' + UIT[tourLang][f.bal ? 'fleave' : 'fboard'];
 }
 fBal.addEventListener('click', balToggle);
+// the balloon's controls, shown in a card while you are in the basket
+const fPanel = document.getElementById('fPanel');
+function balPanel() {
+  const T = UIT[tourLang].bp, K = (ks, b) => `<span class="k">${ks.map(k => `<kbd class="${b ? 'kb' : ''}">${k}</kbd>`).join('')}${b ? `<kbd>${b}</kbd>` : ''}</span>`;
+  fPanel.setAttribute('aria-label', T.title);
+  fPanel.innerHTML = `<h3>🎈 ${T.title}<span id="fAlt"></span></h3><ul>
+    <li id="bpUp">${K([T.space], '⤒')}${T.up}</li><li id="bpDown">${K(['F'], '⤓')}${T.down}</li>
+    <li>${K(['W', 'A', 'S', 'D'])}${T.move}</li><li>${K(['Q', 'E'])}${T.turn}</li><li>${K([T.shift])}${T.fast}</li><li>${K(['🖱'])}${T.look}</li></ul>
+    <p class="land" id="bpLand"></p>`;
+  fPanel.querySelectorAll('.k').forEach(k => { if (!k.querySelector('kbd:not(.kb)')) k.querySelectorAll('.kb').forEach(x => x.classList.remove('kb')); });
+}
 function stepBal(f, dt, now) {
   let fw = (keys.has('w') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('s') || keys.has('ArrowDown') ? 1 : 0) + f.jv[1];
   let st = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0) + f.jv[0];
@@ -1128,6 +1146,10 @@ function stepBal(f, dt, now) {
   f.x = bal.x; f.z = bal.z; f.y = bal.y + 0.08; f.eye = f.y + 1.58;
   const landed = !hang && bal.y - fl < 0.06;
   fBal.hidden = !landed;
+  { const T = UIT[tourLang].bp, a = document.getElementById('fAlt'), lp = document.getElementById('bpLand');
+    if (a) { a.textContent = Math.round(bal.y - (floorAt(bal.x, bal.z, 9e9)?.y ?? bal.y)) + ' m';
+      document.getElementById('bpUp').classList.toggle('on', up); document.getElementById('bpDown').classList.toggle('on', down);
+      const t = landed ? T.landed : T.air; if (lp.textContent !== t) lp.textContent = t; } }
   // looking down, you lean out over the rim
   const lean = Math.max(0, Math.min(1, (f.pitch - 0.15) / 0.6)) * 0.62;
   cam.position.set(f.x - Math.sin(f.yaw) * lean, f.eye + lean * 0.12, f.z - Math.cos(f.yaw) * lean); eul.set(-f.pitch, f.yaw, 0); cam.quaternion.setFromEuler(eul);
@@ -1164,7 +1186,7 @@ function endFree() {
   if (!free) return;
   if (aud) { aud.birdsG.gain.setTargetAtTime(0, ac.currentTime, 0.4); aud.windG.gain.setTargetAtTime(0, ac.currentTime, 0.4); }
   if (free.bal && !balLanded()) { Object.assign(bal, { x: BAL_HOME[0], y: BAL_HOME[1], z: BAL_HOME[2], vy: 0, home: true }); bal.g.position.set(...BAL_HOME); bal.g.rotation.set(0, 0, 0); }
-  bal.flame.visible = false; fBal.hidden = fVent.hidden = true; if (aud && aud.burnG) aud.burnG.gain.setTargetAtTime(0, ac.currentTime, 0.1);
+  bal.flame.visible = false; fBal.hidden = fVent.hidden = fPanel.hidden = true; fJumpB.classList.remove('up'); if (aud && aud.burnG) aud.burnG.gain.setTargetAtTime(0, ac.currentTime, 0.1);
   fHelp.textContent = UIT[tourLang].fhelp;
   free = null; keys.clear(); stage.classList.remove('walking'); fhud.hidden = true; fade.style.opacity = 0;
   if (marks) marks.grp.visible = false; hint(''); fHurt.style.opacity = 0; document.getElementById('fJump').hidden = true;
@@ -1410,17 +1432,17 @@ const UIT = {
   es: { sub: 'Planta del Catastro, alturas y terreno del LiDAR del IGN, detalles según fotografías. Arrastra para girar, usa la rueda o pellizca para acercar.',
     history: 'Historia', court: 'Patio de armas', top: 'Planta', sun: 'Sol',
     walk: 'Paseo a pie', info: 'Información', gate: 'Entrada y puente', keep: 'Torre del homenaje', east: 'Torre este', ortho: 'Ortofoto en el suelo', solo: 'Solo ortofoto', spin: 'Girar', lang: 'Idioma',
-    hear: '🔊 Toca para oír la narración', free: 'Explorar', fexit: 'Salir', fhelp: 'W A S D o flechas para andar · Q E o ← → para girar · Mayús para correr · Espacio para saltar · arrastra para mirar · las flechas verdes marcan puertas y escaleras · ¡cuidado con los bordes!', fdoor: 'Puerta: camina hacia ella para entrar', fstair: 'Escalera', fno: 'Por esta puerta no se puede pasar', fboard: 'Subir al globo', fleave: 'Bajar del globo', fbaln: 'Globo: pulsa B o el botón para subir', fbal: 'Espacio o ⤒: quemador, sube · F o ⤓: abre la válvula, baja · W A S D: avanza · Q E: gira · posado en el suelo, B para bajar', narr: 'Narración', exit: 'Salir del paseo', look: 'Arrastra para mirar alrededor', end: 'Fin del paseo', back: 'Volver al modelo', pause: 'Pausa', resume: 'Seguir',
+    hear: '🔊 Toca para oír la narración', free: 'Explorar', fexit: 'Salir', fhelp: 'W A S D o flechas para andar · Q E o ← → para girar · Mayús para correr · Espacio para saltar · arrastra para mirar · las flechas verdes marcan puertas y escaleras · ¡cuidado con los bordes!', fdoor: 'Puerta: camina hacia ella para entrar', fstair: 'Escalera', fno: 'Por esta puerta no se puede pasar', fboard: 'Subir al globo', fleave: 'Bajar del globo', fbaln: 'Globo: pulsa B o el botón para subir', bp: { title: 'Globo', space: 'Espacio', shift: 'Mayús', up: 'Subir: el quemador calienta el aire (mantén pulsado)', down: 'Bajar: abre la válvula (mantén pulsado)', move: 'Avanzar, retroceder, de lado', turn: 'Girar', fast: 'Más rápido', look: 'Arrastra para mirar; mira abajo para asomarte', air: 'Para bajar del globo, primero posa la barquilla en el suelo (F o ⤓).', landed: 'Posado: pulsa B o «Bajar del globo».' }, fbal: 'Espacio o ⤒: quemador, sube · F o ⤓: abre la válvula, baja · W A S D: avanza · Q E: gira · posado en el suelo, B para bajar', narr: 'Narración', exit: 'Salir del paseo', look: 'Arrastra para mirar alrededor', end: 'Fin del paseo', back: 'Volver al modelo', pause: 'Pausa', resume: 'Seguir',
     iclose: 'Cerrar información', canvas: 'Modelo 3D del Castelo de Vimianzo: arrastra para girar, rueda o pellizco para acercar' },
   gl: { sub: 'Planta do Catastro, alturas e terreo do LiDAR do IGN, detalles segundo fotografías. Arrastra para xirar, usa a roda ou belisca para achegar.',
     history: 'Historia', court: 'Patio de armas', top: 'Planta', sun: 'Sol',
     walk: 'Paseo a pé', info: 'Información', gate: 'Entrada e ponte', keep: 'Torre da homenaxe', east: 'Torre leste', ortho: 'Ortofoto no chan', solo: 'Só ortofoto', spin: 'Xirar', lang: 'Lingua',
-    hear: '🔊 Toca para escoitar a narración', free: 'Explorar', fexit: 'Saír', fhelp: 'W A S D ou frechas para andar · Q E ou ← → para xirar · Maiús para correr · Espazo para saltar · arrastra para mirar · as frechas verdes marcan portas e escaleiras · coidado cos bordos!', fdoor: 'Porta: camiña cara a ela para entrar', fstair: 'Escaleira', fno: 'Por esta porta non se pode pasar', fboard: 'Subir ao globo', fleave: 'Baixar do globo', fbaln: 'Globo: preme B ou o botón para subir', fbal: 'Espazo ou ⤒: queimador, sobe · F ou ⤓: abre a válvula, baixa · W A S D: avanza · Q E: xira · pousado no chan, B para baixar', narr: 'Narración', exit: 'Saír do paseo', look: 'Arrastra para mirar arredor', end: 'Fin do paseo', back: 'Volver ao modelo', pause: 'Pausa', resume: 'Seguir',
+    hear: '🔊 Toca para escoitar a narración', free: 'Explorar', fexit: 'Saír', fhelp: 'W A S D ou frechas para andar · Q E ou ← → para xirar · Maiús para correr · Espazo para saltar · arrastra para mirar · as frechas verdes marcan portas e escaleiras · coidado cos bordos!', fdoor: 'Porta: camiña cara a ela para entrar', fstair: 'Escaleira', fno: 'Por esta porta non se pode pasar', fboard: 'Subir ao globo', fleave: 'Baixar do globo', fbaln: 'Globo: preme B ou o botón para subir', bp: { title: 'Globo', space: 'Espazo', shift: 'Maiús', up: 'Subir: o queimador quenta o aire (mantén premido)', down: 'Baixar: abre a válvula (mantén premido)', move: 'Avanzar, recuar, de lado', turn: 'Xirar', fast: 'Máis rápido', look: 'Arrastra para mirar; mira abaixo para asomarte', air: 'Para baixar do globo, primeiro pousa a barquiña no chan (F ou ⤓).', landed: 'Pousado: preme B ou «Baixar do globo».' }, fbal: 'Espazo ou ⤒: queimador, sobe · F ou ⤓: abre a válvula, baixa · W A S D: avanza · Q E: xira · pousado no chan, B para baixar', narr: 'Narración', exit: 'Saír do paseo', look: 'Arrastra para mirar arredor', end: 'Fin do paseo', back: 'Volver ao modelo', pause: 'Pausa', resume: 'Seguir',
     iclose: 'Pechar información', canvas: 'Modelo 3D do Castelo de Vimianzo: arrastra para xirar, roda ou belisco para achegar' },
   en: { sub: 'Plan from the Spanish Land Registry, heights and terrain from IGN LiDAR, details from photographs. Drag to turn, use the wheel or pinch to zoom.',
     history: 'History', court: 'Parade ground', top: 'Plan', sun: 'Sun',
     walk: 'Walk-through', info: 'Information', gate: 'Entrance and bridge', keep: 'Keep', east: 'East tower', ortho: 'Orthophoto on the ground', solo: 'Orthophoto only', spin: 'Rotate', lang: 'Language',
-    hear: '🔊 Tap to hear the narration', free: 'Explore', fexit: 'Exit', fhelp: 'W A S D or arrow keys to walk · Q E or ← → to turn · Shift to run · Space to jump · drag to look · green arrows mark doors and stairs · mind the edges!', fdoor: 'Door: walk into it to go in', fstair: 'Stairs', fno: 'You cannot go through this door', fboard: 'Get in the balloon', fleave: 'Get out', fbaln: 'Balloon: press B or the button to get in', fbal: 'Space or ⤒: burner, rise · F or ⤓: open the vent, sink · W A S D: drift · Q E: turn · once down on the ground, B to get out', narr: 'Narration', exit: 'Leave the walk', look: 'Drag to look around', end: 'End of the walk', back: 'Back to the model', pause: 'Pause', resume: 'Resume',
+    hear: '🔊 Tap to hear the narration', free: 'Explore', fexit: 'Exit', fhelp: 'W A S D or arrow keys to walk · Q E or ← → to turn · Shift to run · Space to jump · drag to look · green arrows mark doors and stairs · mind the edges!', fdoor: 'Door: walk into it to go in', fstair: 'Stairs', fno: 'You cannot go through this door', fboard: 'Get in the balloon', fleave: 'Get out', fbaln: 'Balloon: press B or the button to get in', bp: { title: 'Balloon', space: 'Space', shift: 'Shift', up: 'Rise: the burner heats the air (hold)', down: 'Sink: open the vent (hold)', move: 'Forward, back, sideways', turn: 'Turn', fast: 'Faster', look: 'Drag to look; look down to lean over the rim', air: 'To get out, first set the basket down on the ground (F or ⤓).', landed: 'Down: press B or “Get out”.' }, fbal: 'Space or ⤒: burner, rise · F or ⤓: open the vent, sink · W A S D: drift · Q E: turn · once down on the ground, B to get out', narr: 'Narration', exit: 'Leave the walk', look: 'Drag to look around', end: 'End of the walk', back: 'Back to the model', pause: 'Pause', resume: 'Resume',
     iclose: 'Close information', canvas: '3D model of Vimianzo Castle: drag to turn, wheel or pinch to zoom' }
 };
 const langSel = document.getElementById('langSel');
@@ -1429,7 +1451,7 @@ function setLang(l) {
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = UIT[l][el.dataset.t]; });
   document.querySelectorAll('main[data-l]').forEach(m => { m.hidden = m.dataset.l !== l; });
   document.getElementById('iClose').setAttribute('aria-label', UIT[l].iclose); cv.setAttribute('aria-label', UIT[l].canvas);
-  if (free && free.bal) document.querySelector('#fhud [data-t=fhelp]').textContent = '🎈 ' + UIT[l].fbal;
+  if (free && free.bal) { document.querySelector('#fhud [data-t=fhelp]').textContent = '🎈 ' + UIT[l].fbal; balPanel(); }
   if (walk) { wPause.textContent = walk.paused ? UIT[l].resume : UIT[l].pause; if (walk.cap !== undefined && !wCap.hidden) say(walk.cap); }
   if (tourKey && !panel.hidden) showTour(tourKey); else stopSpeech();
   try { localStorage.setItem('vimianzo-lang', l); } catch (e) {}
