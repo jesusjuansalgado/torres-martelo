@@ -1060,19 +1060,31 @@
         blk('stone', tm, 0, N.D, TH + H, Hs.walk - TH - H, W + 0.02);         // and over the lintel, up to the wall walk
         blk('stone3', tm, 0, N.D, TH, 0.04, W);                               // floor slabs
         surround(e, tm, TH, W, H, 'rect');
-        // the window wall at the back, with a small square window deep in it
-        const d0 = 1.35, d1 = N.D + 0.01, ww = 0.5, wy = TH + 0.85, wh = 0.75, sw = (W - ww) / 2;
+        // the window wall at the back (visitor's photo from inside): a broad window, its green two-leaf casement of
+        // eight panes shut, its brown glazed inner shutters standing open at right angles to the wall
+        const d0 = 1.35, d1 = N.D + 0.01, ww = 1.2, wy = TH + 1.0, wh = 0.8, sw = (W - ww) / 2;
         for (const sd of [-1, 1]) blk('stone', tm + sd * (ww / 2 + sw / 2), d0, d1, TH, H, sw);
         blk('stone', tm, d0, d1, TH, wy - TH, ww); blk('stone', tm, d0, d1, wy + wh, TH + H - wy - wh, ww);
         blk('dressed', tm, d0 - 0.06, d0 + 0.1, wy - 0.06, 0.06, ww + 0.16);   // its stone sill
         blk('light', tm, d1 - 0.04, d1 - 0.02, wy, wh, ww);
+        { const fd0 = d1 - 0.11, fd1 = d1 - 0.06;                                                  // the casement, just inside the view
+          blk('green', tm, fd0, fd1, wy, 0.06, ww); blk('green', tm, fd0, fd1, wy + wh - 0.06, 0.06, ww); blk('green', tm, fd0, fd1, wy + wh / 2 - 0.015, 0.03, ww);
+          for (const k of [-2, 2]) blk('green', tm + k * (ww / 4 - 0.015), fd0, fd1, wy, wh, 0.06);
+          blk('green', tm, fd0 - 0.01, fd1, wy, wh, 0.08);                                         // the meeting stiles, with the catch
+          for (const k of [-1, 1]) blk('green', tm + k * ww / 4, fd0, fd1, wy, wh, 0.03); }
+        for (const sd of [-1, 1]) {                                                                // inner shutters, hinged at the reveal
+          const t = tm + sd * (ww / 2 + 0.02), a = d0 - 0.58, b = d0 + 0.02;
+          blk('wood', t, a, b, wy, 0.05, 0.04); blk('wood', t, a, b, wy + wh - 0.05, 0.05, 0.04); blk('wood', t, a, b, wy + wh / 2 - 0.015, 0.03, 0.04);
+          blk('wood', t, a, a + 0.05, wy, wh, 0.04); blk('wood', t, b - 0.05, b, wy, wh, 0.04); blk('wood', t, (a + b) / 2 - 0.015, (a + b) / 2 + 0.015, wy, wh, 0.04);
+          blk('glassT', t, a + 0.04, b - 0.04, wy + 0.04, wh - 0.08, 0.01);
+        }
         { const c = along(e, tm, -(d1 - 0.046)); (POI.wins || (POI.wins = [])).push({ c: [c[0], wy + wh / 2, c[1]], n: [-e.ox, -e.oz], w: ww, h: wh }); }
         // the two seats, facing each other along the sides
         for (const sd of [-1, 1]) { blk('stone2', tm + sd * (W / 2 - 0.2), 0.12, d0, TH, 0.44, 0.4); blk('dressed', tm + sd * (W / 2 - 0.21), 0.1, d0, TH + 0.44, 0.05, 0.44); }
         // and the window as it shows on the outer face of the wall
         const eo = edgesOf(DATA.walls[3]).filter(q => q.kind === 'out').sort((a, b) => b.L - a.L)[0], P = along(e, tm, -2.0);
         const to = (P[0] - eo.a[0]) * eo.dx + (P[1] - eo.a[1]) * eo.dz, [ox, oz] = along(eo, to, 0.03);
-        box('dark', ww - 0.1, wh - 0.05, 0.04, ox, wy + 0.03, oz, eo.ry);
+        box('dark', ww - 0.1, wh - 0.05, 0.04, ox, wy + 0.03, oz, eo.ry);   // (outside not yet seen in a photo)
         { const [sx, sz] = along(eo, to, 0.08); box('dressed', ww + 0.1, 0.08, 0.16, sx, wy - 0.05, sz, eo.ry); }
         POI.niche = { front: along(e, tm, 1.0), inside: along(e, tm, -0.9), win: [along(e, tm, -1.9)[0], wy + 0.4, along(e, tm, -1.9)[1]] };
       }
