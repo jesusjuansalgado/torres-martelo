@@ -686,7 +686,7 @@
         }   // the short outer west face is left plain until a photo shows it
       });
       // the stair's exit on the roof terrace (aerial photo from the south, visitors' photos from the top): a low structure
-      // of granite slabs inclined down eastwards, close to the floor, over the head of the stairs. At its taller west end,
+      // with a grey metal top in big squares, inclined down eastwards, close to the floor, over the head of the stairs. At its taller west end,
       // low down on the inner (courtyard) side, a green wooden door below the level of the terrace; between that end and a
       // thin wall to the west, stone steps go down to it from the outer side, and a second thin wall closes their inner end
       const ne = edgesOf(p).filter(e => e.L > 2.5).sort((a, b) => a.oz - b.oz)[0];          // north face, for orientation
@@ -710,8 +710,13 @@
       bx('stone', UB, UE, V0, V1, top, yL);
       for (const v of [V0, V1]) { const A = Pt(UB, v, yL), B = Pt(UE, v, yL), C = Pt(UB, v, yH); tris('stone', [A, B, C, A, C, B]); }
       { const o = 0.06, Q = [Pt(UB - E1 * o, V0 - o, yH + 0.02), Pt(UB - E1 * o, V1 + o, yH + 0.02), Pt(UE + E1 * o, V0 - o, yL + 0.02), Pt(UE + E1 * o, V1 + o, yL + 0.02)];
-        tris('stone3', up(...Q)); const D = Q.map(q => [q[0], q[1] - 0.1, q[2]]), d = up(...D); for (let i = 0; i < d.length; i += 3) [d[i + 1], d[i + 2]] = [d[i + 2], d[i + 1]]; tris('stone3', d);
+        tris('hatch', up(...Q)); const D = Q.map(q => [q[0], q[1] - 0.1, q[2]]), d = up(...D); for (let i = 0; i < d.length; i += 3) [d[i + 1], d[i + 2]] = [d[i + 2], d[i + 1]]; tris('stone3', d);
         for (const [A, B] of [[Q[0], Q[1]], [Q[1], Q[3]], [Q[3], Q[2]], [Q[2], Q[0]]]) { const a2 = [A[0], A[1] - 0.1, A[2]], b2 = [B[0], B[1] - 0.1, B[2]]; tris('stone3', [A, a2, B, B, a2, b2, A, B, a2, a2, B, b2]); } }
+      // the sloping top is a grey metal covering in big square panels (visitors' photos): thin seams across and along it
+      { const yAt = u => yH + 0.025 + (yL - yH) * (u - UB) / (UE - UB), U = [], NV = 4, w = 0.025;
+        const nU = Math.max(1, Math.round(Math.abs(UE - UB) / 0.9)); for (let i = 1; i < nU; i++) U.push(UB + (UE - UB) * i / nU);
+        for (const u of U) tris('steel', up(Pt(u - w, V0, yAt(u - w)), Pt(u + w, V0, yAt(u + w)), Pt(u - w, V1, yAt(u - w)), Pt(u + w, V1, yAt(u + w))));
+        for (let j = 1; j < NV; j++) { const v = V0 + (V1 - V0) * j / NV; tris('steel', up(Pt(UB, v - w, yAt(UB)), Pt(UB, v + w, yAt(UB)), Pt(UE, v - w, yAt(UE)), Pt(UE, v + w, yAt(UE)))); } }
       // its west end, down into the pit, with the doorway low on the inner side and the green leaf standing open
       const DW = 0.8, DV = V1 - 0.5, DT = top + 0.6;
       bx('stone', UB, UB + E1 * 0.5, V0, V1, yF, yH);
@@ -1515,7 +1520,7 @@
     tile: '#b8673f', intwall: '#dcd8ce', intwallY: '#cbb873', intstone: '#bdb3a2', woodfloor: '#8c6a47', beam: '#4b3b2c', loomwood: '#b0602c',
     thread: '#ece6da', clay: '#7c3a1b', panelY: '#e3c42a', scarfR: '#b4223a', scarfP: '#d65a9c', scarfV: '#6c2c70', scarfK: '#26262a',
     boatY: '#e8c21c', boatB: '#2a50aa', boatR: '#c2302a', boatG: '#2f8c3c', white: '#f1efe8', blueTile: '#2d509c', crossR: '#b31f1f', light: '#ffffff',
-    chair: '#b47c42', net: '#23282b', plate: '#c4c9cd', mapSea: '#13284a', mapLand: '#5e8c48', mapBeige: '#c8b28c', panel: '#e9dcc3', woodI: '#b8834e',
+    hatch: '#727a7f', chair: '#b47c42', net: '#23282b', plate: '#c4c9cd', mapSea: '#13284a', mapLand: '#5e8c48', mapBeige: '#c8b28c', panel: '#e9dcc3', woodI: '#b8834e',
     dark: '#070605', iron: '#262626', green: '#5f8f6f', glass: '#2a3436', earth: '#5b4b36',
     plaster: '#d9d4c8', trunk: '#6a6156', leaf0: '#537647', leaf1: '#5b7847', leaf2: '#456a44', leaf3: '#4e7245'
   };
