@@ -400,10 +400,10 @@
       const [sx, sz] = along(e, t, 0.12);
       box('stone3', w + 0.4, 0.12, 0.2, sx, y - 0.2, sz, e.ry);
     }
-    function slits(e, ys, every) {
+    function slits(e, ys, every, skip) {
       if (e.L < 2) return;
       const n = Math.max(1, Math.floor(e.L / every));
-      for (let k = 0; k < n; k++) { const [x, z] = along(e, (k + 0.5) * e.L / n, 0.04); ys.forEach(y => box('dark', 0.18, 1.1, 0.06, x, y, z, e.ry)); }
+      for (let k = 0; k < n; k++) { if (skip && skip((k + 0.5) * e.L / n)) continue; const [x, z] = along(e, (k + 0.5) * e.L / n, 0.04); ys.forEach(y => box('dark', 0.18, 1.1, 0.06, x, y, z, e.ry)); }
     }
 
     // ---------- terrain mesh ----------
@@ -497,7 +497,7 @@
         if (e.kind === 'out') {
           const ms = WALL_MERLONS[wi];
           machicolation(e, Hs.walk, 2, ms === 'square' ? { step: 1.1, merlons: 'square', mstep: 1.65 } : { step: 0.85, merlons: ms, wall: true, mstep: 1.9 });
-          if (e.L > 6) slits(e, [3.2], 5.5);
+          if (e.L > 6 && wi !== 0) slits(e, [3.2], 5.5);   // the SE curtain is plain from end to end (photos from the south-east)
         }
         if (e.kind === 'court' && e.L > 1.5) walkRails.push(e);   // railing on the wall walk, built once the stairs are placed
       });
@@ -514,21 +514,40 @@
         box('stone3', 0.3, 0.12, 0.3, x, g - 0.05, z, 0);
       });
     }
-    function roofedTower(p, eave, pitch, plainCourt) {
+    function roofedTower(p, eave, pitch, plainCourt, face) {
       extrude('stone', p, BASE, eave);
       const es = edgesOf(p);
       es.forEach(e => {
+        if (e.kind === 'out' && face && face(e)) return;   // a face drawn from a photo, with its own openings
         if (e.kind === 'out') { slits(e, [2.5], 4); if (e.L > 4) opening(e, e.L / 2, eave - 2.6, 0.7, 1.2, 'rect'); }
         if (e.kind === 'court' && e.L > 2.5 && !(plainCourt && e.L > 8)) framedWindow(e, e.L / 2, eave - 2.4, 0.8, 1.1);
       });
       extrude('stone2', grow(hull(p), 0.22), eave - 0.3, eave);
       hipRoof('roof', p, eave, pitch, 0.5);
     }
-    roofedTower(DATA.keep, Hs.east, 0.45, true);   // its courtyard face has only the doors (photo)
-    roofedTower(DATA.towerN, Hs.towerN, 0.45);
+    // east tower: its courtyard face has the doors and one small window, built with the walkway below (photos). Its south face, over the SE curtain (photos from the
+    // fields to the south-east): plain ashlar with one slit at mid-height a third of the way from the curtain, and a few
+    // stones jutting out below the eaves; no window
+    roofedTower(DATA.keep, Hs.east, 0.45, true, e => {
+      if (e.oz < 0.9 || e.L < 5) return false;
+      const t = e.L * 0.66;                                              // the edge runs from the east corner towards the curtain
+      { const [x, z] = along(e, t, 0.04); box('dark', 0.16, 1.0, 0.06, x, 3.5, z, e.ry); }
+      [[0.6, 6.4], [0.33, 7.3], [0.18, 7.0]].forEach(([f, y]) => { const [x, z] = along(e, e.L * f, 0.1); box('stone2', 0.26, 0.22, 0.3, x, y, z, e.ry); });
+      return true;
+    });
+    // north tower: its east face, seen past the east tower from the south-east (photos): a small green-framed window
+    // just under the eaves and a slit low down
+    roofedTower(DATA.towerN, Hs.towerN, 0.45, false, e => {
+      if (e.ox < 0.9 || e.L < 2) return false;
+      const t = e.L - (e.L * 0.4);                                        // the edge runs north to south; the window sits 0.4 from its south end
+      framedWindow(e, t, Hs.towerN - 1.05, 0.5, 0.55);
+      { const [x, z] = along(e, t, 0.04); box('dark', 0.16, 0.9, 0.06, x, 2.1, z, e.ry); }
+      return true;
+    });
     roofedTower(DATA.towerW, Hs.towerW, 0.45);
 
     // keep (torre da homenaxe): three-tier corbels, projecting parapet, diamond merlons
+    const KS = 3.2;   // the south slit, along the keep's south wall from its west end (inside frame, below)
     {
       const p = DATA.towerS, top = Hs.keep;
       extrude('stone', p, BASE, top);
@@ -548,6 +567,11 @@
             for (const hy of [0.06, 0.86]) box('iron', 1.04, 0.04, 0.05, bx, 4.47 + hy, bz, e.ry);
             for (const sd of [-0.52, 0.52]) box('iron', 0.05, 0.05, 0.22, bx - ox * 0.08 + e.dx * sd, 4.47 + 0.86, bz - oz * 0.08 + e.dz * sd, e.ry); }
           for (const d of [-0.28, 0.28]) opening(e, e.L / 2 + d, 7.5, 0.32, 0.8, 'arch');   // paired windows
+        } else if (e.kind === 'out' && e.oz > 0.9) {
+          // the south face, over the entrance path (photo from the gateway): a single tall slit high up, a little west of
+          // the middle, lighting the seated embrasure off the south gallery; nothing lower down
+          const q = [0 + 0.991 * KS + 0.135 * 4.8, 12 - 0.135 * KS + 0.991 * 4.8], t = (q[0] - e.a[0]) * e.dx + (q[1] - e.a[1]) * e.dz;
+          const [x, z] = along(e, t, 0.04); box('dark', 0.16, 0.85, 0.06, x, 7.45, z, e.ry);
         } else if (e.kind === 'out') {
           slits(e, [2.6], 3);
           for (const d of [-0.28, 0.28]) opening(e, e.L / 2 + d, 7.5, 0.32, 0.8, 'arch');
@@ -579,14 +603,14 @@
       // windows through the metre-thick walls: the barred arch (north face, 4.6 m), the paired lights near the top
       // and a slit in the west face above the way in
       // the big window to the courtyard, with its iron balustrade, opens at the back of a deep embrasure with a stone seat
-      // on each side, reached off the flight that climbs past it; up at the south gallery the paired lights sit at the back
-      // of another seated embrasure, split by a mullion; the top door (photo from the wall walk) opens in the west face, towards
+      // on each side, reached off the flight that climbs past it; up at the south gallery a single tall slit (photo from outside) lights
+      // another seated embrasure; the top door (photo from the wall walk) opens in the west face, towards
       // the great chimney, onto the wall walk of the south-west curtain, from a short gallery along the west wall
       const KTOP = {}, BW = { s: 3.33, y: 4.45, w: 1.5, h: 2.15 }, TD = { v: 2.2, y: Y2 + 0.54, w: 0.9, h: 1.95 }, ufW = v => -0.0359 * v;   // ufW: the west face
       room(at, ry, u0, u1, v0, v1, Y0, YC, { floor: 'tile', wall: 'intstone', ceil: 'woodI', holes: [
         { side: 'dA', ...BW, depth: 0.62, seats: 0.28, lights: [{ s: BW.s, y: BW.y + 0.02, w: 0.92, h: 1.72 }], lightDepth: 0.34 },
         { side: 'dA', s: 3.05, y: 7.5, w: 0.22, h: 0.7, depth: 0.95 }, { side: 'dA', s: 3.61, y: 7.5, w: 0.22, h: 0.7, depth: 0.95 },
-        { side: 'dB', s: 3.27, y: Y2, w: 1.3, h: 2.4, depth: 0.7, seats: 0.3, lights: [{ s: 2.99, y: 7.5, w: 0.28, h: 0.78 }, { s: 3.55, y: 7.5, w: 0.28, h: 0.78 }], lightDepth: 0.26 },
+        { side: 'dB', s: 3.27, y: Y2, w: 1.3, h: 2.4, depth: 0.7, seats: 0.3, lights: [{ s: KS, y: 7.45, w: 0.16, h: 0.85 }], lightDepth: 0.26 },
         { side: 'uA', s: TD.v, y: Y2, w: TD.w, h: TD.y + TD.h - Y2, depth: u0 - ufW(TD.v) - 0.02 },
         { side: 'uA', s: 2.9, y: 4.6, w: 0.18, h: 0.9, depth: 0.7 }] });
       // wooden steps up from the west gallery, inside the thickness of the wall, to the sill of the top door
@@ -1038,6 +1062,8 @@
           box('guard', L2, 1.0, 0.06, (p[0] + q[0]) / 2, TH, (p[1] + q[1]) / 2, ry);   // unseen: keeps you from climbing the bars in Explore
         }
         rail(pts); rail(pts.map(p => p.clone().setY(TH + 0.5)));
+        // a small green-framed window high in the face, under the eaves towards its north end (drone photo from the south)
+        framedWindow(ef, T(0.33), Hs.east - 1.6, 0.5, 0.6);
         // upper door from the walkway into the tower, its green leaf open
         opening(ef, T(0.62), TH, 0.85, 1.95, 'rect');
         { const [lx, lz] = along(ef, T(0.62) + (sEnd === 0 ? -1 : 1) * 0.47, 0.34); add('doorG', new THREE.BoxGeometry(0.05, 1.85, 0.6), lx, TH, lz, ef.ry); }
