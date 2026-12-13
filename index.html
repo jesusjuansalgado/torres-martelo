@@ -1219,7 +1219,7 @@ function stepFree() {
   let st = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0) + f.jv[0];
   const l = Math.hypot(fw, st); if (l > 1) { fw /= l; st /= l; }
   f.stun = Math.max(0, f.stun - dt); f.hurt = Math.max(0, f.hurt - dt * 0.9);
-  const sp = (keys.has('Shift') ? 3.2 : 1.4) * (f.busy || f.stun > 0 ? 0 : 1);
+  const sp = (keys.has('Shift') ? 3.84 : 1.68) * (f.busy || f.stun > 0 ? 0 : 1);
   const sy = Math.sin(f.yaw), cy = Math.cos(f.yaw);
   let mx = (-sy * fw + cy * st) * sp * dt, mz = (-cy * fw - sy * st) * sp * dt;
   const ml = Math.hypot(mx, mz);
