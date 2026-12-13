@@ -275,6 +275,15 @@
             if (!ls.some(l => Math.abs(sm - l.s) < l.w / 2 && ym > l.y && ym < l.y + l.h)) B(sm, c + sg * (dp + 0.04), by[j], by[j + 1] - by[j], bx[i + 1] - bx[i], 0.08);
           }
           for (const l of ls) {
+            if (l.arch) {                                   // round-headed light: fill the spandrels above the arch through slab and reveal
+              const q = new THREE.Shape(); q.moveTo(-l.w / 2 - 0.01, 0); q.lineTo(l.w / 2 + 0.01, 0); q.lineTo(l.w / 2 + 0.01, l.h + 0.01); q.lineTo(-l.w / 2 - 0.01, l.h + 0.01); q.lineTo(-l.w / 2 - 0.01, 0);
+              q.holes.push(new THREE.Path(archShape(l.w, l.h).getPoints(14).reverse()));
+              const g = new THREE.ExtrudeGeometry(q, { depth: ld + 0.08, bevelEnabled: false, curveSegments: 14 });
+              const o = P(l.s, c + sg * dp), ax = P(l.s + 1, c), az = P(l.s, c + sg), z0 = P(l.s, c);
+              let X = new THREE.Vector3(ax[0] - z0[0], 0, ax[1] - z0[1]).normalize(); const Z = new THREE.Vector3(az[0] - z0[0], 0, az[1] - z0[1]).normalize(), Y = new THREE.Vector3(0, 1, 0);
+              if (new THREE.Vector3().crossVectors(X, Y).dot(Z) < 0) X.negate();
+              g.applyMatrix4(new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(o[0], l.y, o[1])); push(key, g);
+            }
             const c2 = c + sg * (dp + ld / 2);
             for (const sd of [-1, 1]) B(l.s + sd * (l.w / 2 + 0.02), c2, l.y, l.h, 0.04, ld);
             B(l.s, c2, l.y - 0.04, 0.04, l.w + 0.08, ld); B(l.s, c2, l.y + l.h, 0.04, l.w + 0.08, ld);
@@ -549,6 +558,13 @@
       framedWindow(e, t, Hs.towerN - 1.25, 0.6, 0.85);
       const [x, z] = along(e, e.L * 0.65, 0.04); box('dark', 0.15, 0.8, 0.06, x, 5.6, z, e.ry);
     }
+    // north tower: a green door in its south face, towards the west end, just above the roof of the range in front
+    // (photos from the keep)
+    {
+      const e = edgesOf(DATA.towerN).find(e => e.oz > 0.9 && e.L > 5), t = e.L * 0.82;   // the edge runs from the east end westwards
+      opening(e, t, Hs.house, 0.8, 1.85, 'rect');
+      const [x, z] = along(e, t, 0.05); box('doorG', 0.76, 1.8, 0.05, x, Hs.house, z, e.ry);   // its leaf, shut
+    }
     // west tower (drone photo from the south): a green two-pane window in its south face, a little west of the middle; and a dark doorway, set back under the eaves, where the wall walk of the SW curtain
     // runs into the tower
     roofedTower(DATA.towerW, Hs.towerW, 0.45, false, e => {
@@ -624,7 +640,7 @@
         { side: 'dA', ...BW, depth: 0.62, seats: 0.28, lights: [{ s: BW.s, y: BW.y + 0.02, w: 0.92, h: 1.72 }], lightDepth: 0.34 },
         // up above it, the paired round-headed lights split by a stone column, at the back of a vaulted embrasure with one
         // stone seat, on its east side (visitor's photo from inside, looking out over the courtyard roofs)
-        { side: 'dA', s: 3.33, y: 6.65, w: 1.15, h: 1.95, depth: 0.62, arch: true, seats: 0.32, seatSide: 1, lights: [{ s: 3.05, y: 7.5, w: 0.28, h: 0.78 }, { s: 3.61, y: 7.5, w: 0.28, h: 0.78 }], lightDepth: 0.3 },
+        { side: 'dA', s: 3.33, y: 6.65, w: 1.15, h: 1.95, depth: 0.62, arch: true, seats: 0.32, seatSide: 1, lights: [{ s: 3.05, y: 7.5, w: 0.28, h: 0.78, arch: true }, { s: 3.61, y: 7.5, w: 0.28, h: 0.78, arch: true }], lightDepth: 0.3 },
         // the south wall's single tall slit, high up (photos from outside)
         { side: 'dB', s: KS, y: 7.45, w: 0.16, h: 0.85, depth: 0.95 },
         { side: 'uA', s: TD.v, y: Y2, w: TD.w, h: TD.y + TD.h - Y2, depth: u0 - ufW(TD.v) - 0.02 },
@@ -824,23 +840,17 @@
     extrude('stone3', DATA.shed, 0, Hs.shed);
     hipRoof('roof', DATA.shed, Hs.shed, 0.4, 0.3);
     // the shed's front to the courtyard has a broad dark doorway a quarter of the way along from the house, and the
-    // house has a small square stone chimney on its roof near that corner (photo from the east tower's terrace)
+    // house has its only chimney, a small square stone stack, on its roof just in from the eave over the shed (photos
+    // from the east tower's terrace and from the keep)
     {
       const e = edgesOf(DATA.shed).find(e => e.kind === 'court' && e.L > 5);
       const fromHouse = Math.hypot(e.a[0] - 0.4, e.a[1] + 2.8) < 0.5, t = fromHouse ? 2.6 : e.L - 2.6;
       opening(e, t, 0, 1.3, 2.15, 'rect');
-      const c = [0.4, -2.8], h3 = edgesOf(DATA.house).find(q => q.a[0] === c[0] && q.a[1] === c[1]);   // the facade running on from that corner
-      const [x, z] = along(h3, 0.9, -0.55);
+      const h2 = edgesOf(DATA.house).find(q => q.b[0] === 0.4 && q.b[1] === -2.8), h3 = h2;   // the house's eave over the shed, ending at that corner
+      const [x, z] = along(h2, h2.L - 2.8, -0.6);                                                 // a third of the way along from the corner, just in from the eave
       box('stone3', 0.55, 1.45, 0.55, x, Hs.house - 0.4, z, h3.ry);
       box('stone2', 0.7, 0.1, 0.7, x, Hs.house + 1.05, z, h3.ry);
       box('dark', 0.3, 0.04, 0.3, x, Hs.house + 1.15, z, h3.ry);
-    }
-    { // chimney
-      // short open-topped stack just above the roof (drone photo): four thin walls round a dark flue
-      const [cx, cz] = centroid(DATA.houseWings[0]), x = cx - 1.5, z = cz + 1, r = 0.6, y0 = Hs.house + 1.0, h = 1.45;
-      for (const k of [0, 1, 2, 3]) { const a = r + k * Math.PI / 2, ox = Math.cos(a) * 0.36, oz = -Math.sin(a) * 0.36; box('stone3', 0.86, h, 0.14, x + Math.sin(a) * 0.36, y0, z + Math.cos(a) * 0.36, a); }
-      box('dark', 0.6, h - 0.05, 0.6, x, y0, z, r);
-      box('stone3', 1.0, 0.08, 1.0, x, y0 + h - 0.35, z, r);
     }
 
     // outside stair of the north-west range (courtyard photos): from the ground-floor door near the shed, a flight of
