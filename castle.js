@@ -407,6 +407,7 @@
       }
       for (let k = 0; k < n; k++) { const [cx, cz] = along(e, (k + 0.5) * e.L / n, (proj - 0.43) / 2 - 0.05); box('stone2', 0.32, 0.12, proj - 0.33, cx, y - 0.12, cz, e.ry); }   // corbel heads bridge the gap
       if (opts.merlons === 'none') return;                      // plain parapet
+      if (opts.merlons === 'square') { const [gx, gz] = along(e, e.L / 2, proj - 0.2); box('guard', e.L, 1.0, 0.06, gx, y, gz, e.ry); }   // unseen: keeps you on the walk through the wide crenels in Explore
       // corners: every side has its own merlon at each end, so two meet at each corner, one on each face (photo)
       const cA = -(proj - 0.2) + 0.7 * (opts.msc || 1) / 2 + 0.03, cB = e.L - cA;
       const m = opts.merlons === 'square' ? (e.L < 2.4 ? 0 : Math.max(1, Math.round(e.L / 3.1))) : opts.corners ? Math.max(1, Math.round((cB - cA) / opts.mstep)) : Math.max(1, Math.floor(e.L / (opts.mstep || 1.2)));
@@ -414,9 +415,9 @@
         const t = opts.corners ? cA + k * (cB - cA) / m : (k + 0.5) * e.L / m;
         if (opts.skip && opts.skip(t)) continue;
         const [mx, mz] = along(e, t, proj - 0.2);
-        if (opts.merlons === 'square') {                          // broad flat-topped merlon, narrow crenels (drone photo)
-          const mw = Math.min(2.0, e.L / m - 0.55); if (mw < 0.6) continue;
-          box('stone', mw, ph + 0.8, 0.46, mx, y, mz, e.ry); box('stone2', mw + 0.06, 0.08, 0.52, mx, y + ph + 0.8, mz, e.ry);   // from the walk floor up
+        if (opts.merlons === 'square') {                          // broad, low, flat-topped merlon (drone and courtyard photos): about as high as the walk's railing
+          const mw = Math.min(1.8, e.L / m - 1.1), mh = 1.0; if (mw < 0.6) continue;
+          box('stone', mw, mh, 0.46, mx, y, mz, e.ry); box('stone2', mw + 0.06, 0.08, 0.52, mx, y + mh, mz, e.ry);   // from the walk floor up
         }
         else {
           // only every other merlon has a loophole; on the keep, never the ones on the corners
