@@ -657,9 +657,11 @@ const stage = document.querySelector('.stage'), hud = document.getElementById('w
 let route = null, walk = null, ac = null, aud = null;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function audioInit() {
+  unlockAudio();
   if (ac) { ac.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-  ac = new AC();
+  ac = new AC(); ac.resume().catch(() => {});
+  { const k = ac.createBufferSource(); k.buffer = ac.createBuffer(1, 1, 22050); k.connect(ac.destination); k.start(0); }   // a silent click, inside the tap, unlocks iOS
   const master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
   const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = nb.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -717,6 +719,28 @@ function say(i) {
   const { v } = pickVoice(tourLang); if (!v) return;
   synth.cancel(); const u = new SpeechSynthesisUtterance(c[tourLang]); u.voice = v; u.lang = v.lang; u.rate = 0.97; u.pitch = 1.05; synth.speak(u);
 }
+// ---------- iPhone and iPad: sound may only start from a tap, the ring/silent switch mutes Web Audio, and speech
+// stays silent unless the first utterance is made during a tap. On every tap: put the page in "playback" mode
+// (the audio-session API where Safari has it, and a silent looping <audio> element, which does the same on older
+// versions), wake the audio context, and on the first tap say an empty sentence so the narration may speak later ----------
+let silentEl = null, speechOk = false;
+function silentWav() {
+  const n = 4000, b = new ArrayBuffer(44 + n), d = new DataView(b), w = (o, t) => { for (let i = 0; i < t.length; i++) d.setUint8(o + i, t.charCodeAt(i)); };
+  w(0, 'RIFF'); d.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+  d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); w(36, 'data'); d.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) d.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function unlockAudio() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  if (!silentEl) { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.volume = 0.01; }
+  if (silentEl.paused) silentEl.play().catch(() => {});
+  if (ac && ac.state !== 'running') ac.resume().catch(() => {});
+  if (!speechOk && synth) { speechOk = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }
+}
+['touchend', 'click', 'keydown'].forEach(t => addEventListener(t, unlockAudio, true));
+document.addEventListener('visibilitychange', () => { if (document.hidden && silentEl) silentEl.pause(); });
+if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', () => {});   // Safari fills the voice list late
 const saved = {};
 async function startWalk() {
   audioInit();
