@@ -245,8 +245,19 @@
         const mid = isD ? dm : um, sg = Math.sign(c - mid);
         for (const h of hs) {
           const dp = h.depth || 0.3, cc = c + sg * dp / 2, B = (sv, cv, a, bh, along, across, kk) => { const p = P(sv, cv); box(kk || key, isD ? along : across, bh, isD ? across : along, p[0], a, p[1], ry); };
-          for (const sd of [-1, 1]) B(h.s + sd * (h.w / 2 + 0.02), cc, h.y, h.h, 0.04, dp);   // jambs
-          B(h.s, cc, h.y - 0.04, 0.04, h.w + 0.08, dp); B(h.s, cc, h.y + h.h, 0.04, h.w + 0.08, dp);   // sill and head
+          if (h.arch) {                                     // round-headed: the arch and its soffit run through the wall's depth
+            const q = new THREE.Shape(); q.moveTo(-h.w / 2 - 0.05, 0); q.lineTo(h.w / 2 + 0.05, 0); q.lineTo(h.w / 2 + 0.05, h.h + 0.05); q.lineTo(-h.w / 2 - 0.05, h.h + 0.05); q.lineTo(-h.w / 2 - 0.05, 0);
+            q.holes.push(new THREE.Path(archShape(h.w, h.h).getPoints(14).reverse()));
+            const g = new THREE.ExtrudeGeometry(q, { depth: dp + 0.05, bevelEnabled: false, curveSegments: 14 });
+            const o = P(h.s, c - sg * 0.05), ax = P(h.s + 1, c), az = P(h.s, c + sg), z0 = P(h.s, c);
+            let X = new THREE.Vector3(ax[0] - z0[0], 0, ax[1] - z0[1]).normalize(); const Z = new THREE.Vector3(az[0] - z0[0], 0, az[1] - z0[1]).normalize(), Y = new THREE.Vector3(0, 1, 0);
+            if (new THREE.Vector3().crossVectors(X, Y).dot(Z) < 0) X.negate();
+            g.applyMatrix4(new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(o[0], h.y, o[1])); push(key, g);
+            B(h.s, cc, h.y - 0.04, 0.04, h.w + 0.08, dp);
+          } else {
+            for (const sd of [-1, 1]) B(h.s + sd * (h.w / 2 + 0.02), cc, h.y, h.h, 0.04, dp);   // jambs
+            B(h.s, cc, h.y - 0.04, 0.04, h.w + 0.08, dp); B(h.s, cc, h.y + h.h, 0.04, h.w + 0.08, dp);   // sill and head
+          }
           // stone seats along both sides of a deep embrasure (window seats, as in the keep)
           if (h.seats) for (const sd of [-1, 1]) { B(h.s + sd * (h.w / 2 - h.seats / 2), cc, h.y, 0.44, h.seats, dp); B(h.s + sd * (h.w / 2 - h.seats / 2 - 0.02), cc, h.y + 0.44, 0.05, h.seats + 0.06, dp + 0.02, 'dressed'); }
           const win = (s, y, w, hh, d) => {   // the picture at depth d, and the live view out through it
@@ -681,11 +692,12 @@
         casement(3.35, 3.6, 0.7, 0.75, 2, 2);
         casement(6.85, 3.3, 0.8, 1.05, 3, 3);
         slit(1.6, 4.55, 0.42, 0.2); slit(1.8, 1.35, 0.22, 0.3); slit(3.4, 2.25, 0.15, 0.25); slit(4.6, 4.6, 0.3, 0.16);
-        const d = opening(e, t(5.55), 0, 1.1, 1.85, 'arch');                          // ground-floor door, clear of the stair landing in the corner (photo)
+        const d = opening(e, t(5.55), 0.33, 1.1, 1.85, 'arch');                       // ground-floor door, clear of the stair landing in the corner (photo)
+        { const [x, z] = along(e, t(5.55), 0.17); box('stone2', 1.3, 0.33, 0.36, x, 0, z, e.ry); }   // its threshold, level with the kitchen floor
         // modern metal ramp (courtyard photos): a dark steel deck along the facade from this door towards the inner arch,
         // falling gently to the courtyard, with railings on both sides
         {
-          const u1 = 6.15, u0 = 1.3, y1 = 0.36, y0 = 0.06, off = 0.95, rw = 1.25, L = u1 - u0;
+          const u1 = 6.15, u0 = 1.3, y1 = 0.33, y0 = 0.06, off = 0.66, rw = 1.25, L = u1 - u0;   // its head level with the kitchen floor, against the threshold
           const ta = t(u0), tb = t(u1), [mx, mz] = along(e, (ta + tb) / 2, off);
           const g = new THREE.BoxGeometry(L, 1, rw).toNonIndexed(), P = g.attributes.position, sgn = Math.sign(tb - ta);
           for (let i = 0; i < P.count; i++) { const f = (P.getX(i) * sgn + L / 2) / L, yd = y0 + (y1 - y0) * f; P.setY(i, P.getY(i) > 0 ? yd : yd - 0.08); }
@@ -706,7 +718,7 @@
         {
           const at = (u, off) => along(e, t(u), off), y0 = 0.33, P = propsAt(at, e.ry);
           room(at, e.ry, 0.9, 6.6, -0.3, -3.6, y0, 3.0, { floor: 'tile', wall: 'intwall', wallKeys: { uA: 'intstone' }, holes: [   // granite end wall
-            { side: 'dA', s: 5.55, y: y0, w: 1.1, h: 1.85, depth: 0.26, key: 'lightC' }, { side: 'uA', s: -2.1, y: y0 + 1.15, w: 0.26, h: 0.42, depth: 0.35 }] });
+            { side: 'dA', s: 5.55, y: y0, w: 1.1, h: 1.85, depth: 0.26, key: 'lightC', arch: true }, { side: 'uA', s: -2.1, y: y0 + 1.15, w: 0.26, h: 0.42, depth: 0.35 }] });
           for (const dd of [-0.75, -3.4]) P.b('intstone', 1.36, dd, y0, 0.8, 2.0, 0.45); // alcove jambs
           P.b('intstone', 1.42, -2.08, y0 + 2.0, 0.95, 0.67, 3.3);                       // the great lintel of the hood
           P.b('intstone', 1.45, -2.1, y0 + 0.5, 0.95, 0.24, 1.35);                       // raised hearth slab
@@ -849,17 +861,31 @@
       { const [x, z] = along(se, T(4.6), 0.5); box('rust', 0.13, 0.85, 0.13, x, 0, z, se.ry); }
     }
 
-    // inner arched gateway (courtyard photos): a low wall, ≈4.4 m, between the keep and the turret,
-    // with an open round-arched passage whose door leaves stand open against the reveals
+    // inner arched gateway (courtyard photos): a low wall, ≈4.4 m, between the keep and the turret, with an open
+    // round-arched passage whose door leaves stand open against the reveals. The passage is real: 1.9 m deep through the
+    // wall, ending in a lintelled doorway; past it the way runs on (joined by a seamless portal, POI.link) to the back
+    // of the vestibule behind the green door, so each end shows the other, live
     {
-      extrude('stone', DATA.archWall, BASE, 4.4);
+      const e = edgesOf(DATA.archWall).find(e => e.kind === 'court' && e.L > 4), tm = e.L / 2, DP = 1.9, DN = 2.35;
+      const pts = DATA.archWall.slice();
+      pts.splice(pts.indexOf(e.a) + 1, 0, ...[[-0.9, 0], [-0.9, DP], [-0.75, DP], [-0.75, DN], [0.75, DN], [0.75, DP], [0.9, DP], [0.9, 0]].map(([l, d]) => along(e, tm + l, -d)));
+      extrude('stone', pts, BASE, 4.4);
       edgesOf(DATA.archWall).forEach(e => { if (e.kind !== 'shared') { const [x, z] = along(e, e.L / 2, -0.05); box('stone2', e.L + 0.1, 0.16, 0.6, x, 4.4, z, e.ry); } });
-      const e = edgesOf(DATA.archWall).find(e => e.kind === 'court' && e.L > 4);
-      if (e) {
-        const o = opening(e, e.L / 2, 0, 1.6, 2.7, 'arch', true);        // the way in: the passage runs out to the green door
-        POI.archBack = along(e, e.L / 2, -1.0); POI.archAt = along(e, e.L / 2, 0.2); POI.archFront = along(e, e.L / 2, 2.2);
-        for (const sd of [-1, 1]) { const [x, z] = along(e, e.L / 2 + sd * 0.86, -0.35); box('wood', 0.06, 2.0, 0.7, x, 0, z, e.ry); }   // open leaves
-      }
+      const fr = faceRy(e), blk = (key, d0, d1, y, h, w) => { const [x, z] = along(e, tm, -(d0 + d1) / 2); box(key, w, h, d1 - d0, x, y, z, e.ry); };
+      blk('stone', 0, DN, BASE, -BASE, 1.82); blk('stone3', 0, DN, -0.04, 0.04, 1.8);   // masonry under the floor, granite floor
+      blk('stone', 0, DN, 2.8, 4.4 - 2.8, 1.82);                                       // and over the vault
+      const rectS = (w, h) => { const q = new THREE.Shape(); q.moveTo(-w / 2, 0); q.lineTo(w / 2, 0); q.lineTo(w / 2, h); q.lineTo(-w / 2, h); q.lineTo(-w / 2, 0); return q; };
+      // the arch and its barrel vault, side walls and all, as one extrusion through the depth of the wall
+      { const q = rectS(1.8, 2.8); q.holes.push(new THREE.Path(archShape(1.6, 2.7).getPoints(16).reverse()));
+        const [x, z] = along(e, tm, -DP); add('stone', new THREE.ExtrudeGeometry(q, { depth: DP, bevelEnabled: false, curveSegments: 14 }), x, 0, z, fr); }
+      surround(e, tm, 0, 1.6, 2.7, 'arch');
+      // the lintelled doorway at the far end of the vault
+      { const q = rectS(1.8, 2.8); q.holes.push(new THREE.Path(rectS(1.4, 2.4).getPoints().reverse()));
+        const [x, z] = along(e, tm, -DP + 0.002); add('intstone', new THREE.ShapeGeometry(q), x, 0, z, fr);
+        const [bx, bz] = along(e, tm, -DN + 0.01); box('vista', 1.4, 2.4, 0.02, bx, 0, bz, e.ry); }       // painted way on, seen only without the live view
+      POI.archBack = along(e, tm, -1.0); POI.archAt = along(e, tm, 0.2); POI.archFront = along(e, tm, 2.2);
+      { const bp = along(e, tm, -DP); POI.linkB = { b0: [bp[0], 0, bp[1]], fb: [e.ox, e.oz], w: 1.4, h: 2.4 }; }
+      for (const sd of [-1, 1]) { const [x, z] = along(e, tm + sd * 0.77, -0.4); box('wood', 0.06, 1.95, 0.7, x, 0, z, e.ry); }   // open leaves
     }
 
     // stone stair up the inner face of the SE curtain to the wall walk
@@ -1036,8 +1062,11 @@
         // (≈2.3 m deep, so that from its far end the whole arch can be seen, as in the photo)
         { const [x, z] = Pt(0, -1.825); box('stone3', 2.6, 0.1, 3.35, x, g - 0.1, z, e.ry); }
         for (const sx of [-1.3, 1.3]) { const [x, z] = Pt(sx, -2.375); box('intstone', 0.08, 3.7, 2.25, x, g, z, e.ry); }
-        { const [x, z] = Pt(0, -3.5); box('intstone', 2.6, 3.7, 0.08, x, g, z, e.ry); const [cx, cz] = Pt(0, -2.375); box('intstone', 2.6, 0.08, 2.25, cx, g + 3.7, cz, e.ry); }
-        { const [x, z] = Pt(0, -3.5); box('dark', 1.4, 2.4, 0.1, x, g, z, e.ry); }   // the passage on up to the courtyard
+        { const [cx, cz] = Pt(0, -2.375); box('intstone', 2.6, 0.08, 2.25, cx, g + 3.7, cz, e.ry); }
+        // back wall, with the open doorway of the passage on up to the courtyard (joined to the arch passage: POI.link)
+        for (const sd of [-1, 1]) { const [x, z] = Pt(sd * 1.0, -3.5); box('intstone', 0.6, 3.7, 0.08, x, g, z, e.ry); }
+        { const [x, z] = Pt(0, -3.5); box('intstone', 1.4, 1.3, 0.08, x, g + 2.4, z, e.ry); }
+        if (POI.linkB) { const a = Pt(0, -3.5); POI.link = { ...POI.linkB, a0: [a[0], g, a[1]], fa: [-e.ox, -e.oz] }; }
         // leaves, open against the sides of the embrasure
         const lw = dw / 2 + 0.02, lh = dh - 0.05;
         for (const sd of [-1, 1]) {
