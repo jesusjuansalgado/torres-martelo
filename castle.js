@@ -298,10 +298,16 @@
       if (opts.merlons !== 'square') box('stone', e.L + 0.5, ph, 0.4, px, y, pz, e.ry);   // parapet (square merlons rise from the walk instead)
       { const [lx, lz] = along(e, e.L / 2, proj - 0.18); box('stone2', e.L + 0.5, 0.12, 0.5, lx, y - 0.12, lz, e.ry); }   // lintel course under the parapet
       for (let k = 0; k < n; k++) { const [cx, cz] = along(e, (k + 0.5) * e.L / n, (proj - 0.43) / 2 - 0.05); box('stone2', 0.32, 0.12, proj - 0.33, cx, y - 0.12, cz, e.ry); }   // corbel heads bridge the gap
+      if (opts.corners) {                                       // keep (photo): the corners are solid blocks, no corbels or slots under them
+        const cl = 0.85, hh = tiers * 0.3 + 0.12;
+        for (const [t0, t1] of [[-proj, cl], [e.L - cl, e.L + proj]]) { const [x, z] = along(e, (t0 + t1) / 2, proj / 2 - 0.03); box('stone', t1 - t0, hh, proj + 0.06, x, y - hh, z, e.ry); }
+      }
       if (opts.merlons === 'none') return;                      // plain parapet
-      const m = opts.merlons === 'square' ? (e.L < 2.4 ? 0 : Math.max(1, Math.round(e.L / 3.1))) : opts.corners ? Math.max(1, Math.round(e.L / opts.mstep)) : Math.max(1, Math.floor(e.L / (opts.mstep || 1.2)));
-      for (let k = 0; k < m; k++) {
-        const t = opts.corners ? k * e.L / m : (k + 0.5) * e.L / m;   // corners: a merlon on each corner (each edge owns its first)
+      // corners: every side has its own merlon at each end, so two meet at each corner, one on each face (photo)
+      const cA = -(proj - 0.2) + 0.7 * (opts.msc || 1) / 2 + 0.03, cB = e.L - cA;
+      const m = opts.merlons === 'square' ? (e.L < 2.4 ? 0 : Math.max(1, Math.round(e.L / 3.1))) : opts.corners ? Math.max(1, Math.round((cB - cA) / opts.mstep)) : Math.max(1, Math.floor(e.L / (opts.mstep || 1.2)));
+      for (let k = 0; k < m + (opts.corners ? 1 : 0); k++) {
+        const t = opts.corners ? cA + k * (cB - cA) / m : (k + 0.5) * e.L / m;
         if (opts.skip && opts.skip(t)) continue;
         const [mx, mz] = along(e, t, proj - 0.2);
         if (opts.merlons === 'square') {                          // broad flat-topped merlon, narrow crenels (drone photo)
@@ -310,7 +316,7 @@
         }
         else {
           // only every other merlon has a loophole; on the keep, never the ones on the corners
-          const holed = k % 2 === 1;
+          const holed = k % 2 === 1 && !(opts.corners && k === m);
           merlon(mx, y + ph, mz, e.ry, opts.msc || 1, (opts.squat || opts.wall) ? (holed ? 'arch' : 'keep') : null, e);
         }
       }
@@ -896,7 +902,7 @@
         const tT = tStart - n * run, LL = 1.1, Y = Hs.walk, o = w - 0.05;
         { const [x, z] = along(e, tT - LL / 2, w / 2); box('stone2', LL, 0.3, w, x, Y - 0.3, z, e.ry); }
         const P = [[tT, o], [tT - LL / 2, o], [tT - LL, o], [tT - LL, o / 2], [tT - LL, 0.02]];
-        P.forEach(([t, of], i) => { if (i) { const [x, z] = along(e, t, of); box('iron', 0.04, 1.0, 0.04, x, Y, z, e.ry); } });
+        P.forEach(([t, of], i) => { const [x, z] = along(e, t, of); box('iron', 0.05, i ? 1.0 : 1.12, 0.05, x, i ? Y : Y - 0.12, z, e.ry); });   // the first is the corner post the handrail runs into
         const seg = (t0, o0, t1, o1, y) => { const a = along(e, t0, o0), b = along(e, t1, o1), L = Math.hypot(b[0] - a[0], b[1] - a[1]);
           const g = new THREE.CylinderGeometry(0.02, 0.02, L, 5); g.rotateZ(Math.PI / 2); add('iron', g, (a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2, Math.atan2(-(b[1] - a[1]), b[0] - a[0])); };
         for (const y of [Y + 1.0, Y + 0.5]) { seg(tT, o, tT - LL, o, y); seg(tT - LL, o, tT - LL, 0.02, y); }
