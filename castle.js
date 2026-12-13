@@ -176,8 +176,32 @@
     // curtain merlons (photo from the SE wall walk): broader and taller, with a small round-headed arch at the foot
     // (courtyard photo: about eight on each pointed curtain, the point ≈0.8 m above the parapet)
     // photos from the wall walk: a slab in the plane of the parapet with a small round-headed arch through its foot
-    const merlonKeepGeo = mkMerlon(0.7, 0.18, 0.62), merlonArchGeo = mkMerlon(0.7, 0.18, 0.62, [0.24, 0.32]);   // almost a triangle on a very short upright base
-    function merlon(x, y, z, ry, sc = 1, kind) { add('stone', (kind === 'arch' ? merlonArchGeo : kind === 'keep' ? merlonKeepGeo : merlonGeo).clone().scale(sc, sc, 1), x, y, z, ry); }
+    // the loophole through its foot is splayed: a broad round-headed arch on the wall-walk side narrowing to a slit
+    // on the outside face. Built with the outside at local +z: an inner slab with the broad arch, an outer one with
+    // the slit, and the splay joining the two outlines
+    const mkLoopMerlon = (w, h, p, wide, slit) => {
+      const T = 0.3, ti = 0.2, outline = () => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h); s.lineTo(0, h + p); s.lineTo(-w / 2, h); s.lineTo(-w / 2, 0); return s; };
+      const slab = (hole, d, z0) => { const s = outline(); s.holes.push(new THREE.Path(archShape(...hole).getPoints(12).reverse()));
+        const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, z0); return g.toNonIndexed(); };
+      const A = archShape(...wide).getPoints(12), B = archShape(...slit).getPoints(12), pos = [];
+      for (let i = 0; i < A.length - 1; i++) {                 // the splay, both faces
+        const a0 = [A[i].x, A[i].y, -T / 2], a1 = [A[i + 1].x, A[i + 1].y, -T / 2], b0 = [B[i].x, B[i].y, -T / 2 + ti], b1 = [B[i + 1].x, B[i + 1].y, -T / 2 + ti];
+        pos.push(...a0, ...a1, ...b1, ...a0, ...b1, ...b0, ...a0, ...b1, ...a1, ...a0, ...b0, ...b1);
+      }
+      const sp = new THREE.BufferGeometry(); sp.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      sp.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(pos.length / 3 * 2).fill(0), 2)); sp.computeVertexNormals();
+      const parts = [slab(wide, ti, -T / 2), slab(slit, T - ti, -T / 2 + ti), sp];
+      const n = parts.reduce((k, g) => k + g.attributes.position.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3), U = new Float32Array(n * 2);
+      let o = 0; for (const g of parts) { if (!g.attributes.normal) g.computeVertexNormals(); P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); U.set(g.attributes.uv.array, o * 2); o += g.attributes.position.count; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+      return g;
+    };
+    const merlonKeepGeo = mkMerlon(0.7, 0.18, 0.62), merlonArchGeo = mkLoopMerlon(0.7, 0.18, 0.62, [0.34, 0.4], [0.09, 0.28]);   // almost a triangle on a very short upright base
+    // e: the edge it stands on, so that the slit faces outwards
+    function merlon(x, y, z, ry, sc = 1, kind, e) {
+      let r = ry; if (kind === 'arch' && e) { const lz = [Math.sin(ry), Math.cos(ry)]; if (lz[0] * e.ox + lz[1] * e.oz < 0) r += Math.PI; }
+      add('stone', (kind === 'arch' ? merlonArchGeo : kind === 'keep' ? merlonKeepGeo : merlonGeo).clone().scale(sc, sc, 1), x, y, z, r);
+    }
     // rounded, stepped corbel (photos of the keep and the outer face of the curtains): one lobe per course, each
     // projecting further than the one below; profile in (out, up), extruded 0.3 m along the wall
     const corbelGeo = {};
@@ -267,7 +291,9 @@
           box('stone', mw, ph + 0.8, 0.46, mx, y, mz, e.ry); box('stone2', mw + 0.06, 0.08, 0.52, mx, y + ph + 0.8, mz, e.ry);   // from the walk floor up
         }
         else {
-          merlon(mx, y + ph, mz, e.ry, opts.msc || 1, opts.squat ? 'keep' : opts.wall ? 'arch' : null);
+          // only every other merlon has a loophole; on the keep, never the ones on the corners
+          const holed = k % 2 === 1;
+          merlon(mx, y + ph, mz, e.ry, opts.msc || 1, (opts.squat || opts.wall) ? (holed ? 'arch' : 'keep') : null, e);
         }
       }
     }
