@@ -811,9 +811,9 @@
         const c = at((pA[0] + pB[0]) / 2, (pA[1] + pB[1]) / 2); add('woodI', g, c[0], (yA + yB) / 2 + 0.95, c[1], ry + Math.atan2(-dv, du));
       }
       rail([4.6, 1.9], [4.6, 3.8], Y2, Y2); rail([2.0, 3.8], [2.36, 3.8], Y2, Y2); rail([3.21, 3.8], [4.6, 3.8], Y2, Y2);
-      // up to the roof: from the south gallery a steep flight climbs north through the ceiling to a landing at the foot of
+      // up to the roof: from the edge of the south gallery a steep flight (a ship's ladder of a stair) climbs north through the ceiling to a landing at the foot of
       // the stair chamber, whose door opens onto the steps up to the terrace (the exit on the roof, above)
-      { const yT = Hs.keep - 1.15, vA = 1.9, vB = 4.6, n = 12, rise = (yT - Y2) / n, run = (vB - vA) / n, uA = 2.4, uB = 3.2;
+      { const yT = Hs.keep - 1.15, vA = 1.9, vB = 3.8, n = 12, rise = (yT - Y2) / n, run = (vB - vA) / n, uA = 2.4, uB = 3.2;
         for (let k = 0; k < n; k++) b('woodfloor', (uA + uB) / 2, vA + (k + 0.5) * run, yT - (k + 1) * rise - 0.05, uB - uA, 0.05, run + 0.03);
         for (const u of [uA, uB]) rail([u, vB], [u, vA], Y2, yT); }
       // the short west gallery from the south one to the top door
