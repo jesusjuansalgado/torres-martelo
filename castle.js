@@ -295,15 +295,15 @@
       // the parapet stands on the corbel heads, clear of the wall face: between each pair of corbels a real
       // opening is left in the floor of the gallery (machicolation), through which the sky shows from below
       const [px, pz] = along(e, e.L / 2, proj - 0.2);
-      if (opts.merlons !== 'square') box('stone', e.L + 0.5, ph, 0.4, px, y, pz, e.ry);   // parapet (square merlons rise from the walk instead)
-      { const [lx, lz] = along(e, e.L / 2, proj - 0.18); box('stone2', e.L + 0.5, 0.12, 0.5, lx, y - 0.12, lz, e.ry); }   // lintel course under the parapet
+      if (!opts.corners) {                                      // (round a closed top, the keep, parapet and lintel course are built as mitred rings: see parapetRing)
+        if (opts.merlons !== 'square') box('stone', e.L + 0.5, ph, 0.4, px, y, pz, e.ry);   // parapet (square merlons rise from the walk instead)
+        { const [lx, lz] = along(e, e.L / 2, proj - 0.18); box('stone2', e.L + 0.5, 0.12, 0.5, lx, y - 0.12, lz, e.ry); }   // lintel course under the parapet
+      }
       for (let k = 0; k < n; k++) { const [cx, cz] = along(e, (k + 0.5) * e.L / n, (proj - 0.43) / 2 - 0.05); box('stone2', 0.32, 0.12, proj - 0.33, cx, y - 0.12, cz, e.ry); }   // corbel heads bridge the gap
       if (opts.merlons === 'none') return;                      // plain parapet
       // corners: every side has its own merlon at each end, so two meet at each corner, one on each face (photo)
       const cA = -(proj - 0.2) + 0.7 * (opts.msc || 1) / 2 + 0.03, cB = e.L - cA;
       const m = opts.merlons === 'square' ? (e.L < 2.4 ? 0 : Math.max(1, Math.round(e.L / 3.1))) : opts.corners ? Math.max(1, Math.round((cB - cA) / opts.mstep)) : Math.max(1, Math.floor(e.L / (opts.mstep || 1.2)));
-      if (opts.corners)                                         // keep (photo): no gap at the corners: the parapet rises solid between the two corner merlons
-        for (const [t0, t1] of [[-proj, cA], [cB, e.L + proj]]) { const [x, z] = along(e, (t0 + t1) / 2, proj - 0.2); box('stone', t1 - t0, 0.42, 0.4, x, y + ph, z, e.ry); }
       for (let k = 0; k < m + (opts.corners ? 1 : 0); k++) {
         const t = opts.corners ? cA + k * (cB - cA) / m : (k + 0.5) * e.L / m;
         if (opts.skip && opts.skip(t)) continue;
@@ -318,6 +318,11 @@
           merlon(mx, y + ph, mz, e.ry, opts.msc || 1, (opts.squat || opts.wall) ? (holed ? 'arch' : 'keep') : null, e);
         }
       }
+    }
+    // a band round a convex outline h, from d0 to d1 outside it, y0 to y1 high, its corners properly mitred
+    function parapetRing(key, h, d0, d1, y0, y1) {
+      const sh = shape(grow(h, d1)); sh.holes.push(new THREE.Path(shape(grow(h, d0)).getPoints()));
+      add(key, new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }), 0, y0, 0, 0, -Math.PI / 2);
     }
     function archShape(w, h) { // opening w wide, h to the crown
       const r = w / 2, s = new THREE.Shape();
@@ -503,6 +508,8 @@
       extrude('stone', p, BASE, top);
       const h = hull(p);
       edgesOf(h.slice().reverse()).forEach(e => { e.kind = 'out'; machicolation(e, top, 3, { step: 0.75, mstep: 1.3, corners: true, ph: 1.15, msc: 0.82, squat: true }); });
+      parapetRing('stone', h, 0.62 - 0.4, 0.62, top, top + 1.15);       // the parapet, one piece with true outside corners
+      parapetRing('stone2', h, 0.62 - 0.43, 0.62 + 0.07, top - 0.12, top);   // the lintel course under it
       const ce = edgesOf(p).filter(e => e.kind === 'court' && e.L >= 2.5).sort((a, b) => a.oz - b.oz)[0];   // most north-facing court face
       edgesOf(p).forEach(e => {
         if (e.L < 2.5) return;
