@@ -671,7 +671,12 @@
     const KS = 3.2;   // the south slit, along the keep's south wall from its west end (inside frame, below)
     {
       const p = DATA.towerS, top = Hs.keep;
-      extrude('stone', p, BASE, top - 1.15);   // the top course is added below, with the stair pit cut into it
+      // the tower is solid below the floor of its hall, then a shell round the hall up to the top course (added below with the
+      // stair pit cut into it), so that nothing closes over the stairs that climb through the hall's ceiling to the roof
+      extrude('stone', p, BASE, 0.09);
+      { const kat = (u, v) => [0.991 * u + 0.135 * v, 12 - 0.135 * u + 0.991 * v], e = 0.03, sh = shape(p);
+        sh.holes.push(new THREE.Path([[1 - e, 1 - e], [5.6 + e, 1 - e], [5.6 + e, 4.8 + e], [1 - e, 4.8 + e]].map(([u, v]) => { const q = kat(u, v); return new THREE.Vector2(q[0], -q[1]); })));
+        add('stone', new THREE.ExtrudeGeometry(sh, { depth: top - 1.15 - 0.09, bevelEnabled: false }), 0, 0.09, 0, 0, -Math.PI / 2); }
       const h = hull(p);
       edgesOf(h.slice().reverse()).forEach(e => { e.kind = 'out'; machicolation(e, top, 3, { step: 0.75, mstep: 1.3, corners: true, ph: 1.15, msc: 0.82, squat: true }); });
       parapetRing('stone', h, 0.62 - 0.4, 0.62, top, top + 1.15);       // the parapet, one piece with true outside corners
@@ -738,6 +743,7 @@
       // the steps, down from the terrace at the outer end to a landing in front of the door
       const NS = 6, rise = (top - yF) / NS, run = (DV - DW / 2 - 0.15 - V0) / (NS - 1);
       for (let i = 1; i < NS; i++) bx('stone2', UK, UB, V0 + (i - 1) * run, V0 + i * run, yF, top - i * rise);
+      bx('stone2', UB, UC0, DV - DW / 2, DV + DW / 2, yF - 0.12, yF); bx('stone2', UC0, UC1, V1 - 0.92, V1, yF - 0.12, yF);   // the door's sill and the landing inside, over the hall
       bx('stone2', UK, UB, V0, V1, yF - 0.05, yF);
     }
 
