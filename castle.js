@@ -332,7 +332,10 @@
     }
     // a band round a convex outline h, from d0 to d1 outside it, y0 to y1 high, its corners properly mitred
     function parapetRing(key, h, d0, d1, y0, y1) {
-      const sh = shape(grow(h, d1)); sh.holes.push(new THREE.Path(shape(grow(h, d0)).getPoints()));
+      // the hole must wind against the outline, or its faces (the inner face of the parapet) point outwards and vanish from inside
+      const sh = shape(grow(h, d1)), hp = shape(grow(h, d0)).getPoints(), cw = THREE.ShapeUtils.isClockWise;
+      if (cw(hp) === cw(sh.getPoints())) hp.reverse();
+      sh.holes.push(new THREE.Path(hp));
       add(key, new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }), 0, y0, 0, 0, -Math.PI / 2);
     }
     function archShape(w, h) { // opening w wide, h to the crown
