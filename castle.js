@@ -298,14 +298,12 @@
       if (opts.merlons !== 'square') box('stone', e.L + 0.5, ph, 0.4, px, y, pz, e.ry);   // parapet (square merlons rise from the walk instead)
       { const [lx, lz] = along(e, e.L / 2, proj - 0.18); box('stone2', e.L + 0.5, 0.12, 0.5, lx, y - 0.12, lz, e.ry); }   // lintel course under the parapet
       for (let k = 0; k < n; k++) { const [cx, cz] = along(e, (k + 0.5) * e.L / n, (proj - 0.43) / 2 - 0.05); box('stone2', 0.32, 0.12, proj - 0.33, cx, y - 0.12, cz, e.ry); }   // corbel heads bridge the gap
-      if (opts.corners) {                                       // keep (photo): the corners are solid blocks, no corbels or slots under them
-        const cl = 0.85, hh = tiers * 0.3 + 0.12;
-        for (const [t0, t1] of [[-proj, cl], [e.L - cl, e.L + proj]]) { const [x, z] = along(e, (t0 + t1) / 2, proj / 2 - 0.03); box('stone', t1 - t0, hh, proj + 0.06, x, y - hh, z, e.ry); }
-      }
       if (opts.merlons === 'none') return;                      // plain parapet
       // corners: every side has its own merlon at each end, so two meet at each corner, one on each face (photo)
       const cA = -(proj - 0.2) + 0.7 * (opts.msc || 1) / 2 + 0.03, cB = e.L - cA;
       const m = opts.merlons === 'square' ? (e.L < 2.4 ? 0 : Math.max(1, Math.round(e.L / 3.1))) : opts.corners ? Math.max(1, Math.round((cB - cA) / opts.mstep)) : Math.max(1, Math.floor(e.L / (opts.mstep || 1.2)));
+      if (opts.corners)                                         // keep (photo): no gap at the corners: the parapet rises solid between the two corner merlons
+        for (const [t0, t1] of [[-proj, cA], [cB, e.L + proj]]) { const [x, z] = along(e, (t0 + t1) / 2, proj - 0.2); box('stone', t1 - t0, 0.42, 0.4, x, y + ph, z, e.ry); }
       for (let k = 0; k < m + (opts.corners ? 1 : 0); k++) {
         const t = opts.corners ? cA + k * (cB - cA) / m : (k + 0.5) * e.L / m;
         if (opts.skip && opts.skip(t)) continue;
