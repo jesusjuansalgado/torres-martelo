@@ -42,6 +42,7 @@ input[type=range]{width:140px;accent-color:var(--acc)}
 .fhurt{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,#b0000000 35%,#b00000 100%);z-index:2}
 .wfade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .45s;pointer-events:none}
 .whud{position:absolute;left:0;right:0;bottom:0;padding:12px clamp(16px,3vw,32px) 14px;background:linear-gradient(#1d282a00,#1d282ae0 45%)}
+.whear{text-align:center;margin:0 0 10px}.whear:has(button[hidden]){display:none}#wHear{font-size:17px;min-height:48px;padding:0 18px;background:var(--acc);color:#1d282a;border-color:var(--acc)}
 .wcap{max-width:60ch;margin:0 auto 10px;padding:10px 14px;border-radius:12px;background:#1d282ae6;border:1px solid #ffffff33;font-size:17px;line-height:1.45;text-align:center}
 .wend{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin-bottom:10px;font-size:19px}
 .wprog{height:4px;border-radius:2px;background:#ffffff33;margin-bottom:10px}.wprog i{display:block;height:100%;width:0;border-radius:2px;background:var(--acc)}
@@ -83,6 +84,7 @@ a{color:var(--acc)}
   <div class="wfade" id="wFade" aria-hidden="true"></div>
   <div class="whud" id="whud" hidden>
     <p class="wcap" id="wCap" aria-live="polite" hidden></p>
+    <p class="whear"><button id="wHear" data-t="hear" hidden>🔊 Toca para oír la narración</button></p>
     <div class="wend" id="wEnd" hidden><b data-t="end">Fin del paseo</b><button id="wAgain">Repetir</button><button id="wBack" data-t="back">Volver al modelo</button></div>
     <div class="wprog" aria-hidden="true"><i id="wProg"></i></div>
     <div class="wbtn"><button id="wPause" aria-pressed="false">Pausa</button><button id="wNarr" aria-pressed="true" data-t="narr">Narración</button><button id="wExit" data-t="exit">Salir del paseo</button><span data-t="look">Arrastra para mirar alrededor</span></div>
@@ -715,10 +717,23 @@ function sample(s) {
 }
 function say(i) {
   const c = WALKSAY[i]; wCap.textContent = c ? c[tourLang] : ''; wCap.hidden = !c;
+  wHear.hidden = true; walk.waitTap = false; const tok = walk.sayTok = (walk.sayTok || 0) + 1;
   if (!c || !walk.narr || !synth) return;
   const { v } = pickVoice(tourLang); if (!v) return;
-  synth.cancel(); const u = new SpeechSynthesisUtterance(c[tourLang]); u.voice = v; u.lang = v.lang; u.rate = 0.97; u.pitch = 1.05; synth.speak(u);
+  const mk = () => { const u = new SpeechSynthesisUtterance(c[tourLang]); u.voice = v; u.lang = v.lang; u.rate = 0.97; u.pitch = 1.05; return u; };
+  let started = false; const u = mk(); u.onstart = () => { started = true; };
+  // Safari drops an utterance spoken straight after cancel(): cancel only if something is playing, then wait a moment
+  const busy = synth.speaking || synth.pending; if (busy) synth.cancel();
+  setTimeout(() => { if (!walk || walk.sayTok !== tok) return; synth.speak(u); if (synth.paused) synth.resume(); }, busy ? 150 : 0);
+  // iPhone and iPad may still refuse to speak without a tap: then hold the walk at this stop and offer a button
+  setTimeout(() => {
+    if (!IOS || !walk || walk.sayTok !== tok || started || !walk.narr || walk.paused) return;
+    synth.cancel(); walk.waitTap = true; wHear.hidden = false;
+    wHear.onclick = () => { synth.cancel(); synth.speak(mk()); wHear.hidden = true; walk.waitTap = false; if (walk.dwell > 0) walk.dwell = Math.max(walk.dwell, 1.5); };
+  }, 2200);
 }
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const wHear = document.getElementById('wHear');
 // ---------- iPhone and iPad: sound may only start from a tap, the ring/silent switch mutes Web Audio, and speech
 // stays silent unless the first utterance is made during a tap. On every tap: put the page in "playback" mode
 // (the audio-session API where Safari has it, and a silent looping <audio> element, which does the same on older
@@ -798,7 +813,7 @@ function stepWalk() {
   if (!walk.paused && !walk.done) {
     if (walk.dwell > 0) {                                   // stopped at a viewpoint: wait for the time and the voice
       walk.dwell -= dt;
-      if (walk.dwell <= 0 && walk.narr && synth && synth.speaking && walk.dwellMax > 0) walk.dwell = 0.1;
+      if (walk.dwell <= 0 && walk.narr && synth && (synth.speaking || walk.waitTap) && walk.dwellMax > 0) walk.dwell = 0.1;
       walk.dwellMax -= dt;
       if (walk.dwell <= 0) { walk.dwell = 0; walk.next++; if (walk.wasEnd) { walk.done = true; wEnd.hidden = false; wCap.hidden = true; document.getElementById('wAgain').focus(); } }
     } else {
@@ -978,8 +993,13 @@ function ouch(h) {
   requestAnimationFrame(() => requestAnimationFrame(() => { fHurt.style.transition = 'opacity 1.2s'; fHurt.style.opacity = 0; }));
   if (ac && aud) { const t = ac.currentTime + 0.01; burst(t, 0.25, 'lowpass', 140, 1, 0.9, 0); burst(t, 0.12, 'lowpass', 600, 0.8, 0.4, 0); }
   const word = { es: '¡Ay!', gl: 'Ai!', en: 'Ouch!' }[tourLang], v = synth && pickVoice(tourLang).v;
-  if (v) { synth.cancel(); const u = new SpeechSynthesisUtterance(word); u.voice = v; u.lang = v.lang; u.rate = 1.15; u.pitch = 1.35; setTimeout(() => synth.speak(u), 120); }
-  else if (ac && aud) {                                 // no voice installed: a sung "ow", a falling buzz through a vowel formant
+  let said = false;
+  if (v) { synth.cancel(); const u = new SpeechSynthesisUtterance(word); u.voice = v; u.lang = v.lang; u.rate = 1.15; u.pitch = 1.35; u.onstart = () => { said = true; };
+    setTimeout(() => synth.speak(u), 150); setTimeout(() => { if (!said) { synth.cancel(); ow(); } }, 700); }
+  else ow();
+}
+function ow() {
+  if (ac && aud) {                                      // no voice (or speech refused without a tap): a sung "ow", a falling buzz through a vowel formant
     const t = ac.currentTime + 0.1, o = ac.createOscillator(), bp = ac.createBiquadFilter(), e = ac.createGain();
     o.type = 'sawtooth'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(190, t + 0.45);
     bp.type = 'bandpass'; bp.Q.value = 3; bp.frequency.setValueAtTime(900, t); bp.frequency.exponentialRampToValueAtTime(450, t + 0.45);
@@ -1201,17 +1221,17 @@ const UIT = {
   es: { sub: 'Planta del Catastro, alturas y terreno del LiDAR del IGN, detalles según fotografías. Arrastra para girar, usa la rueda o pellizca para acercar.',
     history: 'Historia', court: 'Patio de armas', top: 'Planta', sun: 'Sol',
     walk: 'Paseo a pie', info: 'Información', gate: 'Entrada y puente', keep: 'Torre del homenaje', east: 'Torre este', ortho: 'Ortofoto en el suelo', solo: 'Solo ortofoto', spin: 'Girar', lang: 'Idioma',
-    free: 'Explorar', fexit: 'Salir', fhelp: 'W A S D o flechas para andar · Q E o ← → para girar · Mayús para correr · Espacio para saltar · arrastra para mirar · las flechas verdes marcan puertas y escaleras · ¡cuidado con los bordes!', fdoor: 'Puerta: camina hacia ella para entrar', fstair: 'Escalera', fno: 'Por esta puerta no se puede pasar', narr: 'Narración', exit: 'Salir del paseo', look: 'Arrastra para mirar alrededor', end: 'Fin del paseo', back: 'Volver al modelo', pause: 'Pausa', resume: 'Seguir',
+    hear: '🔊 Toca para oír la narración', free: 'Explorar', fexit: 'Salir', fhelp: 'W A S D o flechas para andar · Q E o ← → para girar · Mayús para correr · Espacio para saltar · arrastra para mirar · las flechas verdes marcan puertas y escaleras · ¡cuidado con los bordes!', fdoor: 'Puerta: camina hacia ella para entrar', fstair: 'Escalera', fno: 'Por esta puerta no se puede pasar', narr: 'Narración', exit: 'Salir del paseo', look: 'Arrastra para mirar alrededor', end: 'Fin del paseo', back: 'Volver al modelo', pause: 'Pausa', resume: 'Seguir',
     iclose: 'Cerrar información', canvas: 'Modelo 3D del Castelo de Vimianzo: arrastra para girar, rueda o pellizco para acercar' },
   gl: { sub: 'Planta do Catastro, alturas e terreo do LiDAR do IGN, detalles segundo fotografías. Arrastra para xirar, usa a roda ou belisca para achegar.',
     history: 'Historia', court: 'Patio de armas', top: 'Planta', sun: 'Sol',
     walk: 'Paseo a pé', info: 'Información', gate: 'Entrada e ponte', keep: 'Torre da homenaxe', east: 'Torre leste', ortho: 'Ortofoto no chan', solo: 'Só ortofoto', spin: 'Xirar', lang: 'Lingua',
-    free: 'Explorar', fexit: 'Saír', fhelp: 'W A S D ou frechas para andar · Q E ou ← → para xirar · Maiús para correr · Espazo para saltar · arrastra para mirar · as frechas verdes marcan portas e escaleiras · coidado cos bordos!', fdoor: 'Porta: camiña cara a ela para entrar', fstair: 'Escaleira', fno: 'Por esta porta non se pode pasar', narr: 'Narración', exit: 'Saír do paseo', look: 'Arrastra para mirar arredor', end: 'Fin do paseo', back: 'Volver ao modelo', pause: 'Pausa', resume: 'Seguir',
+    hear: '🔊 Toca para escoitar a narración', free: 'Explorar', fexit: 'Saír', fhelp: 'W A S D ou frechas para andar · Q E ou ← → para xirar · Maiús para correr · Espazo para saltar · arrastra para mirar · as frechas verdes marcan portas e escaleiras · coidado cos bordos!', fdoor: 'Porta: camiña cara a ela para entrar', fstair: 'Escaleira', fno: 'Por esta porta non se pode pasar', narr: 'Narración', exit: 'Saír do paseo', look: 'Arrastra para mirar arredor', end: 'Fin do paseo', back: 'Volver ao modelo', pause: 'Pausa', resume: 'Seguir',
     iclose: 'Pechar información', canvas: 'Modelo 3D do Castelo de Vimianzo: arrastra para xirar, roda ou belisco para achegar' },
   en: { sub: 'Plan from the Spanish Land Registry, heights and terrain from IGN LiDAR, details from photographs. Drag to turn, use the wheel or pinch to zoom.',
     history: 'History', court: 'Parade ground', top: 'Plan', sun: 'Sun',
     walk: 'Walk-through', info: 'Information', gate: 'Entrance and bridge', keep: 'Keep', east: 'East tower', ortho: 'Orthophoto on the ground', solo: 'Orthophoto only', spin: 'Rotate', lang: 'Language',
-    free: 'Explore', fexit: 'Exit', fhelp: 'W A S D or arrow keys to walk · Q E or ← → to turn · Shift to run · Space to jump · drag to look · green arrows mark doors and stairs · mind the edges!', fdoor: 'Door: walk into it to go in', fstair: 'Stairs', fno: 'You cannot go through this door', narr: 'Narration', exit: 'Leave the walk', look: 'Drag to look around', end: 'End of the walk', back: 'Back to the model', pause: 'Pause', resume: 'Resume',
+    hear: '🔊 Tap to hear the narration', free: 'Explore', fexit: 'Exit', fhelp: 'W A S D or arrow keys to walk · Q E or ← → to turn · Shift to run · Space to jump · drag to look · green arrows mark doors and stairs · mind the edges!', fdoor: 'Door: walk into it to go in', fstair: 'Stairs', fno: 'You cannot go through this door', narr: 'Narration', exit: 'Leave the walk', look: 'Drag to look around', end: 'End of the walk', back: 'Back to the model', pause: 'Pause', resume: 'Resume',
     iclose: 'Close information', canvas: '3D model of Vimianzo Castle: drag to turn, wheel or pinch to zoom' }
 };
 const langSel = document.getElementById('langSel');
