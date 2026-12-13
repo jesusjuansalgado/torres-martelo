@@ -289,7 +289,11 @@
     function room(at, ry, uA, uB, dA, dB, y0, y1, k) {
       const um = (uA + uB) / 2, dm = (dA + dB) / 2, W = Math.abs(uB - uA), D = Math.abs(dB - dA), H = y1 - y0, c = at(um, dm);
       box(k.floor, W, 0.06, D, c[0], y0 - 0.06, c[1], ry);
-      box(k.ceil || 'wood', W, 0.06, D, c[0], y1, c[1], ry);
+      if (k.ceilHole) {   // [u0, u1, d0, d1]: an opening in the ceiling, for a stair going up through it
+        const [h0, h1, e0, e1] = k.ceilHole, us = [Math.min(uA, uB), h0, h1, Math.max(uA, uB)], ds = [Math.min(dA, dB), e0, e1, Math.max(dA, dB)];
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (!(i === 1 && j === 1) && us[i + 1] - us[i] > 1e-3 && ds[j + 1] - ds[j] > 1e-3) {
+          const q = at((us[i] + us[i + 1]) / 2, (ds[j] + ds[j + 1]) / 2); box(k.ceil || 'wood', us[i + 1] - us[i], 0.06, ds[j + 1] - ds[j], q[0], y1, q[1], ry); }
+      } else box(k.ceil || 'wood', W, 0.06, D, c[0], y1, c[1], ry);
       // walls, with real openings where k.holes asks for them: { side: 'uA'|'uB'|'dA'|'dB', s: centre along the wall,
       // y: sill, w, h, depth, key }. Each opening is a reveal through the wall's thickness (jambs, sill, head) ending
       // in the painted view out ('light': countryside, 'lightC': the courtyard)
@@ -355,8 +359,14 @@
           }
         }
       }
-      for (let u = Math.min(uA, uB) + 0.6; u < Math.max(uA, uB) - 0.3; u += 0.95) { const p = at(u, dm); box('beam', 0.14, 0.18, D, p[0], y1 - 0.18, p[1], ry); }
-      const pb = at(um, dm); box('beam', W, 0.2, 0.2, pb[0], y1 - 0.38, pb[1], ry);   // main beam along the room
+      // joists and the main beam along the room, broken off where a stair goes up through the ceiling
+      const cuts = (a0, a1, h0, h1) => h1 <= a0 || h0 >= a1 ? [[a0, a1]] : [[a0, h0], [h1, a1]].filter(([x, y]) => y - x > 0.05);
+      const CH = k.ceilHole, dLo = Math.min(dA, dB), dHi = Math.max(dA, dB), uLo = Math.min(uA, uB), uHi = Math.max(uA, uB);
+      for (let u = uLo + 0.6; u < uHi - 0.3; u += 0.95) {
+        const segs = CH && u > CH[0] - 0.1 && u < CH[1] + 0.1 ? cuts(dLo, dHi, CH[2], CH[3]) : [[dLo, dHi]];
+        for (const [a, b2] of segs) { const p = at(u, (a + b2) / 2); box('beam', 0.14, 0.18, b2 - a, p[0], y1 - 0.18, p[1], ry); } }
+      { const segs = CH && dm > CH[2] - 0.15 && dm < CH[3] + 0.15 ? cuts(uLo, uHi, CH[0], CH[1]) : [[uLo, uHi]];
+        for (const [a, b2] of segs) { const pb = at((a + b2) / 2, dm); box('beam', b2 - a, 0.2, 0.2, pb[0], y1 - 0.38, pb[1], ry); } }
     }
     const propsAt = (at, ry) => ({
       b: (key, u, off, y, w, h, d, rot = 0) => { const [x, z] = at(u, off); box(key, w, h, d, x, y, z, ry + rot); },
@@ -696,18 +706,21 @@
       const Pt = (u, v, y) => [pc[0] + ux * u - vx * v, y, pc[1] + uz * u - vz * v];   // v: northwards, towards the courtyard
       const UW = -2.15 * E1, UK = UW + E1 * 0.25, UB = UK + E1 * 0.9, UE = 2.15 * E1;       // thin wall UW..UK; the stair UK..UB; the structure UB..UE
       const V0 = -1.75, V1 = 1.75, VS = V1 + 0.25;                                            // outer and inner ends; the inner thin wall V1..VS
-      const yF = top - 1.15, yH = top + 0.8, yL = top + 0.12, yT = top + 1.05;               // stair floor; structure high and low edges; thin walls
+      const yF = top - 1.15, yH = top + 0.8, yL = top + 0.12, yT = yH - 0.06;                // stair floor; structure high and low edges; thin walls (as high as its high end)
       const bx = (key, u0, u1, v0, v1, y0, y1) => { const m = Pt((u0 + u1) / 2, (v0 + v1) / 2, 0); box(key, Math.abs(u1 - u0), y1 - y0, Math.abs(v1 - v0), m[0], y0, m[2], ne.ry); };
       const up = (A, B, C, D) => { const e1 = [B[0] - A[0], B[2] - A[2]], e2 = [C[0] - A[0], C[2] - A[2]]; return e1[1] * e2[0] - e1[0] * e2[1] > 0 ? [A, B, C, C, B, D] : [A, C, B, B, C, D]; };
       // the top course of the tower, with the stair's pit left open
-      { const sh = shape(p), q = [[UK, V0], [UB, V0], [UB, V1], [UK, V1]].map(([u, v]) => Pt(u, v, 0));
+      const DW = 0.8, DV = V1 - 0.5, DT = top + 0.6, UC0 = UB + E1 * 0.5, UC1 = UB + E1 * 1.35, VC = V1 - 2.95;   // door; the stair chamber inside it
+      { const sh = shape(p), q = [[UK, V0], [UB, V0], [UB, DV - DW / 2], [UC0, DV - DW / 2], [UC0, VC], [UC1, VC], [UC1, V1], [UC0, V1], [UC0, DV + DW / 2], [UB, DV + DW / 2], [UB, V1], [UK, V1]].map(([u, v]) => Pt(u, v, 0));
         sh.holes.push(new THREE.Path(q.map(c => new THREE.Vector2(c[0], -c[2]))));
         add('stone', new THREE.ExtrudeGeometry(sh, { depth: top - yF, bevelEnabled: false }), 0, yF, 0, 0, -Math.PI / 2); }
       // the thin walls, west and on the inner side
       bx('stone', UW, UK, V0, VS, top, yT); bx('stone3', UW - E1 * 0.03, UK + E1 * 0.03, V0 - 0.03, VS + 0.03, yT, yT + 0.06);
       bx('stone', UK, UB, V1, VS, top, yT); bx('stone3', UK, UB + E1 * 0.03, V1 - 0.03, VS + 0.03, yT, yT + 0.06);
-      // the inclined structure: a low base, its sides under the slope, its tall west end, and the sloping slab top
-      bx('stone', UB, UE, V0, V1, top, yL);
+      // the inclined structure: a low base (hollow over the stair chamber), its sides under the slope, its tall west end, and the sloping top
+      bx('stone', UB, UE, V0, VC, top, yL); bx('stone', UC1, UE, VC, V1, top, yL);
+      { const yC = yH - (yH - yL) * Math.abs(UC1 - UB) / Math.abs(UE - UB) - 0.12;           // the chamber's own walls, up under the slope
+        bx('stone', UC0, UC1, VC - 0.15, VC, top, yC); bx('stone', UC1, UC1 + E1 * 0.15, VC, V1, top, yC); }
       for (const v of [V0, V1]) { const A = Pt(UB, v, yL), B = Pt(UE, v, yL), C = Pt(UB, v, yH); tris('stone', [A, B, C, A, C, B]); }
       { const o = 0.06, Q = [Pt(UB - E1 * o, V0 - o, yH + 0.02), Pt(UB - E1 * o, V1 + o, yH + 0.02), Pt(UE + E1 * o, V0 - o, yL + 0.02), Pt(UE + E1 * o, V1 + o, yL + 0.02)];
         tris('hatch', up(...Q)); const D = Q.map(q => [q[0], q[1] - 0.1, q[2]]), d = up(...D); for (let i = 0; i < d.length; i += 3) [d[i + 1], d[i + 2]] = [d[i + 2], d[i + 1]]; tris('stone3', d);
@@ -717,10 +730,9 @@
         const nU = Math.max(1, Math.round(Math.abs(UE - UB) / 0.9)); for (let i = 1; i < nU; i++) U.push(UB + (UE - UB) * i / nU);
         for (const u of U) tris('steel', up(Pt(u - w, V0, yAt(u - w)), Pt(u + w, V0, yAt(u + w)), Pt(u - w, V1, yAt(u - w)), Pt(u + w, V1, yAt(u + w))));
         for (let j = 1; j < NV; j++) { const v = V0 + (V1 - V0) * j / NV; tris('steel', up(Pt(UB, v - w, yAt(UB)), Pt(UB, v + w, yAt(UB)), Pt(UE, v - w, yAt(UE)), Pt(UE, v + w, yAt(UE)))); } }
-      // its west end, down into the pit, with the doorway low on the inner side and the green leaf standing open
-      const DW = 0.8, DV = V1 - 0.5, DT = top + 0.6;
-      bx('stone', UB, UB + E1 * 0.5, V0, V1, yF, yH);
-      bx('dark', UB - E1 * 0.02, UB + E1 * 0.01, DV - DW / 2, DV + DW / 2, yF, DT);
+      // its west end, down into the pit, with the doorway low on the inner side (through it, the stair chamber and the flight
+      // down into the keep, below) and the green leaf standing open
+      bx('stone', UB, UC0, V0, DV - DW / 2, yF, yH); bx('stone', UB, UC0, DV + DW / 2, V1, yF, yH); bx('stone', UB, UC0, DV - DW / 2, DV + DW / 2, DT, yH);
       bx('dressed', UB - E1 * 0.04, UB, DV - DW / 2 - 0.08, DV + DW / 2 + 0.08, DT, DT + 0.2);
       bx('doorG', UB - E1 * 0.82, UB - E1 * 0.02, V1 - 0.07, V1 - 0.02, yF + 0.02, yF + 1.7);
       // the steps, down from the terrace at the outer end to a landing in front of the door
@@ -745,7 +757,7 @@
       // embrasure with one seat; the south wall has only a single tall slit; the top door (photo from the wall walk) opens in the west face, towards
       // the great chimney, onto the wall walk of the south-west curtain, from a short gallery along the west wall
       const KTOP = {}, BW = { s: 3.33, y: 4.45, w: 1.5, h: 2.15 }, TD = { v: 2.2, y: Y2 + 0.54, w: 0.9, h: 1.95 }, ufW = v => -0.0359 * v;   // ufW: the west face
-      room(at, ry, u0, u1, v0, v1, Y0, YC, { floor: 'tile', wall: 'intstone', ceil: 'woodI', holes: [
+      room(at, ry, u0, u1, v0, v1, Y0, YC, { floor: 'tile', wall: 'intstone', ceil: 'woodI', ceilHole: [2.36, 3.21, 1.9, 3.95], holes: [
         { side: 'dA', ...BW, depth: 0.62, seats: 0.28, lights: [{ s: BW.s, y: BW.y + 0.02, w: 0.92, h: 1.72 }], lightDepth: 0.34 },
         // up above it, the paired round-headed lights split by a stone column, at the back of a vaulted embrasure with one
         // stone seat, on its east side (visitor's photo from inside, looking out over the courtyard roofs)
@@ -798,7 +810,12 @@
         const g = new THREE.BoxGeometry(Math.hypot(L, yB - yA), 0.06, 0.08); g.rotateZ(Math.atan2(yB - yA, L));
         const c = at((pA[0] + pB[0]) / 2, (pA[1] + pB[1]) / 2); add('woodI', g, c[0], (yA + yB) / 2 + 0.95, c[1], ry + Math.atan2(-dv, du));
       }
-      rail([4.6, 1.9], [4.6, 3.8], Y2, Y2); rail([2.0, 3.8], [4.6, 3.8], Y2, Y2);
+      rail([4.6, 1.9], [4.6, 3.8], Y2, Y2); rail([2.0, 3.8], [2.36, 3.8], Y2, Y2); rail([3.21, 3.8], [4.6, 3.8], Y2, Y2);
+      // up to the roof: from the south gallery a steep flight climbs north through the ceiling to a landing at the foot of
+      // the stair chamber, whose door opens onto the steps up to the terrace (the exit on the roof, above)
+      { const yT = Hs.keep - 1.15, vA = 1.9, vB = 4.6, n = 12, rise = (yT - Y2) / n, run = (vB - vA) / n, uA = 2.4, uB = 3.2;
+        for (let k = 0; k < n; k++) b('woodfloor', (uA + uB) / 2, vA + (k + 0.5) * run, yT - (k + 1) * rise - 0.05, uB - uA, 0.05, run + 0.03);
+        for (const u of [uA, uB]) rail([u, vB], [u, vA], Y2, yT); }
       // the short west gallery from the south one to the top door
       plank(u0, 2.0, 1.5, 3.8, Y2); beamV(1.5, 3.8, 1.95, Y2); rail([2.0, 1.5], [2.0, 3.8], Y2, Y2); rail([u0, 1.5], [2.0, 1.5], Y2, Y2); rail([2.0, 1.9], [2.0, 3.9], Y1, Y1);
       // flights: from the east gallery down along the south wall to the landing, then along the north wall to the floor
