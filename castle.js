@@ -77,7 +77,9 @@
 
     // ---------- terrain (MDT02 + MDT05) ----------
     const TR = DATA.terrain;
-    function ground(x, z) {
+    var PLAT = null;   // the platform the castle stands on (below): reshapes the ground near the castle once it is set up
+    function ground(x, z) { return PLAT ? PLAT.h(x, z) : groundL(x, z); }
+    function groundL(x, z) {
       const fx = Math.max(0, Math.min(TR.nx - 1.001, (x - TR.x0) / TR.step));
       const fz = Math.max(0, Math.min(TR.nz - 1.001, (z - TR.z0) / TR.step));
       const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, h = (a, b) => TR.h[b * TR.nx + a];
@@ -162,6 +164,61 @@
       });
     }
     const along = (e, t, off) => [e.a[0] + e.dx * t + e.ox * off, e.a[1] + e.dz * t + e.oz * off];
+
+    // ---------- the platform (photos from above and from the fields): the castle stands on a level terrace held up by a
+    // rubble retaining wall along the line of the old moat; outside the wall the ground drops about 3 m, then runs back
+    // up to its own level. The 2.5 m LiDAR grid smooths that edge into a gentle slope, so near the castle the ground is
+    // remade on a finer grid from the LiDAR heights with the terrace and the drop cut into them
+    let NOTCH = [];
+    PLAT = (() => {
+      // the terrace wall follows the castle closely (photo from above): about 3.5 m out from the outermost walls all
+      // round, with rounded corners; at the entrance it comes in to the gatehouse, whose front and two low flanking
+      // walls stand on its top edge, square to the SE curtain
+      {
+        const H = hull([].concat(...castle.filter(p => p !== DATA.court))), D = 3.5, ring = [], C0 = centroid(H);
+        const nrm = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); let nx = dz / L, nz = -dx / L;
+          if ((a[0] + b[0]) / 2 * 0 + nx * ((a[0] + b[0]) / 2 - C0[0]) + nz * ((a[1] + b[1]) / 2 - C0[1]) < 0) { nx = -nx; nz = -nz; } return Math.atan2(nx, nz); };
+        H.forEach((p, i) => {
+          const a0 = nrm(H[(i + H.length - 1) % H.length], p); let a1 = nrm(p, H[(i + 1) % H.length]);
+          while (a1 - a0 > Math.PI) a1 -= 2 * Math.PI; while (a0 - a1 > Math.PI) a1 += 2 * Math.PI;
+          const k = Math.max(1, Math.ceil(Math.abs(a1 - a0) / 0.25));
+          for (let j = 0; j <= k; j++) { const t = a0 + (a1 - a0) * j / k; ring.push([p[0] + Math.sin(t) * D, p[1] + Math.cos(t) * D]); }
+        });
+        const se = edgesOf(DATA.walls[0]).find(e => e.kind === 'out' && e.L > 10), u = [se.ox, se.oz], c = [se.oz, -se.ox];
+        const G = along(se, se.L - 2.5, 2.6), at = (s, o) => [G[0] + c[0] * s + u[0] * o, G[1] + c[1] * s + u[1] * o];
+        // replace the stretch of the ring in front of the gate by the line of the gatehouse and its flanking walls
+        const notch = [at(5.5, 0.55), at(1.2, 0.85), at(-1.2, 0.85), at(-3.4, 0.55)];
+        const off = q => (q[0] - G[0]) * u[0] + (q[1] - G[1]) * u[1], acr = q => (q[0] - G[0]) * c[0] + (q[1] - G[1]) * c[1];
+        const ang = q => Math.atan2(q[1] - C0[1], q[0] - C0[0]);
+        const keep = ring.filter(q => !(acr(q) > -4.4 && acr(q) < 6.5 && off(q) > -1.5)).concat(notch).sort((p, q) => ang(p) - ang(q));
+        DATA.moat.splice(0, DATA.moat.length, ...keep); NOTCH = notch;
+      }
+      const es = edgesOf(DATA.moat), DROP = 2.8, IN = 3;
+      for (const e of es) { const n = Math.max(1, Math.ceil(e.L)); e.lv = []; for (let k = 0; k <= n; k++) e.lv.push(groundL(...along(e, e.L * k / n, -IN))); }
+      const level = (e, t) => { const n = e.lv.length - 1, f = Math.max(0, Math.min(1, t / e.L)) * n, i = Math.min(n - 1, Math.floor(f)), u = f - i; return e.lv[i] * (1 - u) + e.lv[i + 1] * u; };
+      const near = (x, z) => {   // nearest point on the moat line: its edge, position along it, and signed distance (outside > 0)
+        let best = null;
+        for (const e of es) {
+          const t = Math.max(0, Math.min(e.L, (x - e.a[0]) * e.dx + (z - e.a[1]) * e.dz)), px = e.a[0] + e.dx * t, pz = e.a[1] + e.dz * t, d = Math.hypot(x - px, z - pz);
+          if (!best || d < best.d) best = { e, t, d };
+        }
+        if (inside(x, z, DATA.moat)) best.d = -best.d;
+        return best;
+      };
+      const h = (x, z) => {
+        const g = groundL(x, z), n = near(x, z);
+        if (n.d < -IN || n.d > 6) return g;
+        const L = level(n.e, n.t);
+        if (n.d <= 0) return Math.max(g, L);                                   // level terrace out to the wall
+        if (n.d < 0.7) return L - DROP;                                         // under the wall
+        const dip = Math.max(0, g - (L - DROP + (n.d - 0.7) * 0.7));          // the fall outside, easing back to the natural ground
+        return g - dip * Math.max(0, Math.min(1, (6 - n.d) / 2.5));
+      };
+      const xs = DATA.moat.map(p => p[0]), zs = DATA.moat.map(p => p[1]), M = 8;
+      const i0 = Math.floor((Math.min(...xs) - M - TR.x0) / TR.step), i1 = Math.ceil((Math.max(...xs) + M - TR.x0) / TR.step);
+      const j0 = Math.floor((Math.min(...zs) - M - TR.z0) / TR.step), j1 = Math.ceil((Math.max(...zs) + M - TR.z0) / TR.step);
+      return { es, DROP, level, h, i0, i1, j0, j1, notch: NOTCH, gate: [NOTCH[1], NOTCH[2]] };
+    })();
     const faceRy = e => Math.atan2(e.ox, e.oz); // local +z points outward
 
     // ---------- reusable elements ----------
@@ -419,10 +476,17 @@
     {
       const nx = TR.nx, nz = TR.nz, pos = [];
       const P = (i, j) => [TR.x0 + i * TR.step, TR.h[j * nx + i], TR.z0 + j * TR.step];
+      const { i0, i1, j0, j1 } = PLAT, inPatch = (i, j) => i >= i0 && i < i1 && j >= j0 && j < j1;
       for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
+        if (inPatch(i, j)) continue;
         const a = P(i, j), b = P(i + 1, j), c = P(i, j + 1), d = P(i + 1, j + 1);
         pos.push(a, c, b, b, c, d);
       }
+      // near the castle: the same ground on a 0.5 m grid, with the terrace and the fall outside its wall
+      const K = 5, st = TR.step / K, X0 = TR.x0 + i0 * TR.step, Z0 = TR.z0 + j0 * TR.step, NX = (i1 - i0) * K, NZ = (j1 - j0) * K, Hs2 = [];
+      for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) Hs2.push(ground(X0 + i * st, Z0 + j * st));
+      const Q = (i, j) => [X0 + i * st, Hs2[j * (NX + 1) + i], Z0 + j * st];
+      for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const a = Q(i, j), b = Q(i + 1, j), c = Q(i, j + 1), d = Q(i + 1, j + 1); pos.push(a, c, b, b, c, d); }
       tris('ground', pos);
     }
     function ribbon(key, pts, w, lift = 0.06) {
@@ -442,24 +506,27 @@
       tris(key, out);
     }
     DATA.roads.forEach(r => ribbon(r.w > 5 ? 'road' : 'path', r.pts, r.w, 0.08));
-    // stone revetment along the outer edge of the moat, with a gap where the entrance bridge lands (built after the bridge)
-    function moatRevetment(bridge) {
-      edgesOf(DATA.moat).forEach(e => {
-        let cuts = [];
-        if (bridge) {   // where the edge meets the bridge axis, leave the bridge width plus a margin open
-          const [gx, gz] = bridge.G, [ux, uz] = bridge.u, den = e.dx * uz - e.dz * ux;
-          if (Math.abs(den) > 1e-6) {
-            const wx = gx - e.a[0], wz = gz - e.a[1], t = (wx * uz - wz * ux) / den, s = (wx * e.dz - wz * e.dx) / den;
-            if (t > -2 && t < e.L + 2 && s > -1 && s < bridge.L + 3) { const h = 1.6 / Math.max(0.3, Math.abs(den)); cuts = [t - h, t + h]; }
-          }
+    // retaining wall of the terrace along the line of the old moat, with a gap where the entrance bridge crosses (built after the bridge)
+    function moatRevetment() {
+      // one continuous rubble wall with a single coping all round, its outer face on the line, its top following the
+      // terrace's level; at the gate it rises into a low parapet either side of the gatehouse and opens between its piers
+      const R = DATA.moat, n = R.length, es = PLAT.es, T = 0.6, top0 = 0.25;
+      const par = R.map(p => PLAT.notch.some(q => q === p) ? 1.0 : 0);
+      const mid = i => { const e0 = es[(i + n - 1) % n], e1 = es[i], d = Math.max(0.6, 1 + e0.ox * e1.ox + e0.oz * e1.oz); return [(e0.ox + e1.ox) / d, (e0.oz + e1.oz) / d]; };   // mitred offset at each corner
+      const V = R.map((p, i) => { const m = mid(i), lv = PLAT.level(es[i], 0) * 0.5 + PLAT.level(es[(i + n - 1) % n], 1e9) * 0.5; return { p, m, lv }; });
+      const quad = (key, a, b, c, d) => tris(key, [a, b, c, c, b, d]);
+      const band = (key, o0, o1, dTop, dBot, usePar) => {
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n; if (R[i] === PLAT.gate[0] && R[j] === PLAT.gate[1] || R[i] === PLAT.gate[1] && R[j] === PLAT.gate[0]) continue;   // the gate opening
+          const A = V[i], B = V[j], P = (v, o, y) => [v.p[0] + v.m[0] * o, y, v.p[1] + v.m[1] * o];
+          const ta = A.lv + dTop + (usePar ? par[i] : 0), tb = B.lv + dTop + (usePar ? par[j] : 0), ba = A.lv + dBot, bb = B.lv + dBot;
+          quad(key, P(A, o0, ta), P(B, o0, tb), P(A, o1, ta), P(B, o1, tb));            // top
+          quad(key, P(A, o1, ta), P(B, o1, tb), P(A, o1, ba), P(B, o1, bb));            // outer face
+          quad(key, P(B, o0, tb), P(A, o0, ta), P(B, o0, bb), P(A, o0, ba));            // inner face
         }
-        const segs = cuts.length ? [[0, cuts[0]], [cuts[1], e.L]] : [[0, e.L]];
-        segs.forEach(([s0, s1]) => {
-          s0 = Math.max(0, s0); s1 = Math.min(e.L, s1); if (s1 - s0 < 0.3) return;
-          const [x, z] = along(e, (s0 + s1) / 2, 0.3), g = ground(x, z);
-          box('stone2', s1 - s0 + (cuts.length ? 0.1 : 0.35), 1.5, 0.6, x, g - 0.9, z, e.ry);
-        });
-      });
+      };
+      band('rubble', 0, T, top0, -PLAT.DROP - 0.85, true);
+      band('stone3', -0.06, T + 0.06, top0 + 0.12, top0, true);
     }
 
     // ---------- castle ----------
@@ -517,7 +584,7 @@
       const e = edgesOf(DATA.walls[0]).filter(e => e.kind === 'out').sort((a, b) => b.L - a.L)[0];
       const t0 = Math.hypot(e.a[0] - 19.1, e.a[1] - 3.7) < 1 ? 0 : e.L;
       [2.2, 3.4, 4.6].forEach((d, i) => {
-        const [x, z] = along(e, Math.abs(t0 - d), 3.6 + i * 0.25), g = ground(x, z), h = 7.6 - i * 0.4;
+        const [x, z] = along(e, Math.abs(t0 - d), 2.5 + i * 0.2), g = ground(x, z), h = 7.6 - i * 0.4;
         add('plate', new THREE.CylinderGeometry(0.03, 0.05, h, 8), x, g + h / 2, z, 0);
         add('plate', new THREE.SphereGeometry(0.07, 8, 6), x, g + h + 0.05, z, 0);
         box('stone3', 0.3, 0.12, 0.3, x, g - 0.05, z, 0);
@@ -1261,20 +1328,16 @@
       // lintelled passage 1.1 m wide with an iron grille gate standing open inside, ivy over the top; low rubble
       // walls with flat copings run off along the edge of the ledge, and a litter bin stands beside it
       const gw = 1.1, gh = 2.1, gd = 1.6, gH = 2.9;
-      for (const sd of [-1, 1]) { const [px, pz] = at(sd * (gw / 2 + 0.4), 0); box('stone3', 0.8, gH + 0.3, gd, px, yb - 0.3, pz, ry); }
+      for (const sd of [-1, 1]) { const [px, pz] = at(sd * (gw / 2 + 0.4), 0); box('stone3', 0.8, gH + 0.3 + PLAT.DROP + 0.6, gd, px, yb - 0.3 - PLAT.DROP - 0.6, pz, ry); }   // down to the foot of the terrace wall
       { const [px, pz] = at(0, 0); box('stone3', gw + 0.1, gH - gh, gd, px, yb + gh, pz, ry); box('dressed', gw + 0.04, 0.3, gd + 0.04, px, yb + gh - 0.02, pz, ry); }
       { const [px, pz] = at(0, 0); box('stone2', gw + 1.7, 0.08, gd + 0.1, px, yb + gH, pz, ry); }
       for (let i = 0; i < 7; i++) { const [px, pz] = at(-1.1 + (i * 0.43) % 2.2, -0.7 + (i * 0.61) % 1.4); box(i % 2 ? 'leaf1' : 'leaf2', 0.6, 0.18 + (i % 3) * 0.08, 0.5, px, yb + gH + 0.05, pz, ry + i); }   // ivy
       for (let i = 0; i < 4; i++) { const [px, pz] = at(-1.32, -0.2 - i * 0.35); box('leaf1', 0.12, 0.9 - i * 0.15, 0.4, px, yb + gH - 0.8 + i * 0.15, pz, ry); }   // ivy spilling down one side
       { const [gx, gz] = at(gw / 2 - 0.06, -gd / 2 + 0.55); bars(gx, yb, gz, ry + Math.PI / 2, 1.0, 2.0); }   // grille folded back against the side
-      for (const [s0, s1] of [[gw / 2 + 0.8, 4.3], [-(gw / 2 + 0.8), -3.0]]) {      // low walls along the ledge edge
-        const n = Math.ceil(Math.abs(s1 - s0) / 0.9);
-        for (let k = 0; k < n; k++) { const sm = s0 + (s1 - s0) * (k + 0.5) / n, [px, pz] = at(sm, 0.2), gy = ground(px, pz);
-          box('rubble', Math.abs(s1 - s0) / n + 0.02, 1.25, 0.7, px, gy - 0.3, pz, ry); box('stone3', Math.abs(s1 - s0) / n + 0.04, 0.12, 0.85, px, gy + 0.95, pz, ry); }
-      }
+      // (the low walls either side of the gatehouse are the parapet of the terrace wall, built with it)
       { const [bx, bz] = at(-1.75, -0.75); box('white', 0.5, 0.82, 0.42, bx, yb, bz, ry); box('green', 0.54, 0.08, 0.46, bx, yb + 0.82, bz, ry); }   // litter bin
       // bridge out along the path until clear of the moat
-      let L = 2; while (L < 14 && inside(G[0] + ux * L, G[1] + uz * L, DATA.moat)) L += 0.25; L += 1.2;
+      let L = 2; while (L < 14 && (inside(G[0] + ux * L, G[1] + uz * L, DATA.moat) || ground(G[0] + ux * L, G[1] + uz * L) < groundL(G[0] + ux * L, G[1] + uz * L) - 0.15)) L += 0.25; L += 0.8;   // over the drop to the far bank
       const endY = ground(G[0] + ux * L, G[1] + uz * L), w = 2.4, mid = [G[0] + ux * (0.4 + L / 2), G[1] + uz * (0.4 + L / 2)];
       { const g = new THREE.BoxGeometry(w, 1, L).toNonIndexed(), P = g.attributes.position;   // local z: -L/2 gate .. +L/2 far bank
         for (let i = 0; i < P.count; i++) { const f = (P.getZ(i) + L / 2) / L, yd = yb + (endY - yb) * f; P.setY(i, P.getY(i) > 0 ? yd + 0.02 : yd - 0.4); }
@@ -1292,7 +1355,7 @@
         }
       }
       bridgeEnd = [G[0] + ux * (L + 0.4), G[1] + uz * (L + 0.4)];
-      moatRevetment({ G, u: [ux, uz], L: L + 0.4 });
+      moatRevetment();
       POI.G = G; POI.u = [ux, uz]; POI.bridgeEnd = bridgeEnd; POI.ledge = [at(0, -0.4), at(-1.2, -1.6), [8.0, 18.2], [5.5, 19.4], [2.4, 19.8], [-0.4, 18.9]];
       ribbon('path', [bridgeEnd, [bridgeEnd[0] + ux * 4, bridgeEnd[1] + uz * 4], [22, 36], [28, 52], [31, 58]], 3, 0.08);
       // paved path on the ledge, from the gateway round the south face of the keep to the green door
