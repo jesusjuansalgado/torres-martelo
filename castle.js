@@ -193,9 +193,14 @@
         const keep = ring.filter(q => !(acr(q) > -4.4 && acr(q) < 6.5 && off(q) > -1.5)).concat(notch).sort((p, q) => ang(p) - ang(q));
         DATA.moat.splice(0, DATA.moat.length, ...keep); NOTCH = notch;
       }
-      const es = edgesOf(DATA.moat), DROP = 2.8, IN = 3;
-      for (const e of es) { const n = Math.max(1, Math.ceil(e.L)); e.lv = []; for (let k = 0; k <= n; k++) e.lv.push(groundL(...along(e, e.L * k / n, -IN))); }
-      const level = (e, t) => { const n = e.lv.length - 1, f = Math.max(0, Math.min(1, t / e.L)) * n, i = Math.min(n - 1, Math.floor(f)), u = f - i; return e.lv[i] * (1 - u) + e.lv[i + 1] * u; };
+      const es = edgesOf(DATA.moat), DROP = 3.0, IN = 4.5;
+      // the terrace's level: the natural ground 5.5 m in from the wall (3 m in already falls down the slope in places),
+      // read every metre round the ring and averaged over about 6 m either side, so the terrace and the wall's top run smoothly
+      let S = 0; for (const e of es) { e.s0 = S; S += e.L; }
+      const NS = Math.ceil(S), raw = [];
+      for (let k = 0; k < NS; k++) { const s = k * S / NS, e = es.find(e => s >= e.s0 && s < e.s0 + e.L) || es[es.length - 1]; raw.push(groundL(...along(e, s - e.s0, -5.5))); }
+      const W = 6, lvS = raw.map((_, k) => { let a = 0, c = 0; for (let j = -W; j <= W; j++) { const w = W + 1 - Math.abs(j); a += raw[(k + j + NS) % NS] * w; c += w; } return a / c; });
+      const level = (e, t) => { const f = (e.s0 + Math.max(0, Math.min(e.L, t))) / S * NS % NS, i = Math.floor(f), u = f - i; return lvS[i] * (1 - u) + lvS[(i + 1) % NS] * u; };
       const near = (x, z) => {   // nearest point on the moat line: its edge, position along it, and signed distance (outside > 0)
         let best = null;
         for (const e of es) {
@@ -207,11 +212,12 @@
       };
       const h = (x, z) => {
         const g = groundL(x, z), n = near(x, z);
-        if (n.d < -IN || n.d > 6) return g;
+        if (n.d > 6) return g;
         const L = level(n.e, n.t);
-        const T0 = L + 0.2;                                                     // the terrace's surface at the wall, just under its coping
-        if (n.d <= 0 && n.d > -2) return T0;                                    // level for the last 2 m, up to the wall's inner face
-        if (n.d <= -2) { const f = (n.d + IN) / (IN - 2); return Math.max(g, L) * (1 - f) + T0 * f; }   // easing into the terrace
+        if (n.d < -IN) return Math.max(g, L);                                   // inside the ring the ground never falls below the terrace
+        const T0 = L;                                                           // the terrace's surface
+        if (n.d <= 0 && n.d > -3.5) return T0;                                  // level from the castle's foot to the wall's inner face
+        if (n.d <= -3.5) { const f = (n.d + IN) / (IN - 3.5); return Math.max(g, L) * (1 - f) + T0 * f; }   // easing into the terrace
         const dip = Math.max(0, g - (L - DROP + n.d * 0.7));                  // the fall outside (the step hides inside the wall), easing back to the natural ground
         return g - dip * Math.max(0, Math.min(1, (6 - n.d) / 2.5));
       };
@@ -511,18 +517,19 @@
     function moatRevetment() {
       // one continuous granite wall with a single coping all round, its outer face on the line, its top following the
       // terrace's level; at the gate it rises into a low parapet either side of the gatehouse and opens between its piers
-      const R = DATA.moat, n = R.length, es = PLAT.es, T = 0.6, top0 = 0.25;
+      const R = DATA.moat, n = R.length, es = PLAT.es, T = 0.6, top0 = 0.55;   // the wall stands a little above the terrace
       const isN = p => PLAT.notch.some(q => q === p);
       const mid = i => { const e0 = es[(i + n - 1) % n], e1 = es[i], d = Math.max(0.6, 1 + e0.ox * e1.ox + e0.oz * e1.oz); return [(e0.ox + e1.ox) / d, (e0.oz + e1.oz) / d]; };   // mitred offset at each corner
-      const V = R.map((p, i) => { const m = mid(i), lv = PLAT.level(es[i], 0) * 0.5 + PLAT.level(es[(i + n - 1) % n], 1e9) * 0.5; return { p, m, lv }; });
-      const parTop = Math.max(...V.filter(v => isN(v.p)).map(v => v.lv)) + top0 + 1.0;   // the parapet by the gate: one level top
+      const V = R.map((p, i) => { const m = mid(i), lv = PLAT.level(es[i], 0) * 0.5 + PLAT.level(es[(i + n - 1) % n], 1e9) * 0.5; const o = (d) => groundL(p[0] + m[0] * d, p[1] + m[1] * d);
+        return { p, m, lv, foot: Math.min(lv - PLAT.DROP, o(T + 0.3), o(1.5), o(2.5) + 0.3) - 0.6 }; });   // the foot follows the ground outside: taller where it falls away
+      const parTop = Math.max(...V.filter(v => isN(v.p)).map(v => v.lv)) + top0 + 0.75;   // the parapet by the gate: one level top
       const quad = (key, a, b, c, d) => tris(key, [a, b, c, c, b, d]);
       const band = (key, o0, o1, dTop, dBot, usePar) => {
         for (let i = 0; i < n; i++) {
           const j = (i + 1) % n; if (R[i] === PLAT.gate[0] && R[j] === PLAT.gate[1] || R[i] === PLAT.gate[1] && R[j] === PLAT.gate[0]) continue;   // the gate opening
           const A = V[i], B = V[j], P = (v, o, y) => [v.p[0] + v.m[0] * o, y, v.p[1] + v.m[1] * o];
           const pr = usePar && isN(R[i]) && isN(R[j]);                                   // a stretch either side of the gate: parapet
-          const ta = pr ? parTop + dTop - top0 : A.lv + dTop, tb = pr ? parTop + dTop - top0 : B.lv + dTop, ba = A.lv + dBot, bb = B.lv + dBot;
+          const ta = pr ? parTop + dTop - top0 : A.lv + dTop, tb = pr ? parTop + dTop - top0 : B.lv + dTop, ba = dBot === null ? A.foot : A.lv + dBot, bb = dBot === null ? B.foot : B.lv + dBot;
           if (pr) for (const [v, w] of [[A, R[(i + n - 1) % n]], [B, R[(j + 1) % n]]]) if (!isN(w)) {   // square end of the parapet
             const y0 = v.lv + dTop; quad(key, P(v, o0, ta), P(v, o1, ta), P(v, o0, y0), P(v, o1, y0)); quad(key, P(v, o1, ta), P(v, o0, ta), P(v, o1, y0), P(v, o0, y0)); }
           quad(key, P(A, o0, ta), P(B, o0, tb), P(A, o1, ta), P(B, o1, tb));            // top
@@ -530,7 +537,7 @@
           quad(key, P(B, o0, tb), P(A, o0, ta), P(B, o0, bb), P(A, o0, ba));            // inner face
         }
       };
-      band('stone2', 0, T, top0, -PLAT.DROP - 0.85, true);   // granite, like the castle's walls
+      band('stone2', 0, T, top0, null, true);   // granite, like the castle's walls
       band('stone3', -0.06, T + 0.06, top0 + 0.12, top0, true);
     }
 
