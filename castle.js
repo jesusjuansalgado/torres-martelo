@@ -860,17 +860,17 @@
       };
     }
     // chimney at the end of the SW range, beside the keep (orthophoto, drone and courtyard photos): a broad stone
-    // stack with two flues, rising above the roof; from the courtyard it shows over the arch wall
+    // stack rising above the roof, its top opening in a single long rectangular flue; from the courtyard it shows over the arch wall
     {
-      const c = [-3.35, 10.55], ry = Math.PI / 4;              // long axis towards the NE (the two flues line up that way)
-      const ax = Math.cos(ry), az = -Math.sin(ry);
+      const c = [-3.35, 10.55], ry = Math.PI / 4;              // long axis towards the NE
+      const ax = Math.cos(ry), az = -Math.sin(ry), bxv = Math.sin(ry), bzv = Math.cos(ry);
       box('stone', 3.0, 8.0 - BASE, 1.4, c[0], BASE, c[1], ry);                       // stack
       box('stone2', 3.2, 0.12, 1.6, c[0], 7.75, c[1], ry);                            // projecting band
-      for (const sd of [-1, 1]) {                                                     // the two flues: rims round dark holes
-        const fx = c[0] + ax * sd * 0.8, fz = c[1] + az * sd * 0.8;
-        box('dark', 0.5, 0.02, 0.5, fx, 8.0, fz, ry);
-        for (const [w, d, ox, oz] of [[0.78, 0.14, 0, 0.32], [0.78, 0.14, 0, -0.32], [0.14, 0.5, 0.32, 0], [0.14, 0.5, -0.32, 0]])
-          box('stone3', w, 0.3, d, fx + Math.cos(ry) * ox + Math.sin(ry) * oz, 8.0, fz - Math.sin(ry) * ox + Math.cos(ry) * oz, ry);
+      const HW = 2.0, HD = 0.55, R = 0.16;                                              // the flue: a dark hole in a raised rim
+      box('dark', HW, 0.02, HD, c[0], 8.0, c[1], ry);
+      for (const sd of [-1, 1]) {
+        box('stone3', HW + 2 * R, 0.3, R, c[0] + bxv * sd * (HD + R) / 2, 8.0, c[1] + bzv * sd * (HD + R) / 2, ry);
+        box('stone3', R, 0.3, HD, c[0] + ax * sd * (HW + R) / 2, 8.0, c[1] + az * sd * (HW + R) / 2, ry);
       }
     }
 
@@ -1283,7 +1283,11 @@
             const bev = { depth: h - 0.12, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.06, bevelSegments: 3, curveSegments: 8 };
             add('stone3', new THREE.ExtrudeGeometry(sh, bev), lx + ux * o, 0.06, lz + uz * o, ef.ry + 0.15 + tw, -Math.PI / 2);
             add('stone3', new THREE.ExtrudeGeometry(rr(w - 0.25, d - 0.25, 0.16), { depth: 0.12, bevelEnabled: false, curveSegments: 8 }), lx + ux * o, 0, lz + uz * o, ef.ry + 0.15 + tw, -Math.PI / 2);   // the basin's floor
-          }); }
+          });
+          // the red sign post at their end (photo), its small plate on top tilted to be read
+          { const px = lx + ux * 1.35 + uz * 0.35, pz = lz + uz * 1.35 - ux * 0.35;
+            box('signR', 0.12, 1.05, 0.12, px, 0, pz, ef.ry + 0.15);
+            add('plate', new THREE.BoxGeometry(0.3, 0.02, 0.22), px, 1.08, pz, ef.ry + 0.15, -0.5); } }
       }
       // lower flight: courtyard → terrace, against the shed's courtyard face, rising towards the terrace
       { const se = edgesOf(DATA.shed).filter(e => e.kind === 'court').sort((a, b) => b.L - a.L)[0];
@@ -1553,7 +1557,7 @@
     tile: '#b8673f', intwall: '#dcd8ce', intwallY: '#cbb873', intstone: '#bdb3a2', woodfloor: '#8c6a47', beam: '#4b3b2c', loomwood: '#b0602c',
     thread: '#ece6da', clay: '#7c3a1b', panelY: '#e3c42a', scarfR: '#b4223a', scarfP: '#d65a9c', scarfV: '#6c2c70', scarfK: '#26262a',
     boatY: '#e8c21c', boatB: '#2a50aa', boatR: '#c2302a', boatG: '#2f8c3c', white: '#f1efe8', blueTile: '#2d509c', crossR: '#b31f1f', light: '#ffffff',
-    hatch: '#727a7f', chair: '#b47c42', net: '#23282b', plate: '#c4c9cd', mapSea: '#13284a', mapLand: '#5e8c48', mapBeige: '#c8b28c', panel: '#e9dcc3', woodI: '#b8834e',
+    hatch: '#727a7f', signR: '#8a2418', chair: '#b47c42', net: '#23282b', plate: '#c4c9cd', mapSea: '#13284a', mapLand: '#5e8c48', mapBeige: '#c8b28c', panel: '#e9dcc3', woodI: '#b8834e',
     dark: '#070605', iron: '#262626', green: '#5f8f6f', glass: '#2a3436', earth: '#5b4b36',
     plaster: '#d9d4c8', trunk: '#6a6156', leaf0: '#537647', leaf1: '#5b7847', leaf2: '#456a44', leaf3: '#4e7245'
   };
