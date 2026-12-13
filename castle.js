@@ -535,16 +535,29 @@
       [[0.6, 6.4], [0.33, 7.3], [0.18, 7.0]].forEach(([f, y]) => { const [x, z] = along(e, e.L * f, 0.1); box('stone2', 0.26, 0.22, 0.3, x, y, z, e.ry); });
       return true;
     });
-    // north tower: its east face, seen past the east tower from the south-east (photos): a small green-framed window
-    // just under the eaves and a slit low down
-    roofedTower(DATA.towerN, Hs.towerN, 0.45, false, e => {
-      if (e.ox < 0.9 || e.L < 2) return false;
-      const t = e.L - (e.L * 0.4);                                        // the edge runs north to south; the window sits 0.4 from its south end
-      framedWindow(e, t, Hs.towerN - 1.05, 0.5, 0.55);
-      { const [x, z] = along(e, t, 0.04); box('dark', 0.16, 0.9, 0.06, x, 2.1, z, e.ry); }
+    roofedTower(DATA.towerN, Hs.towerN, 0.45);
+    // north tower: the top of its south face, above the roof of the range against it (photos from the east tower's
+    // terrace and from the fields to the south-east): a green-framed window under the eaves towards its west end and
+    // a small dark window towards its east end
+    {
+      const e = edgesOf(DATA.towerN).find(e => e.oz > 0.9 && e.L > 5);   // runs from the east end westwards
+      framedWindow(e, e.L * 0.78, Hs.towerN - 1.25, 0.55, 0.85);
+      const [x, z] = along(e, e.L * 0.12, 0.04); box('dark', 0.32, 0.45, 0.06, x, Hs.towerN - 0.85, z, e.ry);
+    }
+    // west tower (drone photo from the south): a green two-pane window in its south face, a little west of the middle,
+    // with a slit lower down; and a dark doorway, set back under the eaves, where the wall walk of the SW curtain
+    // runs into the tower
+    roofedTower(DATA.towerW, Hs.towerW, 0.45, false, e => {
+      if (!(e.oz > 0.9 && Math.abs(e.a[0] + 14.5) < 0.05)) return false;
+      framedWindow(e, e.L * 0.4, 5.1, 0.8, 0.8);
+      slits(e, [2.5], 4);
       return true;
     });
-    roofedTower(DATA.towerW, Hs.towerW, 0.45);
+    {
+      const e = edgesOf(DATA.towerW).find(e => Math.abs(e.b[0] + 14.5) < 0.05 && Math.abs(e.a[0] + 11.9) < 0.05);   // the stretch the wall walk abuts
+      const t = (-13.6 - e.a[0]) / e.dx;
+      opening(e, t, Hs.walk, 0.95, Hs.towerW - 0.3 - Hs.walk - 0.05, 'rect');
+    }
 
     // keep (torre da homenaxe): three-tier corbels, projecting parapet, diamond merlons
     const KS = 3.2;   // the south slit, along the keep's south wall from its west end (inside frame, below)
@@ -781,6 +794,23 @@
         }
         return;
       }
+      if (e.kind === 'court' && Math.abs(e.L - 8.25) < 0.2) {   // the facade with the outside stair (photo from the east tower's terrace)
+        const fromShed = Math.hypot(e.a[0] - DATA.shed[2][0], e.a[1] - DATA.shed[2][1]) < 1, T = u => fromShed ? u : e.L - u;
+        // one upper window over the ground-floor door, its two glazed green casements swung open flat against the wall
+        const u = 2.0, y = 4.4, w = 0.68, h = 0.95;
+        { const [x, z] = along(e, T(u), 0.03); box('dark', w, h, 0.05, x, y, z, e.ry); }
+        { const [x, z] = along(e, T(u), 0.07); box('stone2', w + 0.16, 0.08, 0.14, x, y - 0.08, z, e.ry); }   // sill
+        for (const sd of [-1, 1]) {
+          const c = u + sd * (w * 0.75), lw = w / 2;
+          const bar = (du, dy, bw, bh) => { const [x, z] = along(e, T(c + du), 0.07); box('green', bw, bh, 0.04, x, y + dy, z, e.ry); };
+          bar(-lw / 2 + 0.03, 0, 0.06, h); bar(lw / 2 - 0.03, 0, 0.06, h); bar(0, 0, lw, 0.06); bar(0, h - 0.06, lw, 0.06);
+          for (let j = 1; j < 3; j++) bar(0, j * h / 3, lw, 0.03);
+          const [gx, gz] = along(e, T(c), 0.065); box('glassT', lw - 0.08, h - 0.08, 0.01, gx, y + 0.04, gz, e.ry);
+        }
+        // a small round-headed light further along, a little higher
+        opening(e, T(3.4), 5.05, 0.2, 0.36, 'arch');
+        return;
+      }
       if (e.kind === 'court' && e.L > 2) {
         const n = Math.max(1, Math.floor(e.L / 3.2));
         for (let k = 0; k < n; k++) { const t = (k + 0.5) * e.L / n; framedWindow(e, t, 4.0, 0.9, 1.1); if (k % 2) framedWindow(e, t, 1.3, 0.7, 0.8); }
@@ -790,6 +820,18 @@
     DATA.houseWings.forEach(w => hipRoof('roof', w, Hs.house, 0.45, 0.4));
     extrude('stone3', DATA.shed, 0, Hs.shed);
     hipRoof('roof', DATA.shed, Hs.shed, 0.4, 0.3);
+    // the shed's front to the courtyard has a broad dark doorway a quarter of the way along from the house, and the
+    // house has a small square stone chimney on its roof near that corner (photo from the east tower's terrace)
+    {
+      const e = edgesOf(DATA.shed).find(e => e.kind === 'court' && e.L > 5);
+      const fromHouse = Math.hypot(e.a[0] - 0.4, e.a[1] + 2.8) < 0.5, t = fromHouse ? 2.6 : e.L - 2.6;
+      opening(e, t, 0, 1.3, 2.15, 'rect');
+      const c = [0.4, -2.8], h3 = edgesOf(DATA.house).find(q => q.a[0] === c[0] && q.a[1] === c[1]);   // the facade running on from that corner
+      const [x, z] = along(h3, 0.9, -0.55);
+      box('stone3', 0.55, 1.45, 0.55, x, Hs.house - 0.4, z, h3.ry);
+      box('stone2', 0.7, 0.1, 0.7, x, Hs.house + 1.05, z, h3.ry);
+      box('dark', 0.3, 0.04, 0.3, x, Hs.house + 1.15, z, h3.ry);
+    }
     { // chimney
       // short open-topped stack just above the roof (drone photo): four thin walls round a dark flue
       const [cx, cz] = centroid(DATA.houseWings[0]), x = cx - 1.5, z = cz + 1, r = 0.6, y0 = Hs.house + 1.0, h = 1.45;
@@ -806,12 +848,12 @@
       const fromShed = Math.hypot(e.a[0] - DATA.shed[2][0], e.a[1] - DATA.shed[2][1]) < 1 ? 1 : -1;   // measure from the shed end
       const T = u => fromShed > 0 ? u : e.L - u, dirT = fromShed;
       const at = (u, off) => along(e, T(u), off);
-      const n = 9, H = 3.0, rise = H / n, run = 0.3, w = 1.05, u0 = 3.2, uB = u0 + n * run, LB = Math.min(2.3, e.L - uB - 0.15), DB = 1.45;
+      const n = 9, H = 3.0, rise = H / n, run = 0.3, w = 1.05, u0 = 3.2, uB = u0 + n * run, LB = Math.min(2.3, e.L - uB - 0.15), DB = 1.45, uU = uB + LB - 0.7;
       // ground-floor door raised on three broad steps
       const uD = 1.5;
       for (let k = 0; k < 3; k++) { const [x, z] = at(2.0, (1.7 - k * 0.45) / 2); box('stone2', 3.0 - k * 0.5, (k + 1) * 0.15, 1.7 - k * 0.45, x, 0, z, e.ry); }
-      opening(e, T(uD), 0.45, 1.0, 2.0, 'rect');
-      { const [x, z] = at(uD - dirT * 0, 0.12); const [lx, lz] = at(uD + 0.5 + 0.05, 0.36); add('doorG', new THREE.BoxGeometry(0.05, 1.9, 0.62), lx, 0.45, lz, e.ry); }   // green leaf standing open
+      opening(e, T(uD), 0.45, 0.8, 1.9, 'rect');   // a narrow door, a little wider than the window over it (photo from the east tower's terrace)
+      { const [lx, lz] = at(uD + 0.4 + 0.05, 0.28); add('doorG', new THREE.BoxGeometry(0.05, 1.82, 0.5), lx, 0.45, lz, e.ry); }   // green leaf standing open
       // the flight
       for (let k = 0; k < n; k++) { const [x, z] = at(u0 + (k + 0.5) * run, w / 2 + 0.02); box('stone2', run + 0.02, (k + 1) * rise, w, x, 0, z, e.ry); }   // solid, built up from the ground
       { // sloping side wall under the flight's outer edge
@@ -835,13 +877,13 @@
         box('dark', gw, 1.75, 0.06, gx, 0.1, gz, e.ry);
         const [bx, bz] = at(uB + LB / 2, DB + 0.08); bars(bx, 0.1, bz, e.ry, gw, 1.75);                               // iron grille
       }
-      opening(e, T(uB + LB / 2), H, 1.0, 2.0, 'rect');                                                            // upper door
+      opening(e, T(uU), H, 1.0, 2.0, 'rect');                                                                     // upper door, close to the far end of the landing (photo)
       // ---- interiors behind the two doors (visitors' photos) ----
       // ground floor: the crafts room, with models of traditional boats, shells, nets and blue-and-white ceramics
       {
         const y0 = 0.45, P = propsAt(at, e.ry);
         room(at, e.ry, 0.3, 6.2, -0.3, -5.4, y0, 2.85, { floor: 'woodfloor', wall: 'intwall', holes: [   // the doorway onto the courtyard, and a window
-          { side: 'dA', s: uD, y: y0, w: 1.0, h: 2.0, depth: 0.26, key: 'lightC' }, { side: 'dA', s: 4.6, y: y0 + 1.2, w: 0.5, h: 0.6, depth: 0.26 }] });
+          { side: 'dA', s: uD, y: y0, w: 0.8, h: 1.9, depth: 0.26, key: 'lightC' }, { side: 'dA', s: 4.6, y: y0 + 1.2, w: 0.5, h: 0.6, depth: 0.26 }] });
         P.b('wood', 3.4, -2.6, y0 + 0.72, 2.6, 0.05, 1.0);                             // work table with the boat models
         for (const [du, dd] of [[-1.2, -0.4], [1.2, -0.4], [-1.2, 0.4], [1.2, 0.4]]) P.b('wood', 3.4 + du, -2.6 + dd, y0, 0.06, 0.72, 0.06);
         const boats = ['boatY', 'boatB', 'boatR', 'boatG', 'boatB', 'boatY', 'boatR', 'boatG'];
@@ -864,7 +906,7 @@
       {
         const y0 = H, P = propsAt(at, e.ry), lu = 4.0, ld = -2.7;
         room(at, e.ry, 0.6, 8.0, -0.3, -5.6, y0, 5.8, { floor: 'woodfloor', wall: 'intwall', holes: [
-          { side: 'dA', s: uB + LB / 2, y: y0, w: 1.0, h: 2.0, depth: 0.26, key: 'lightC' }, { side: 'uB', s: -2.6, y: y0 + 1.0, w: 0.7, h: 0.9, depth: 0.3 }] });
+          { side: 'dA', s: uU, y: y0, w: 1.0, h: 2.0, depth: 0.26, key: 'lightC' }, { side: 'uB', s: -2.6, y: y0 + 1.0, w: 0.7, h: 0.9, depth: 0.3 }] });
         for (const du of [-0.85, 0.85]) for (const dd of [-0.75, 0.75]) P.b('loomwood', lu + du, ld + dd, y0, 0.09, 1.75, 0.09);
         for (const dd of [-0.75, 0.75]) P.b('loomwood', lu, ld + dd, y0 + 1.66, 1.8, 0.1, 0.1);
         for (const du of [-0.85, 0.85]) { P.b('loomwood', lu + du, ld, y0 + 1.66, 0.1, 0.1, 1.6); P.b('loomwood', lu + du, ld, y0 + 0.25, 0.08, 0.08, 1.5); }
@@ -882,8 +924,8 @@
         for (let i = 0; i < 4; i++) P.cyl('white', 1.2, -1.1 - i * 0.32, y0 + 0.84, 0.09, 0.26, 10, 0.05);
       }
       POI.nw = { front: at(uD, 2.8), step: at(uD, 0.55), in1: at(uD, -0.8), in2: at(uD, -1.8), view: at(5.0, -1.4), look: [...at(3.0, -4.6), 1.3].map((v, i, a) => i === 1 ? 1.3 : v),
-        stairFoot: at(u0 - 0.5, w / 2), stairTop: at(uB + 0.25, w / 2), landing: at(uB + LB / 2, 0.85), upStep: at(uB + LB / 2, 0.25),
-        upIn1: at(uB + LB / 2, -0.8), upIn2: at(uB + LB / 2, -1.8), upView: at(6.0, -1.5) };
+        stairFoot: at(u0 - 0.5, w / 2), stairTop: at(uB + 0.25, w / 2), landing: at(uB + LB / 2, 0.85), upStep: at(uU, 0.25),
+        upIn1: at(uU, -0.8), upIn2: at(uU, -1.8), upView: at(6.0, -1.5) };
       { const l = at(3.0, -4.6); POI.nw.look = [l[0], 1.3, l[1]]; const m = at(4.0, -2.7); POI.nw.upLook = [m[0], H + 1.0, m[1]]; }
       // rusty iron lamp posts, as along the courtyard paths
       for (const [u, o] of [[u0 - 0.25, 2.0], [uD - 0.9, 1.9], [uD + 0.9, 1.9]]) { const [x, z] = at(u, o); box('rust', 0.13, 0.85, 0.13, x, 0, z, e.ry); }
