@@ -519,8 +519,7 @@
       const es = edgesOf(p);
       es.forEach(e => {
         if (e.kind === 'out' && face && face(e)) return;   // a face drawn from a photo, with its own openings
-        if (e.kind === 'out') { slits(e, [2.5], 4); if (e.L > 4) opening(e, e.L / 2, eave - 2.6, 0.7, 1.2, 'rect'); }
-        if (e.kind === 'court' && e.L > 2.5 && !(plainCourt && e.L > 8)) framedWindow(e, e.L / 2, eave - 2.4, 0.8, 1.1);
+        // faces no photo has shown yet are left plain until their openings can be confirmed
       });
       extrude('stone2', grow(hull(p), 0.22), eave - 0.3, eave);
       hipRoof('roof', p, eave, pitch, 0.5);
@@ -550,13 +549,11 @@
       framedWindow(e, t, Hs.towerN - 1.25, 0.6, 0.85);
       const [x, z] = along(e, e.L * 0.65, 0.04); box('dark', 0.15, 0.8, 0.06, x, 5.6, z, e.ry);
     }
-    // west tower (drone photo from the south): a green two-pane window in its south face, a little west of the middle,
-    // with a slit lower down; and a dark doorway, set back under the eaves, where the wall walk of the SW curtain
+    // west tower (drone photo from the south): a green two-pane window in its south face, a little west of the middle; and a dark doorway, set back under the eaves, where the wall walk of the SW curtain
     // runs into the tower
     roofedTower(DATA.towerW, Hs.towerW, 0.45, false, e => {
       if (!(e.oz > 0.9 && Math.abs(e.a[0] + 14.5) < 0.05)) return false;
-      framedWindow(e, e.L * 0.4, 5.1, 0.8, 0.8);
-      slits(e, [2.5], 4);
+      framedWindow(e, e.L * 0.4, 5.1, 0.8, 0.8);   // (its lower part, hidden by trees in the photo, is left plain)
       return true;
     });
     {
@@ -591,9 +588,7 @@
           // the middle, lighting the seated embrasure off the south gallery; nothing lower down
           const q = [0 + 0.991 * KS + 0.135 * 4.8, 12 - 0.135 * KS + 0.991 * 4.8], t = (q[0] - e.a[0]) * e.dx + (q[1] - e.a[1]) * e.dz;
           const [x, z] = along(e, t, 0.04); box('dark', 0.16, 0.85, 0.06, x, 7.45, z, e.ry);
-        } else if (e.kind === 'out') {
-          slits(e, [2.6], 3);   // the short west face: one slit, no windows up top (nothing inside answers to them)
-        }
+        }   // the short outer west face is left plain until a photo shows it
       });
       // roof terrace (orthophoto and drone photo): a large pale platform fills most of the space inside the parapet,
       // about 4.3 × 4.6 m, leaving a narrow walk round it; the dark stairwell hatch opens in its west side
