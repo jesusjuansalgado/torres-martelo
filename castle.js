@@ -687,15 +687,15 @@
       });
       // the stair's exit on the roof terrace (aerial photo from the south, visitors' photos from the top): a low structure
       // of granite slabs inclined down eastwards, close to the floor, over the head of the stairs. At its taller west end,
-      // low down towards the south, a green wooden door below the level of the terrace; between that end and a thin wall to
-      // the west, stone steps go down to it from the north, and a second thin wall closes their south end
+      // low down on the inner (courtyard) side, a green wooden door below the level of the terrace; between that end and a
+      // thin wall to the west, stone steps go down to it from the outer side, and a second thin wall closes their inner end
       const ne = edgesOf(p).filter(e => e.L > 2.5).sort((a, b) => a.oz - b.oz)[0];          // north face, for orientation
       const ux = ne.dx, uz = ne.dz, vx = -ne.ox, vz = -ne.oz;                                 // u: along the north face, v: southwards
       const c = centroid(h), pc = [c[0] + ux * 0.25 - vx * 0.2, c[1] + uz * 0.25 - vz * 0.2];
       const E1 = ux < 0 ? -1 : 1;                                                             // sign of east along u
-      const Pt = (u, v, y) => [pc[0] + ux * u + vx * v, y, pc[1] + uz * u + vz * v];
+      const Pt = (u, v, y) => [pc[0] + ux * u - vx * v, y, pc[1] + uz * u - vz * v];   // v: northwards, towards the courtyard
       const UW = -2.15 * E1, UK = UW + E1 * 0.25, UB = UK + E1 * 0.9, UE = 2.15 * E1;       // thin wall UW..UK; the stair UK..UB; the structure UB..UE
-      const V0 = -1.75, V1 = 1.75, VS = V1 + 0.25;                                            // north and south ends; the south thin wall V1..VS
+      const V0 = -1.75, V1 = 1.75, VS = V1 + 0.25;                                            // outer and inner ends; the inner thin wall V1..VS
       const yF = top - 1.15, yH = top + 0.8, yL = top + 0.12, yT = top + 1.05;               // stair floor; structure high and low edges; thin walls
       const bx = (key, u0, u1, v0, v1, y0, y1) => { const m = Pt((u0 + u1) / 2, (v0 + v1) / 2, 0); box(key, Math.abs(u1 - u0), y1 - y0, Math.abs(v1 - v0), m[0], y0, m[2], ne.ry); };
       const up = (A, B, C, D) => { const e1 = [B[0] - A[0], B[2] - A[2]], e2 = [C[0] - A[0], C[2] - A[2]]; return e1[1] * e2[0] - e1[0] * e2[1] > 0 ? [A, B, C, C, B, D] : [A, C, B, B, C, D]; };
@@ -703,7 +703,7 @@
       { const sh = shape(p), q = [[UK, V0], [UB, V0], [UB, V1], [UK, V1]].map(([u, v]) => Pt(u, v, 0));
         sh.holes.push(new THREE.Path(q.map(c => new THREE.Vector2(c[0], -c[2]))));
         add('stone', new THREE.ExtrudeGeometry(sh, { depth: top - yF, bevelEnabled: false }), 0, yF, 0, 0, -Math.PI / 2); }
-      // the thin walls, west and south
+      // the thin walls, west and on the inner side
       bx('stone', UW, UK, V0, VS, top, yT); bx('stone3', UW - E1 * 0.03, UK + E1 * 0.03, V0 - 0.03, VS + 0.03, yT, yT + 0.06);
       bx('stone', UK, UB, V1, VS, top, yT); bx('stone3', UK, UB + E1 * 0.03, V1 - 0.03, VS + 0.03, yT, yT + 0.06);
       // the inclined structure: a low base, its sides under the slope, its tall west end, and the sloping slab top
@@ -712,13 +712,13 @@
       { const o = 0.06, Q = [Pt(UB - E1 * o, V0 - o, yH + 0.02), Pt(UB - E1 * o, V1 + o, yH + 0.02), Pt(UE + E1 * o, V0 - o, yL + 0.02), Pt(UE + E1 * o, V1 + o, yL + 0.02)];
         tris('stone3', up(...Q)); const D = Q.map(q => [q[0], q[1] - 0.1, q[2]]), d = up(...D); for (let i = 0; i < d.length; i += 3) [d[i + 1], d[i + 2]] = [d[i + 2], d[i + 1]]; tris('stone3', d);
         for (const [A, B] of [[Q[0], Q[1]], [Q[1], Q[3]], [Q[3], Q[2]], [Q[2], Q[0]]]) { const a2 = [A[0], A[1] - 0.1, A[2]], b2 = [B[0], B[1] - 0.1, B[2]]; tris('stone3', [A, a2, B, B, a2, b2, A, B, a2, a2, B, b2]); } }
-      // its west end, down into the pit, with the doorway low towards the south and the green leaf standing open
+      // its west end, down into the pit, with the doorway low on the inner side and the green leaf standing open
       const DW = 0.8, DV = V1 - 0.5, DT = top + 0.6;
       bx('stone', UB, UB + E1 * 0.5, V0, V1, yF, yH);
       bx('dark', UB - E1 * 0.02, UB + E1 * 0.01, DV - DW / 2, DV + DW / 2, yF, DT);
       bx('dressed', UB - E1 * 0.04, UB, DV - DW / 2 - 0.08, DV + DW / 2 + 0.08, DT, DT + 0.2);
       bx('doorG', UB - E1 * 0.82, UB - E1 * 0.02, V1 - 0.07, V1 - 0.02, yF + 0.02, yF + 1.7);
-      // the steps, down from the terrace at the north end to a landing in front of the door
+      // the steps, down from the terrace at the outer end to a landing in front of the door
       const NS = 6, rise = (top - yF) / NS, run = (DV - DW / 2 - 0.15 - V0) / (NS - 1);
       for (let i = 1; i < NS; i++) bx('stone2', UK, UB, V0 + (i - 1) * run, V0 + i * run, yF, top - i * rise);
       bx('stone2', UK, UB, V0, V1, yF - 0.05, yF);
