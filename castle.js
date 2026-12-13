@@ -543,33 +543,34 @@
       // and a slit in the west face above the way in
       // the big window to the courtyard, with its iron balustrade, opens at the back of a deep embrasure with a stone seat
       // on each side, reached off the flight that climbs past it; up at the south gallery the paired lights sit at the back
-      // of another seated embrasure, split by a mullion; the top door (photo from the wall walk) opens from the east gallery
-      const KTOP = {}, BW = { s: 3.33, y: 4.45, w: 1.5, h: 2.15 }, TD = { v: 3.2, y: Y2 + 0.54, w: 0.9, h: 1.95 };
+      // of another seated embrasure, split by a mullion; the top door (photo from the wall walk) opens in the west face, towards
+      // the great chimney, onto the wall walk of the south-west curtain, from a short gallery along the west wall
+      const KTOP = {}, BW = { s: 3.33, y: 4.45, w: 1.5, h: 2.15 }, TD = { v: 2.2, y: Y2 + 0.54, w: 0.9, h: 1.95 }, ufW = v => -0.0359 * v;   // ufW: the west face
       room(at, ry, u0, u1, v0, v1, Y0, YC, { floor: 'tile', wall: 'intstone', ceil: 'woodI', holes: [
         { side: 'dA', ...BW, depth: 0.62, seats: 0.28, lights: [{ s: BW.s, y: BW.y + 0.02, w: 0.92, h: 1.72 }], lightDepth: 0.34 },
         { side: 'dA', s: 3.05, y: 7.5, w: 0.22, h: 0.7, depth: 0.95 }, { side: 'dA', s: 3.61, y: 7.5, w: 0.22, h: 0.7, depth: 0.95 },
         { side: 'dB', s: 3.27, y: Y2, w: 1.3, h: 2.4, depth: 0.7, seats: 0.3, lights: [{ s: 2.99, y: 7.5, w: 0.28, h: 0.78 }, { s: 3.55, y: 7.5, w: 0.28, h: 0.78 }], lightDepth: 0.26 },
-        { side: 'uB', s: TD.v, y: Y2, w: TD.w, h: TD.y + TD.h - Y2, depth: 6.66 - 0.0403 * TD.v - u1 - 0.02 },
+        { side: 'uA', s: TD.v, y: Y2, w: TD.w, h: TD.y + TD.h - Y2, depth: u0 - ufW(TD.v) - 0.02 },
         { side: 'uA', s: 2.9, y: 4.6, w: 0.18, h: 0.9, depth: 0.7 }] });
-      // wooden steps up from the east gallery, inside the thickness of the wall, to the sill of the top door
-      for (let k = 1; k <= 3; k++) b('woodfloor', u1 + 0.15 + (k - 1) * 0.29, TD.v, Y2 - 0.02, 0.29, 0.18 * k + 0.02, TD.w - 0.02);
+      // wooden steps up from the west gallery, inside the thickness of the wall, to the sill of the top door
+      for (let k = 1; k <= 3; k++) b('woodfloor', u0 - 0.15 - (k - 1) * 0.29, TD.v, Y2 - 0.02, 0.29, 0.18 * k + 0.02, TD.w - 0.02);
       // outside: the round-arched top door from the wall walk (photo), up three solid wooden steps with iron handrails,
       // its green leaf ajar
       {
-        const ee = edgesOf(DATA.towerS).find(e => Math.abs(e.a[0] - 6.6) < 0.01 && Math.abs(e.a[1] - 11.1) < 0.01);
-        const uf = 6.66 - 0.0403 * TD.v, f = at(uf, TD.v), t = (f[0] - ee.a[0]) * ee.dx + (f[1] - ee.a[1]) * ee.dz;
+        const ee = edgesOf(DATA.towerS).find(e => Math.abs(e.a[0] - 0.3) < 0.01 && Math.abs(e.a[1] - 15.0) < 0.01);
+        const uf = ufW(TD.v), f = at(uf, TD.v), t = (f[0] - ee.a[0]) * ee.dx + (f[1] - ee.a[1]) * ee.dz;
         opening(ee, t, TD.y, TD.w, TD.h, 'arch');
-        for (let k = 1; k <= 3; k++) b('woodfloor', uf + 0.15 + (3 - k) * 0.3, TD.v, Y2 - 0.02, 0.3, 0.18 * k + 0.02, TD.w + 0.2);
+        for (let k = 1; k <= 3; k++) b('woodfloor', uf - 0.15 - (3 - k) * 0.3, TD.v, Y2 - 0.02, 0.3, 0.18 * k + 0.02, TD.w + 0.2);
         for (const sd of [-1, 1]) {
-          const v = TD.v + sd * 0.6, A = [uf + 0.95, Y2], Bp = [uf + 0.05, TD.y];
+          const v = TD.v + sd * 0.6, A = [uf - 0.95, Y2], Bp = [uf - 0.05, TD.y];
           for (const q of [A, Bp]) b('iron', q[0], v, q[1], 0.04, 0.95, 0.04);
           const L = Math.hypot(A[0] - Bp[0], A[1] - Bp[1]), g = new THREE.BoxGeometry(L, 0.04, 0.04); g.rotateZ(Math.atan2(Bp[1] - A[1], Bp[0] - A[0]));
           const c = at((A[0] + Bp[0]) / 2, v); add('iron', g, c[0], (A[1] + Bp[1]) / 2 + 0.95, c[1], ry);
         }
-        const hg = [uf + 0.06, TD.v + TD.w / 2], th = Math.PI / 6;
-        b('doorG', hg[0] + Math.cos(th) * 0.42, hg[1] - Math.sin(th) * 0.42, TD.y, 0.85, TD.h - 0.3, 0.05, th);
-        Object.assign(KTOP, { topOut: at(uf + 1.3, TD.v), topMid: at(uf - 0.45, TD.v), topIn: at(u1 - 0.4, TD.v), topView: at(2.0, 2.9),
-          topY: TD.y, topOutView: at(uf + 3, TD.v - 1.2) });
+        const hg = [uf - 0.06, TD.v + TD.w / 2], th = Math.PI / 6;
+        b('doorG', hg[0] - Math.cos(th) * 0.42, hg[1] - Math.sin(th) * 0.42, TD.y, 0.85, TD.h - 0.3, 0.05, -th);
+        Object.assign(KTOP, { topOut: at(uf - 1.3, TD.v), topMid: at(uf + 0.45, TD.v), topIn: at(u0 + 0.45, TD.v), topView: at(4.0, 2.6),
+          topY: TD.y });
       }
       // way in at ground level (photo of the ground floor: a broad round stone arch in the thick wall): from the
       // entrance passage behind the green door, through the west wall
@@ -595,7 +596,9 @@
         const g = new THREE.BoxGeometry(Math.hypot(L, yB - yA), 0.06, 0.08); g.rotateZ(Math.atan2(yB - yA, L));
         const c = at((pA[0] + pB[0]) / 2, (pA[1] + pB[1]) / 2); add('woodI', g, c[0], (yA + yB) / 2 + 0.95, c[1], ry + Math.atan2(-dv, du));
       }
-      rail([4.6, 1.9], [4.6, 3.8], Y2, Y2); rail([u0, 3.8], [4.6, 3.8], Y2, Y2); rail([2.0, 1.9], [2.0, 3.9], Y1, Y1);
+      rail([4.6, 1.9], [4.6, 3.8], Y2, Y2); rail([2.0, 3.8], [4.6, 3.8], Y2, Y2);
+      // the short west gallery from the south one to the top door
+      plank(u0, 2.0, 1.5, 3.8, Y2); beamV(1.5, 3.8, 1.95, Y2); rail([2.0, 1.5], [2.0, 3.8], Y2, Y2); rail([u0, 1.5], [2.0, 1.5], Y2, Y2); rail([2.0, 1.9], [2.0, 3.9], Y1, Y1);
       // flights: from the east gallery down along the south wall to the landing, then along the north wall to the floor
       function flight(uTop, uBot, vA, vB, yTop, yBot) {
         const n = Math.round((yTop - yBot) / 0.25), run = (uTop - uBot) / n, rise = (yTop - yBot) / n;
@@ -754,6 +757,14 @@
         for (let i = 0; i < P.count; i++) { const top = P.getY(i) > 0, xr = (P.getX(i) * dirT) + Lp / 2; P.setY(i, top ? rise + 0.5 + (xr / Lp) * (n - 1) * rise : 0); }
         g.computeVertexNormals(); const [px, pz] = at(u0 + Lp / 2, w + 0.14); add('stone2', g, px, 0, pz, e.ry);
       }
+      // square stone newel at the foot of that side wall, capped and crowned with a stone ball, a small sign on its face (photo)
+      { const [px, pz] = at(u0 - 0.12, w + 0.14), ph = 1.2;
+        box('stone2', 0.44, ph, 0.44, px, 0, pz, e.ry);
+        box('dressed', 0.52, 0.08, 0.52, px, ph, pz, e.ry);
+        add('dressed', new THREE.CylinderGeometry(0.06, 0.09, 0.1, 10), px, ph + 0.13, pz, 0);
+        add('dressed', new THREE.SphereGeometry(0.16, 14, 10), px, ph + 0.33, pz, 0);
+        const [sx, sz] = at(u0 - 0.35, w + 0.14), [qx, qz] = at(u0 - 0.355, w + 0.14);   // on the face towards the foot of the stair
+        box('dark', 0.02, 0.34, 0.3, sx, 0.7, sz, e.ry); box('panel', 0.02, 0.26, 0.22, qx, 0.74, qz, e.ry); }
       // landing block with the store under it
       { const [x, z] = at(uB + LB / 2, DB / 2); box('stone2', LB, H, DB, x, 0, z, e.ry);
         const [cx, cz] = at(uB + LB / 2, DB + 0.02); box('stone3', LB + 0.06, 0.12, 0.3, cx, H - 0.06, cz - 0, e.ry);   // coping
@@ -844,7 +855,7 @@
     {
       const e = edgesOf(DATA.walls[0]).find(e => e.kind === 'court' && e.L > 10);
       const rise = 0.36, n = Math.round(Hs.walk / rise), run = 0.42, w = 1.0, tStart = e.L - 1.6;
-      walkGaps.push([...along(e, tStart - n * run + 0.45, 0), 0.65]);
+      walkGaps.push([...along(e, tStart - n * run - 0.3, 0), 0.85]);   // opening onto the walk, along the head step and the landing
       POI.seStair = { bottom: along(e, tStart + 0.7, w / 2), top: along(e, tStart - n * run + 0.1, w / 2), onWall: along(e, tStart - n * run + 0.1, -1.0), wallFar: along(e, 1.2, -1.0), wallNear: along(e, e.L - 0.8, -1.0) };
       for (let k = 0; k < n; k++) {
         const [x, z] = along(e, tStart - k * run - run / 2, w / 2);
@@ -879,6 +890,17 @@
       const len = a.distanceTo(b), cyl = new THREE.CylinderGeometry(0.025, 0.025, len, 5);
       cyl.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize())));
       cyl.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); push('iron', cyl);
+      // at the head of the flight, a stone landing at the level of the walk, railed in on its two open sides with posts, a top
+      // rail and a middle rail; the stair handrail runs into its corner post (photo from above)
+      {
+        const tT = tStart - n * run, LL = 1.1, Y = Hs.walk, o = w - 0.05;
+        { const [x, z] = along(e, tT - LL / 2, w / 2); box('stone2', LL, 0.3, w, x, Y - 0.3, z, e.ry); }
+        const P = [[tT, o], [tT - LL / 2, o], [tT - LL, o], [tT - LL, o / 2], [tT - LL, 0.02]];
+        P.forEach(([t, of], i) => { if (i) { const [x, z] = along(e, t, of); box('iron', 0.04, 1.0, 0.04, x, Y, z, e.ry); } });
+        const seg = (t0, o0, t1, o1, y) => { const a = along(e, t0, o0), b = along(e, t1, o1), L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+          const g = new THREE.CylinderGeometry(0.02, 0.02, L, 5); g.rotateZ(Math.PI / 2); add('iron', g, (a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2, Math.atan2(-(b[1] - a[1]), b[0] - a[0])); };
+        for (const y of [Y + 1.0, Y + 0.5]) { seg(tT, o, tT - LL, o, y); seg(tT - LL, o, tT - LL, 0.02, y); }
+      }
       // benches along the same wall
       for (const t of [3.0, 6.0]) { const [x, z] = along(e, t, 0.4); box('wood', 1.8, 0.08, 0.38, x, 0.42, z, e.ry); box('wood', 0.08, 0.42, 0.3, x, 0, z, e.ry); }
     }
