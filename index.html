@@ -41,12 +41,7 @@ input[type=range]{width:140px;accent-color:var(--acc)}
 .fjump{position:absolute;right:22px;bottom:96px;width:72px;height:72px;border-radius:50%;font-size:30px;z-index:3;touch-action:none}.fjump[hidden]{display:none}
 .fbal{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);min-height:52px;padding:0 20px;font-size:18px;z-index:3;background:var(--acc);color:#1d282a;border-color:var(--acc)}.fbal[hidden]{display:none}
 .fjump.fvent{bottom:96px}.fjump.up{bottom:180px}
-.fpanel{position:absolute;left:16px;top:16px;width:min(330px,calc(100% - 32px));padding:12px 14px;border-radius:14px;background:#1d282aeb;border:1px solid #ffffff44;color:#f3efe6;z-index:3;font-size:15px;line-height:1.35}.fpanel[hidden]{display:none}
-.fpanel h3{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;gap:8px}.fpanel h3 span{font-weight:400;color:#e8b33a;font-variant-numeric:tabular-nums}
-.fpanel ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}.fpanel li{display:flex;gap:10px;align-items:center;padding:2px 4px;border-radius:8px}.fpanel li.on{background:#b5573a66}
-.fpanel .k{flex:0 0 112px;display:flex;gap:4px;flex-wrap:wrap}.fpanel kbd{font:600 13px/1 system-ui,sans-serif;padding:4px 6px;border-radius:5px;background:#f3efe6;color:#1d282a;border-bottom:2px solid #9b968c}
-.fpanel .land{margin:8px 0 0;padding-top:8px;border-top:1px solid #ffffff33;color:#e9e3d6}
-@media (max-width:640px){.fpanel{font-size:13.5px;padding:9px 11px}.fpanel .k{flex-basis:84px}.fpanel .kb{display:none}}
+.fpanel{position:absolute;left:16px;top:16px;padding:8px 14px;border-radius:12px;background:#1d282ae6;border:1px solid #ffffff44;color:#f3efe6;z-index:3;font-size:20px;font-variant-numeric:tabular-nums}.fpanel[hidden]{display:none}
 .fhurt{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,#b0000000 35%,#b00000 100%);z-index:2}
 .wfade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .45s;pointer-events:none}
 .whud{position:absolute;left:0;right:0;bottom:0;padding:12px clamp(16px,3vw,32px) 14px;background:linear-gradient(#1d282a00,#1d282ae0 45%)}
@@ -1114,14 +1109,8 @@ function balToggle() {
 fBal.addEventListener('click', balToggle);
 // the balloon's controls, shown in a card while you are in the basket
 const fPanel = document.getElementById('fPanel');
-function balPanel() {
-  const T = UIT[tourLang].bp, K = (ks, b) => `<span class="k">${ks.map(k => `<kbd class="${b ? 'kb' : ''}">${k}</kbd>`).join('')}${b ? `<kbd>${b}</kbd>` : ''}</span>`;
-  fPanel.setAttribute('aria-label', T.title);
-  fPanel.innerHTML = `<h3>🎈 ${T.title}<span id="fAlt"></span></h3><ul>
-    <li id="bpUp">${K([T.space], '⤒')}${T.up}</li><li id="bpDown">${K(['F'], '⤓')}${T.down}</li>
-    <li>${K(['W', 'A', 'S', 'D'])}${T.move}</li><li>${K(['Q', 'E'])}${T.turn}</li><li>${K([T.shift])}${T.fast}</li><li>${K(['🖱'])}${T.look}</li></ul>
-    <p class="land" id="bpLand"></p>`;
-  fPanel.querySelectorAll('.k').forEach(k => { if (!k.querySelector('kbd:not(.kb)')) k.querySelectorAll('.kb').forEach(x => x.classList.remove('kb')); });
+function balPanel() {                                         // just the height above the ground
+  fPanel.setAttribute('aria-label', UIT[tourLang].bp.title); fPanel.innerHTML = '🎈 <span id="fAlt"></span>';
 }
 function stepBal(f, dt, now) {
   let fw = (keys.has('w') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('s') || keys.has('ArrowDown') ? 1 : 0) + f.jv[1];
@@ -1146,10 +1135,8 @@ function stepBal(f, dt, now) {
   f.x = bal.x; f.z = bal.z; f.y = bal.y + 0.08; f.eye = f.y + 1.58;
   const landed = !hang && bal.y - fl < 0.06;
   fBal.hidden = !landed;
-  { const T = UIT[tourLang].bp, a = document.getElementById('fAlt'), lp = document.getElementById('bpLand');
-    if (a) { a.textContent = Math.round(bal.y - (floorAt(bal.x, bal.z, 9e9)?.y ?? bal.y)) + ' m';
-      document.getElementById('bpUp').classList.toggle('on', up); document.getElementById('bpDown').classList.toggle('on', down);
-      const t = landed ? T.landed : T.air; if (lp.textContent !== t) lp.textContent = t; } }
+  { const a = document.getElementById('fAlt');
+    if (a) a.textContent = Math.round(bal.y - (floorAt(bal.x, bal.z, 9e9)?.y ?? bal.y)) + ' m'; }
   // looking down, you lean out over the rim
   const lean = Math.max(0, Math.min(1, (f.pitch - 0.15) / 0.6)) * 0.62;
   cam.position.set(f.x - Math.sin(f.yaw) * lean, f.eye + lean * 0.12, f.z - Math.cos(f.yaw) * lean); eul.set(-f.pitch, f.yaw, 0); cam.quaternion.setFromEuler(eul);
