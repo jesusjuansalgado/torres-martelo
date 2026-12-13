@@ -1271,22 +1271,19 @@
         opening(fe, T(0.74), 0, 0.85, 1.7, 'arch');
         { const [lx, lz] = along(fe, T(0.4), 0.05); box('dark', 0.42, 0.3, 0.06, lx, 1.2, lz, ef.ry); }    // small box on the wall
         { const [lx, lz] = along(fe, T(0.65), 0.6); box('rust', 0.13, 0.85, 0.13, lx, 0, lz, ef.ry); const [mx, mz] = along(fe, T(0.86), 0.6); box('rust', 0.13, 0.85, 0.13, mx, 0, mz, ef.ry); }
-        // the old stone troughs lying in the courtyard in front of it (photo): two rough, rounded granite blocks end to
-        // end, each hollowed into a shallow basin
+        // the old stone trough lying in the courtyard in front of it (photos): one long, rough granite block with rounded
+        // edges, hollowed into a long basin, and a red sign post standing in front of it
         { const rr = (w, d, r) => { const s = new THREE.Shape(), x = w / 2, y = d / 2;
             s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y);
             s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y); return s; };
-          const ux = Math.cos(ef.ry + 0.15), uz = -Math.sin(ef.ry + 0.15), [lx, lz] = along(fe, T(0.2), 1.5);
-          [[-0.56, 1.06, 0.88, 0.40, 0.0], [0.55, 1.0, 0.84, 0.36, 0.06]].forEach(([o, w, d, h, tw]) => {
-            const sh = rr(w, d, 0.22); sh.holes.push(rr(w - 0.3, d - 0.3, 0.14));
-            const bev = { depth: h - 0.12, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.06, bevelSegments: 3, curveSegments: 8 };
-            add('stone3', new THREE.ExtrudeGeometry(sh, bev), lx + ux * o, 0.06, lz + uz * o, ef.ry + 0.15 + tw, -Math.PI / 2);
-            add('stone3', new THREE.ExtrudeGeometry(rr(w - 0.25, d - 0.25, 0.16), { depth: 0.12, bevelEnabled: false, curveSegments: 8 }), lx + ux * o, 0, lz + uz * o, ef.ry + 0.15 + tw, -Math.PI / 2);   // the basin's floor
-          });
-          // the red sign post at their end (photo), its small plate on top tilted to be read
-          { const px = lx + ux * 1.35 + uz * 0.35, pz = lz + uz * 1.35 - ux * 0.35;
-            box('signR', 0.12, 1.05, 0.12, px, 0, pz, ef.ry + 0.15);
-            add('plate', new THREE.BoxGeometry(0.3, 0.02, 0.22), px, 1.08, pz, ef.ry + 0.15, -0.5); } }
+          const ry = ef.ry + 0.15, ux = Math.cos(ry), uz = -Math.sin(ry), [lx, lz] = along(fe, T(0.2), 1.5);
+          const W = 2.4, D = 0.9, H = 0.42, hole = rr(1.85, 0.52, 0.16); hole.curves.forEach(c => { if (c.v0) { c.v0.x -= 0.18; } if (c.v1) c.v1.x -= 0.18; if (c.v2) c.v2.x -= 0.18; });
+          const sh = rr(W, D, 0.26); sh.holes.push(hole);
+          add('stone3', new THREE.ExtrudeGeometry(sh, { depth: H - 0.12, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.06, bevelSegments: 3, curveSegments: 8 }), lx, 0.06, lz, ry, -Math.PI / 2);
+          add('stone3', new THREE.ExtrudeGeometry(rr(W - 0.2, D - 0.2, 0.2), { depth: 0.14, bevelEnabled: false, curveSegments: 8 }), lx, 0, lz, ry, -Math.PI / 2);   // the basin's floor
+          { const px = lx + ux * 0.35 + uz * 0.75, pz = lz + uz * 0.35 - ux * 0.75;      // the red sign post, in front of it
+            box('signR', 0.12, 1.05, 0.12, px, 0, pz, ry);
+            add('plate', new THREE.BoxGeometry(0.3, 0.02, 0.22), px, 1.08, pz, ry, -0.5); } }
       }
       // lower flight: courtyard → terrace, against the shed's courtyard face, rising towards the terrace
       { const se = edgesOf(DATA.shed).filter(e => e.kind === 'court').sort((a, b) => b.L - a.L)[0];
