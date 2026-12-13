@@ -685,18 +685,41 @@
           const [x, z] = along(e, t, 0.04); box('dark', 0.16, 0.85, 0.06, x, 7.45, z, e.ry);
         }   // the short outer west face is left plain until a photo shows it
       });
-      // roof terrace (orthophoto and drone photo): a large pale platform fills most of the space inside the parapet,
-      // about 4.3 × 4.6 m, leaving a narrow walk round it; the dark stairwell hatch opens in its west side
+      // the stair's exit on the roof terrace (aerial photo from the south): a roof door over the stairs, a low inclined
+      // hatch close to the floor sloping down eastwards in a granite frame; a little beyond its high west end, with a
+      // space between, a thin stone wall a little taller than it
       const ne = edgesOf(p).filter(e => e.L > 2.5).sort((a, b) => a.oz - b.oz)[0];          // north face, for orientation
-      const ux = ne.dx, uz = ne.dz, vx = -ne.ox, vz = -ne.oz;                                 // u: along the north face (eastwards), v: southwards
-      const c = centroid(h), pc = [c[0] + ux * 0.25 - vx * 0.4, c[1] + uz * 0.25 - vz * 0.4];
-      box('plaster', 4.3, 0.32, 4.6, pc[0], top, pc[1], ne.ry);
-      box('stone3', 4.42, 0.06, 4.72, pc[0], top + 0.3, pc[1], ne.ry);                        // coping round its edge
-      add('plaster', new THREE.BoxGeometry(4.2, 0.04, 4.5), pc[0], top + 0.36, pc[1], ne.ry);
-      { const hx = pc[0] - ux * 1.35 - vx * 0.15, hz = pc[1] - uz * 1.35 - vz * 0.15;        // stair hatch
-        box('dark', 1.2, 0.03, 1.9, hx, top + 0.37, hz, ne.ry);
-        for (const sd of [-1, 1]) box('stone3', 0.1, 0.18, 2.0, hx + ux * sd * 0.65, top + 0.36, hz + uz * sd * 0.65, ne.ry);
-        for (const sd of [-1, 1]) box('stone3', 1.4, 0.18, 0.1, hx + vx * sd * 1.0, top + 0.36, hz + vz * sd * 1.0, ne.ry); }
+      const ux = ne.dx, uz = ne.dz, vx = -ne.ox, vz = -ne.oz;                                 // u: along the north face, v: southwards
+      const c = centroid(h), pc = [c[0] + ux * 0.25 - vx * 0.2, c[1] + uz * 0.25 - vz * 0.2];
+      const Pt = (u, v, y) => [pc[0] + ux * u + vx * v, y, pc[1] + uz * u + vz * v];
+      const west = ux < 0 ? 1 : -1;                                                           // which end of u is west
+      const UW = 2.15 * west, UE = -UW, UK = UW - west * 0.25, UB = UK - west * 0.6, V0 = -1.75, V1 = 1.75;   // the thin wall is UW..UK; a space; the hatch UB..UE
+      const yB = top + 1.05, yH = top + 0.8, yL = top + 0.12;                                 // block top, the platform's high and low edges
+      const mid = (u0, u1) => Pt((u0 + u1) / 2, 0, 0);
+      { const m = mid(UW, UK); box('stone', Math.abs(UK - UW), yB - top, V1 - V0, m[0], top, m[2], ne.ry);
+        box('stone3', Math.abs(UK - UW) + 0.08, 0.08, V1 - V0 + 0.08, m[0], yB, m[2], ne.ry); }   // the block, with its coping
+      { const m = mid(UB, UE); box('stone', Math.abs(UE - UB), yL - top, V1 - V0, m[0], top, m[2], ne.ry); }   // the platform's low base
+      // its sides under the slope (north and south), and the inclined top of slabs
+      for (const v of [V0, V1]) {
+        const q = [Pt(UB, v, yL), Pt(UE, v, yL), Pt(UB, v, yH)];
+        if (v === V0) [q[1], q[2]] = [q[2], q[1]];
+        if (west > 0) [q[1], q[2]] = [q[2], q[1]];
+        tris('stone', q);
+      }
+      const o = 0, eE = UE - west * o, yLo = yL - o * (yH - yL) / Math.abs(UE - UB);
+      const top4 = [Pt(UB, V0 - o, yH), Pt(UB, V1 + o, yH), Pt(eE, V0 - o, yLo), Pt(eE, V1 + o, yLo)];
+      const quadUp = (A, B, C, D) => { const n = (B[1] - A[1]) * 0; const t1 = [A, B, C, C, B, D];
+        const e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], ny = e1[2] * e2[0] - e1[0] * e2[2];
+        return ny > 0 ? t1 : [A, C, B, B, C, D]; };
+      tris('stone3', quadUp(...top4));
+      { const dn = top4.map(q => [q[0], q[1] - 0.08, q[2]]), up = quadUp(...dn); for (let i = 0; i < up.length; i += 3) [up[i + 1], up[i + 2]] = [up[i + 2], up[i + 1]]; tris('stone3', up); }
+      // the door: two light metal leaves meeting along the slope, hinged at the high end
+      { const yAt = (u, dy) => yH + (yL - yH) * (u - UB) / (UE - UB) + dy, ua = UB - west * 0.14, ub = UE + west * 0.14;
+        const leaf = (v0, v1) => tris('hatch', quadUp(Pt(ua, v0, yAt(ua, 0.03)), Pt(ua, v1, yAt(ua, 0.03)), Pt(ub, v0, yAt(ub, 0.03)), Pt(ub, v1, yAt(ub, 0.03))));
+        leaf(V0 + 0.16, -0.02); leaf(0.02, V1 - 0.16);
+        tris('dark', quadUp(Pt(ua, -0.02, yAt(ua, 0.035)), Pt(ua, 0.02, yAt(ua, 0.035)), Pt(ub, -0.02, yAt(ub, 0.035)), Pt(ub, 0.02, yAt(ub, 0.035))));
+        for (const v of [-1.1, -0.5, 0.5, 1.1]) { const q = Pt(ua - west * 0.1, v, 0); box('iron', 0.22, 0.05, 0.08, q[0], yAt(ua, 0.0), q[2], ne.ry); }   // hinges
+        for (const v of [-0.12, 0.12]) { const q = Pt((ua + ub) / 2 + west * 0.6, v, 0); box('iron', 0.05, 0.06, 0.05, q[0], yAt((ua + ub) / 2, 0.05), q[2], ne.ry); } }   // handles
     }
 
     // ---------- keep interior (visitors' photos looking down the tower): granite walls, tiled ground floor with a
@@ -1490,7 +1513,7 @@
     tile: '#b8673f', intwall: '#dcd8ce', intwallY: '#cbb873', intstone: '#bdb3a2', woodfloor: '#8c6a47', beam: '#4b3b2c', loomwood: '#b0602c',
     thread: '#ece6da', clay: '#7c3a1b', panelY: '#e3c42a', scarfR: '#b4223a', scarfP: '#d65a9c', scarfV: '#6c2c70', scarfK: '#26262a',
     boatY: '#e8c21c', boatB: '#2a50aa', boatR: '#c2302a', boatG: '#2f8c3c', white: '#f1efe8', blueTile: '#2d509c', crossR: '#b31f1f', light: '#ffffff',
-    chair: '#b47c42', net: '#23282b', plate: '#c4c9cd', mapSea: '#13284a', mapLand: '#5e8c48', mapBeige: '#c8b28c', panel: '#e9dcc3', woodI: '#b8834e',
+    hatch: '#4a4f52', chair: '#b47c42', net: '#23282b', plate: '#c4c9cd', mapSea: '#13284a', mapLand: '#5e8c48', mapBeige: '#c8b28c', panel: '#e9dcc3', woodI: '#b8834e',
     dark: '#070605', iron: '#262626', green: '#5f8f6f', glass: '#2a3436', earth: '#5b4b36',
     plaster: '#d9d4c8', trunk: '#6a6156', leaf0: '#537647', leaf1: '#5b7847', leaf2: '#456a44', leaf3: '#4e7245'
   };
