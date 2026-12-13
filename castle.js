@@ -244,13 +244,31 @@
         }
         const mid = isD ? dm : um, sg = Math.sign(c - mid);
         for (const h of hs) {
-          const dp = h.depth || 0.3, cc = c + sg * dp / 2, B = (sv, cv, a, bh, along, across) => { const p = P(sv, cv); box(key, isD ? along : across, bh, isD ? across : along, p[0], a, p[1], ry); };
+          const dp = h.depth || 0.3, cc = c + sg * dp / 2, B = (sv, cv, a, bh, along, across, kk) => { const p = P(sv, cv); box(kk || key, isD ? along : across, bh, isD ? across : along, p[0], a, p[1], ry); };
           for (const sd of [-1, 1]) B(h.s + sd * (h.w / 2 + 0.02), cc, h.y, h.h, 0.04, dp);   // jambs
           B(h.s, cc, h.y - 0.04, 0.04, h.w + 0.08, dp); B(h.s, cc, h.y + h.h, 0.04, h.w + 0.08, dp);   // sill and head
-          const p = P(h.s, c + sg * dp); box(h.key || 'light', isD ? h.w : 0.02, h.h, isD ? 0.02 : h.w, p[0], h.y, p[1], ry);
-          // for the live view out: the face of the picture towards the room, and the outward normal
-          const q = P(h.s, c + sg * (dp - 0.016)), o = P(h.s, c + sg), z0 = P(h.s, c), nl = Math.hypot(o[0] - z0[0], o[1] - z0[1]);
-          (POI.wins || (POI.wins = [])).push({ c: [q[0], h.y + h.h / 2, q[1]], n: [(o[0] - z0[0]) / nl, (o[1] - z0[1]) / nl], w: h.w, h: h.h });
+          // stone seats along both sides of a deep embrasure (window seats, as in the keep)
+          if (h.seats) for (const sd of [-1, 1]) { B(h.s + sd * (h.w / 2 - h.seats / 2), cc, h.y, 0.44, h.seats, dp); B(h.s + sd * (h.w / 2 - h.seats / 2 - 0.02), cc, h.y + 0.44, 0.05, h.seats + 0.06, dp + 0.02, 'dressed'); }
+          const win = (s, y, w, hh, d) => {   // the picture at depth d, and the live view out through it
+            const p = P(s, c + sg * d); box(h.key || 'light', isD ? w : 0.02, hh, isD ? 0.02 : w, p[0], y, p[1], ry);
+            const q = P(s, c + sg * (d - 0.016)), o = P(s, c + sg), z0 = P(s, c), nl = Math.hypot(o[0] - z0[0], o[1] - z0[1]);
+            (POI.wins || (POI.wins = [])).push({ c: [q[0], y + hh / 2, q[1]], n: [(o[0] - z0[0]) / nl, (o[1] - z0[1]) / nl], w, h: hh });
+          };
+          if (!h.lights) { win(h.s, h.y, h.w, h.h, dp); continue; }
+          // the embrasure ends in a stone slab pierced by smaller lights, each with its own reveal through the rest of the wall
+          const ls = h.lights, ld = h.lightDepth || 0.3, s0 = h.s - h.w / 2, s1 = h.s + h.w / 2;
+          const bx = [...new Set([s0, s1, ...ls.flatMap(l => [l.s - l.w / 2, l.s + l.w / 2])])].sort((a, b) => a - b);
+          const by = [...new Set([h.y, h.y + h.h, ...ls.flatMap(l => [l.y, l.y + l.h])])].sort((a, b) => a - b);
+          for (let i = 0; i < bx.length - 1; i++) for (let j = 0; j < by.length - 1; j++) {
+            const sm = (bx[i] + bx[i + 1]) / 2, ym = (by[j] + by[j + 1]) / 2;
+            if (!ls.some(l => Math.abs(sm - l.s) < l.w / 2 && ym > l.y && ym < l.y + l.h)) B(sm, c + sg * (dp + 0.04), by[j], by[j + 1] - by[j], bx[i + 1] - bx[i], 0.08);
+          }
+          for (const l of ls) {
+            const c2 = c + sg * (dp + ld / 2);
+            for (const sd of [-1, 1]) B(l.s + sd * (l.w / 2 + 0.02), c2, l.y, l.h, 0.04, ld);
+            B(l.s, c2, l.y - 0.04, 0.04, l.w + 0.08, ld); B(l.s, c2, l.y + l.h, 0.04, l.w + 0.08, ld);
+            win(l.s, l.y, l.w, l.h, dp + ld);
+          }
         }
       }
       for (let u = Math.min(uA, uB) + 0.6; u < Math.max(uA, uB) - 0.3; u += 0.95) { const p = at(u, dm); box('beam', 0.14, 0.18, D, p[0], y1 - 0.18, p[1], ry); }
@@ -306,7 +324,7 @@
     function surround(e, t, y, w, h, kind) {
       const piece = (lx, ly, bw, bh, rot) => {
         const g = new THREE.BoxGeometry(bw - 0.04, bh - 0.04, 0.24); if (rot) g.rotateZ(rot); g.rotateY(e.ry);
-        const [px, pz] = along(e, t + lx, 0.06); g.translate(px, y + ly, pz); push('dressed', g);
+        const [px, pz] = along(e, t + lx, -0.1); g.translate(px, y + ly, pz); push('dressed', g);   // set into the wall, its face just 2 cm proud
       };
       const spring = kind === 'arch' ? h - w / 2 : h, r = w / 2, jw = w > 1.2 ? 0.42 : 0.3;
       const nj = Math.max(1, Math.round(spring / 0.38));
@@ -323,13 +341,13 @@
       } else piece(0, h + 0.2, w + 2 * jw * 0.8, 0.4);
     }
     function opening(e, t, y, w, h, kind, see) { // kind: 'arch' | 'rect' ; with frame; see: a passage open to daylight
-      const [x, z] = along(e, t, see ? 0.08 : 0.03), ry = faceRy(e);
+      const [x, z] = along(e, t, see ? 0.04 : 0.028), ry = faceRy(e);
       const s = kind === 'arch' ? archShape(w, h) : shape([[-w / 2, 0], [w / 2, 0], [w / 2, -h], [-w / 2, -h]].map(p => [p[0], p[1]]));
       if (see) {                                   // painted view down the passage, light at the far end
         const g = new THREE.ShapeGeometry(s), P = g.attributes.position, U = g.attributes.uv;
         for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i) / w + 0.5, P.getY(i) / h);
         add(typeof see === 'string' ? see : 'vista', g, x, y, z, ry);
-      } else add('dark', new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: false }), x, y, z, ry);
+      } else add('dark', new THREE.ShapeGeometry(s, 12), x, y, z, ry);   // flat, flush with the stones round it
       if (w >= 0.6 && h >= 1.0) surround(e, t, y, w, h, kind);
       return { x, z, ry };
     }
@@ -475,7 +493,13 @@
       edgesOf(p).forEach(e => {
         if (e.L < 2.5) return;
         if (e === ce || (ce && e.a === ce.a)) {
-          const w = opening(e, e.L * 0.5, 4.6, 0.7, 1.4, 'arch'); bars(w.x + Math.sin(w.ry) * 0.05, 4.6, w.z + Math.cos(w.ry) * 0.05, w.ry, 0.6, 1.2);
+          // the big window, down to the floor of its embrasure, with a low iron balustrade across it (photos)
+          const w = opening(e, e.L * 0.5, 4.47, 0.92, 1.72, 'arch'), ox = Math.sin(w.ry), oz = Math.cos(w.ry);
+          box('dressed', 1.3, 0.1, 0.36, w.x + ox * 0.12, 4.37, w.z + oz * 0.12, e.ry);              // projecting sill
+          { const n = 9, bx = w.x + ox * 0.2, bz = w.z + oz * 0.2;
+            for (let k = 0; k <= n; k++) { const sv = -0.5 + k / n; box('iron', 0.03, 0.88, 0.03, bx + e.dx * sv, 4.47, bz + e.dz * sv, e.ry); }
+            for (const hy of [0.06, 0.86]) box('iron', 1.04, 0.04, 0.05, bx, 4.47 + hy, bz, e.ry);
+            for (const sd of [-0.52, 0.52]) box('iron', 0.05, 0.05, 0.22, bx - ox * 0.08 + e.dx * sd, 4.47 + 0.86, bz - oz * 0.08 + e.dz * sd, e.ry); }
           for (const d of [-0.28, 0.28]) opening(e, e.L / 2 + d, 7.5, 0.32, 0.8, 'arch');   // paired windows
         } else if (e.kind === 'out') {
           slits(e, [2.6], 3);
@@ -507,9 +531,36 @@
       const u0 = 1.0, u1 = 5.6, v0 = 1.0, v1 = 4.8, Y0 = 0.15, Y1 = 3.2, Y2 = Hs.walk, YC = 9.3;
       // windows through the metre-thick walls: the barred arch (north face, 4.6 m), the paired lights near the top
       // and a slit in the west face above the way in
+      // the big window to the courtyard, with its iron balustrade, opens at the back of a deep embrasure with a stone seat
+      // on each side, reached off the flight that climbs past it; up at the south gallery the paired lights sit at the back
+      // of another seated embrasure, split by a mullion; the top door (photo from the wall walk) opens from the east gallery
+      const KTOP = {}, BW = { s: 3.33, y: 4.45, w: 1.5, h: 2.15 }, TD = { v: 3.2, y: Y2 + 0.54, w: 0.9, h: 1.95 };
       room(at, ry, u0, u1, v0, v1, Y0, YC, { floor: 'tile', wall: 'intstone', ceil: 'woodI', holes: [
-        { side: 'dB', s: 3.3, y: 4.6, w: 0.6, h: 1.25, depth: 0.7 }, { side: 'dB', s: 3.05, y: 7.5, w: 0.22, h: 0.7, depth: 0.7 },
-        { side: 'dB', s: 3.55, y: 7.5, w: 0.22, h: 0.7, depth: 0.7 }, { side: 'uA', s: 2.9, y: 4.6, w: 0.18, h: 0.9, depth: 0.7 }] });
+        { side: 'dA', ...BW, depth: 0.62, seats: 0.28, lights: [{ s: BW.s, y: BW.y + 0.02, w: 0.92, h: 1.72 }], lightDepth: 0.34 },
+        { side: 'dA', s: 3.05, y: 7.5, w: 0.22, h: 0.7, depth: 0.95 }, { side: 'dA', s: 3.61, y: 7.5, w: 0.22, h: 0.7, depth: 0.95 },
+        { side: 'dB', s: 3.27, y: Y2, w: 1.3, h: 2.4, depth: 0.7, seats: 0.3, lights: [{ s: 2.99, y: 7.5, w: 0.28, h: 0.78 }, { s: 3.55, y: 7.5, w: 0.28, h: 0.78 }], lightDepth: 0.26 },
+        { side: 'uB', s: TD.v, y: Y2, w: TD.w, h: TD.y + TD.h - Y2, depth: 6.66 - 0.0403 * TD.v - u1 - 0.02 },
+        { side: 'uA', s: 2.9, y: 4.6, w: 0.18, h: 0.9, depth: 0.7 }] });
+      // wooden steps up from the east gallery, inside the thickness of the wall, to the sill of the top door
+      for (let k = 1; k <= 3; k++) b('woodfloor', u1 + 0.15 + (k - 1) * 0.29, TD.v, Y2 - 0.02, 0.29, 0.18 * k + 0.02, TD.w - 0.02);
+      // outside: the round-arched top door from the wall walk (photo), up three solid wooden steps with iron handrails,
+      // its green leaf ajar
+      {
+        const ee = edgesOf(DATA.towerS).find(e => Math.abs(e.a[0] - 6.6) < 0.01 && Math.abs(e.a[1] - 11.1) < 0.01);
+        const uf = 6.66 - 0.0403 * TD.v, f = at(uf, TD.v), t = (f[0] - ee.a[0]) * ee.dx + (f[1] - ee.a[1]) * ee.dz;
+        opening(ee, t, TD.y, TD.w, TD.h, 'arch');
+        for (let k = 1; k <= 3; k++) b('woodfloor', uf + 0.15 + (3 - k) * 0.3, TD.v, Y2 - 0.02, 0.3, 0.18 * k + 0.02, TD.w + 0.2);
+        for (const sd of [-1, 1]) {
+          const v = TD.v + sd * 0.6, A = [uf + 0.95, Y2], Bp = [uf + 0.05, TD.y];
+          for (const q of [A, Bp]) b('iron', q[0], v, q[1], 0.04, 0.95, 0.04);
+          const L = Math.hypot(A[0] - Bp[0], A[1] - Bp[1]), g = new THREE.BoxGeometry(L, 0.04, 0.04); g.rotateZ(Math.atan2(Bp[1] - A[1], Bp[0] - A[0]));
+          const c = at((A[0] + Bp[0]) / 2, v); add('iron', g, c[0], (A[1] + Bp[1]) / 2 + 0.95, c[1], ry);
+        }
+        const hg = [uf + 0.06, TD.v + TD.w / 2], th = Math.PI / 6;
+        b('doorG', hg[0] + Math.cos(th) * 0.42, hg[1] - Math.sin(th) * 0.42, TD.y, 0.85, TD.h - 0.3, 0.05, th);
+        Object.assign(KTOP, { topOut: at(uf + 1.3, TD.v), topMid: at(uf - 0.45, TD.v), topIn: at(u1 - 0.4, TD.v), topView: at(2.0, 2.9),
+          topY: TD.y, topOutView: at(uf + 3, TD.v - 1.2) });
+      }
       // way in at ground level (photo of the ground floor: a broad round stone arch in the thick wall): from the
       // entrance passage behind the green door, through the west wall
       {
@@ -563,7 +614,7 @@
       for (const [u, v, y, w, h, wall] of [[u0 + 0.09, 3.85, 1.75, 0.3, 0.22, 'w'], [u0 + 0.09, 4.2, 1.75, 0.3, 0.22, 'w'], [u0 + 0.09, 4.5, 1.75, 0.22, 0.22, 'w'], [u0 + 0.09, 4.15, 1.25, 0.6, 0.4, 'w'],
         [3.2, v1 - 0.09, 1.65, 0.3, 0.22, 'n'], [3.6, v1 - 0.09, 1.65, 0.3, 0.22, 'n'], [4.0, v1 - 0.09, 1.65, 0.3, 0.22, 'n'], [3.4, v1 - 0.09, 1.2, 0.5, 0.35, 'n'], [1.8, v0 + 0.09, 4.1, 0.6, 0.5, 's'], [2.6, v0 + 0.09, 4.2, 0.35, 0.3, 's']])
         wall === 'w' ? b('clay', u, v, y, 0.02, h, w) : b(w > 0.45 ? 'clay' : 'stone2', u, v, y, w, h, 0.02);
-      POI.ki = {
+      POI.ki = { ...KTOP,
         gIn: at(1.65, 2.5), gMid: at(0.3, 2.5), g2: at(1.75, 3.35), mapView: at(4.3, 3.35), floorLook: [at(3.0, 3.3)[0], 1.6, at(3.0, 3.3)[1]],
         view: at(5.05, 3.2), look: [at(3.0, 2.3)[0], Y0 + 0.8, at(3.0, 2.3)[1]], lookUp: [at(3.0, 3.0)[0], YC, at(3.0, 3.0)[1]],
         g1: at(5.1, 1.45), s1a: at(4.65, 1.45), s1b: at(1.95, 1.45), land: at(1.5, 1.45), land2: at(1.5, 4.35),
@@ -639,6 +690,8 @@
           P.b('dark', 1.92, -2.1, y0 + 0.05, 0.02, 0.4, 0.75);
           P.cyl('clay', 1.4, -2.1, y0 + 0.74, 0.14, 0.26, 12, 0.1); P.b('dark', 1.4, -2.1, y0 + 0.74, 0.3, 0.03, 0.3);
           P.b('light', 1.36, -1.0, y0 + 1.25, 0.4, 0.22, 0.02);
+          // a small stone seat in the alcove beside the hearth, under that little window (photo), with a wooden top
+          P.b('intstone', 1.36, -1.19, y0, 0.8, 0.42, 0.38); P.b('wood', 1.38, -1.19, y0 + 0.42, 0.84, 0.05, 0.42);
           P.b('wood', 3.2, -2.3, y0 + 0.72, 1.5, 0.05, 0.8);                             // table
           for (const [du, dd] of [[-0.65, -0.32], [0.65, -0.32], [-0.65, 0.32], [0.65, 0.32]]) P.b('wood', 3.2 + du, -2.3 + dd, y0, 0.06, 0.72, 0.06);
           P.stool(2.4, -1.3, y0, 0.3); P.stool(3.9, -1.25, y0, 1.1); P.stool(2.3, -3.1, y0, 2.0);
@@ -685,7 +738,7 @@
       opening(e, T(uD), 0.45, 1.0, 2.0, 'rect');
       { const [x, z] = at(uD - dirT * 0, 0.12); const [lx, lz] = at(uD + 0.5 + 0.05, 0.36); add('doorG', new THREE.BoxGeometry(0.05, 1.9, 0.62), lx, 0.45, lz, e.ry); }   // green leaf standing open
       // the flight
-      for (let k = 0; k < n; k++) { const [x, z] = at(u0 + (k + 0.5) * run, w / 2 + 0.02); box('stone2', run + 0.02, Math.min((k + 1) * rise, rise + 0.2), w, x, Math.max(0, k * rise - 0.2), z, e.ry); }
+      for (let k = 0; k < n; k++) { const [x, z] = at(u0 + (k + 0.5) * run, w / 2 + 0.02); box('stone2', run + 0.02, (k + 1) * rise, w, x, 0, z, e.ry); }   // solid, built up from the ground
       { // sloping side wall under the flight's outer edge
         const Lp = n * run, g = new THREE.BoxGeometry(Lp, 1, 0.24).toNonIndexed(), P = g.attributes.position;
         for (let i = 0; i < P.count; i++) { const top = P.getY(i) > 0, xr = (P.getX(i) * dirT) + Lp / 2; P.setY(i, top ? rise + 0.5 + (xr / Lp) * (n - 1) * rise : 0); }
@@ -829,12 +882,12 @@
         cyl.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize())));
         cyl.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); push('iron', cyl);
       } };
-      // slab steps along edge e from t0 (bottom, height y0) by dt per step, n steps of rise, w wide
+      // solid stone steps along edge e from t0 (bottom, height y0) by dt per step, n steps of rise, w wide
       const flight = (e, t0, dt, y0, n, rise, w, noRail) => {
         const pts = [];
         for (let k = 0; k < n; k++) {
           const t = t0 + (k + 0.5) * dt, [x, z] = along(e, t, w / 2), top = y0 + (k + 1) * rise;
-          box('stone2', Math.abs(dt) + 0.04, Math.min(top, rise + 0.18), w, x, Math.max(0, top - rise - 0.18), z, e.ry);
+          box('stone2', Math.abs(dt) + 0.04, top - y0 + (y0 > 0 ? 0.02 : 0), w, x, y0 > 0 ? y0 - 0.02 : 0, z, e.ry);   // solid masonry under each step
           if (!noRail && (k % 3 === 0 || k === n - 1)) { const [rx, rz] = along(e, t, w - 0.05); box('iron', 0.04, 1.0, 0.04, rx, top, rz, e.ry); pts.push(new THREE.Vector3(rx, top + 1.0, rz)); }
         }
         rail(pts);
@@ -882,7 +935,7 @@
         const rise = 0.34, n = Math.round(TH / rise), run = 0.4;
         const towardB = Math.hypot(se.b[0] - et.a[0], se.b[1] - et.a[1]) < Math.hypot(se.a[0] - et.a[0], se.a[1] - et.a[1]);
         const tEnd = towardB ? se.L - 0.2 : 0.2, dt = towardB ? run : -run;
-        flight(se, tEnd - n * dt, dt, 0, n, TH / n, 0.85, true); }   // bare slabs, no handrail (photo)
+        flight(se, tEnd - n * dt, dt, 0, n, TH / n, 0.85, true); }   // no handrail (photo)
     }
 
     buildWalkRails();
