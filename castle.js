@@ -259,7 +259,7 @@
             B(h.s, cc, h.y - 0.04, 0.04, h.w + 0.08, dp); B(h.s, cc, h.y + h.h, 0.04, h.w + 0.08, dp);   // sill and head
           }
           // stone seats along both sides of a deep embrasure (window seats, as in the keep)
-          if (h.seats) for (const sd of [-1, 1]) { B(h.s + sd * (h.w / 2 - h.seats / 2), cc, h.y, 0.44, h.seats, dp); B(h.s + sd * (h.w / 2 - h.seats / 2 - 0.02), cc, h.y + 0.44, 0.05, h.seats + 0.06, dp + 0.02, 'dressed'); }
+          if (h.seats) for (const sd of (h.seatSide ? [h.seatSide] : [-1, 1])) { B(h.s + sd * (h.w / 2 - h.seats / 2), cc, h.y, 0.44, h.seats, dp); B(h.s + sd * (h.w / 2 - h.seats / 2 - 0.02), cc, h.y + 0.44, 0.05, h.seats + 0.06, dp + 0.02, 'dressed'); }
           const win = (s, y, w, hh, d) => {   // the picture at depth d, and the live view out through it
             const p = P(s, c + sg * d); box(h.key || 'light', isD ? w : 0.02, hh, isD ? 0.02 : w, p[0], y, p[1], ry);
             const q = P(s, c + sg * (d - 0.016)), o = P(s, c + sg), z0 = P(s, c), nl = Math.hypot(o[0] - z0[0], o[1] - z0[1]);
@@ -616,14 +616,17 @@
       // windows through the metre-thick walls: the barred arch (north face, 4.6 m), the paired lights near the top
       // and a slit in the west face above the way in
       // the big window to the courtyard, with its iron balustrade, opens at the back of a deep embrasure with a stone seat
-      // on each side, reached off the flight that climbs past it; up at the south gallery a single tall slit (photo from outside) lights
-      // another seated embrasure; the top door (photo from the wall walk) opens in the west face, towards
+      // on each side, reached off the flight that climbs past it; above it the paired lights sit at the back of a vaulted
+      // embrasure with one seat; the south wall has only a single tall slit; the top door (photo from the wall walk) opens in the west face, towards
       // the great chimney, onto the wall walk of the south-west curtain, from a short gallery along the west wall
       const KTOP = {}, BW = { s: 3.33, y: 4.45, w: 1.5, h: 2.15 }, TD = { v: 2.2, y: Y2 + 0.54, w: 0.9, h: 1.95 }, ufW = v => -0.0359 * v;   // ufW: the west face
       room(at, ry, u0, u1, v0, v1, Y0, YC, { floor: 'tile', wall: 'intstone', ceil: 'woodI', holes: [
         { side: 'dA', ...BW, depth: 0.62, seats: 0.28, lights: [{ s: BW.s, y: BW.y + 0.02, w: 0.92, h: 1.72 }], lightDepth: 0.34 },
-        { side: 'dA', s: 3.05, y: 7.5, w: 0.22, h: 0.7, depth: 0.95 }, { side: 'dA', s: 3.61, y: 7.5, w: 0.22, h: 0.7, depth: 0.95 },
-        { side: 'dB', s: 3.27, y: Y2, w: 1.3, h: 2.4, depth: 0.7, seats: 0.3, lights: [{ s: KS, y: 7.45, w: 0.16, h: 0.85 }], lightDepth: 0.26 },
+        // up above it, the paired round-headed lights split by a stone column, at the back of a vaulted embrasure with one
+        // stone seat, on its east side (visitor's photo from inside, looking out over the courtyard roofs)
+        { side: 'dA', s: 3.33, y: 6.65, w: 1.15, h: 1.95, depth: 0.62, arch: true, seats: 0.32, seatSide: 1, lights: [{ s: 3.05, y: 7.5, w: 0.28, h: 0.78 }, { s: 3.61, y: 7.5, w: 0.28, h: 0.78 }], lightDepth: 0.3 },
+        // the south wall's single tall slit, high up (photos from outside)
+        { side: 'dB', s: KS, y: 7.45, w: 0.16, h: 0.85, depth: 0.95 },
         { side: 'uA', s: TD.v, y: Y2, w: TD.w, h: TD.y + TD.h - Y2, depth: u0 - ufW(TD.v) - 0.02 },
         { side: 'uA', s: 2.9, y: 4.6, w: 0.18, h: 0.9, depth: 0.7 }] });
       // wooden steps up from the west gallery, inside the thickness of the wall, to the sill of the top door
