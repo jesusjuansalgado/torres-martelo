@@ -1284,43 +1284,6 @@
       if (cr > 2.4) lobe(p.x + (rnd() - 0.5) * cr * 0.4, crownMid - ch * 0.05, p.z + (rnd() - 0.5) * cr * 0.4, Math.min(cr * 0.55, ch), ch * 0.55);
     });
 
-    // ---------- shade canvases over the courtyard: parallel strips of sailcloth run on wires from one side to the
-    // other, high enough to walk under, sagging a little between their ends ----------
-    {
-      const C = DATA.court, span = x => {                       // where a north-south line at x crosses the courtyard
-        const zs = [];
-        C.forEach((a, i) => { const b = C[(i + 1) % C.length]; if ((a[0] - x) * (b[0] - x) < 0) zs.push(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0])); });
-        return zs.length < 2 ? null : [Math.min(...zs), Math.max(...zs)];
-      };
-      const W = 2.3, Y0 = 5.7, SAG = 0.5, NA = 4, NL = 18;
-      [-2.4, 0.5, 3.4, 6.3, 9.2, 12.0].forEach((xc, si) => {
-        const ys = Y0 + (si % 2 ? -0.25 : 0);                   // alternate strips a little lower, so they overlap in depth
-        const rows = [];
-        for (let i = 0; i <= NA; i++) {
-          const x = xc - W / 2 + W * i / NA, sp = span(x); if (!sp) return;
-          const row = [];
-          for (let j = 0; j <= NL; j++) { const u = j / NL, z = sp[0] + 0.15 + (sp[1] - sp[0] - 0.3) * u;
-            row.push([x, ys - SAG * Math.sin(Math.PI * u) - 0.08 * Math.sin(Math.PI * i / NA), z]); }
-          rows.push(row);
-        }
-        const P = [];
-        for (let i = 0; i < NA; i++) for (let j = 0; j < NL; j++) {
-          const a = rows[i][j], b = rows[i + 1][j], c = rows[i + 1][j + 1], d = rows[i][j + 1];
-          P.push(...a, ...b, ...c, ...a, ...c, ...d);
-        }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
-        push(si % 2 ? 'canvas2' : 'canvas', g);
-        // the wire along each edge, running on into the walls at both ends
-        for (const i of [0, NA]) for (let j = 0; j < NL; j++) {
-          const p0 = new THREE.Vector3(...rows[i][j]), p1 = new THREE.Vector3(...rows[i][j + 1]);
-          if (j === 0) p0.z -= 0.4; if (j === NL - 1) p1.z += 0.4;
-          const L = p0.distanceTo(p1), cyl = new THREE.CylinderGeometry(0.012, 0.012, L, 4);
-          cyl.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), p1.clone().sub(p0).normalize())));
-          cyl.translate((p0.x + p1.x) / 2, (p0.y + p1.y) / 2, (p0.z + p1.z) / 2); push('iron', cyl);
-        }
-      });
-    }
-
     // ---------- merge per material, project UVs from world space ----------
     const out = {};
     for (const key in parts) {
@@ -1361,7 +1324,7 @@
     boatY: '#e8c21c', boatB: '#2a50aa', boatR: '#c2302a', boatG: '#2f8c3c', white: '#f1efe8', blueTile: '#2d509c', crossR: '#b31f1f', light: '#ffffff',
     chair: '#b47c42', net: '#23282b', plate: '#c4c9cd', mapSea: '#13284a', mapLand: '#5e8c48', mapBeige: '#c8b28c', panel: '#e9dcc3', woodI: '#b8834e',
     dark: '#070605', iron: '#262626', green: '#5f8f6f', glass: '#2a3436', earth: '#5b4b36',
-    plaster: '#d9d4c8', canvas: '#d8cdb4', canvas2: '#c9b48c', trunk: '#6a6156', leaf0: '#537647', leaf1: '#5b7847', leaf2: '#456a44', leaf3: '#4e7245'
+    plaster: '#d9d4c8', trunk: '#6a6156', leaf0: '#537647', leaf1: '#5b7847', leaf2: '#456a44', leaf3: '#4e7245'
   };
   const api = { build, COLORS, DATA, Hs, POI };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
