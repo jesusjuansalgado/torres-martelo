@@ -1263,13 +1263,11 @@
         rail(pts); rail(pts.map(p => p.clone().setY(TH + 0.5)));
         // a small green-framed window high in the face, under the eaves towards its north end (drone photo from the south)
         framedWindow(ef, T(0.33), Hs.east - 1.6, 0.5, 0.6);
-        // upper door from the walkway into the tower, its green leaf open
+        // upper door from the walkway into the tower: an open, dark doorway with no leaf to be seen (courtyard photo)
         opening(ef, T(0.62), TH, 0.85, 1.95, 'rect');
-        { const [lx, lz] = along(ef, T(0.62) + (sEnd === 0 ? -1 : 1) * 0.47, 0.34); add('doorG', new THREE.BoxGeometry(0.05, 1.85, 0.6), lx, TH, lz, ef.ry); }
-        // low door at courtyard level in the face of the walkway, a round-headed stone over it, green leaf open
+        // low door at courtyard level in the face of the walkway, a round-headed stone over it, open and dark, no leaf (courtyard photo)
         const fe = Object.assign({}, ef, { a: [ef.a[0] + ef.ox * ww, ef.a[1] + ef.oz * ww] });
         opening(fe, T(0.74), 0, 0.85, 1.7, 'arch');
-        { const [lx, lz] = along(fe, T(0.74) + (sEnd === 0 ? 1 : -1) * 0.45, 0.32); add('doorG', new THREE.BoxGeometry(0.05, 1.6, 0.58), lx, 0, lz, ef.ry); }
         { const [lx, lz] = along(fe, T(0.4), 0.05); box('dark', 0.42, 0.3, 0.06, lx, 1.2, lz, ef.ry); }    // small box on the wall
         { const [lx, lz] = along(fe, T(0.65), 0.6); box('rust', 0.13, 0.85, 0.13, lx, 0, lz, ef.ry); const [mx, mz] = along(fe, T(0.86), 0.6); box('rust', 0.13, 0.85, 0.13, mx, 0, mz, ef.ry); }
         // the old stone troughs lying in the courtyard in front of it (photo): two rough, rounded granite blocks end to
