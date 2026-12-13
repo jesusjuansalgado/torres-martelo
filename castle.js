@@ -967,8 +967,7 @@
       // terrace
       { const [x, z] = along(et, et.L / 2, tw / 2); box('stone2', et.L, TH, tw, x, 0, z, et.ry);
         const [px, pz] = along(et, et.L / 2, tw / 2); box('stone3', et.L, 0.04, tw, px, TH, pz, et.ry);
-        const pts = [0.1, et.L - 0.1].map(t => { const [rx, rz] = along(et, t, tw - 0.05); box('iron', 0.04, 1.0, 0.04, rx, TH, rz, et.ry); return new THREE.Vector3(rx, TH + 1.0, rz); });
-        rail(pts);
+        // (its railing is built with the walkway's below, as one run)
       }
       {
         const N = NICHE, e = N.e, tm = e.L / 2, H = 2.4, W = N.W;
@@ -995,8 +994,9 @@
       }
       // the terrace runs on round the corner and along the courtyard face of the east tower as a raised walkway
       // (courtyard photo looking east); the upper flight climbs from it westwards along the north curtain to the walk
-      { const [x, z] = along(es2, es2.L / 2, tw / 2); box('stone2', es2.L + 0.3, TH, tw, x, 0, z, es2.ry);
-        box('stone3', es2.L + 0.3, 0.04, tw, x, TH, z, es2.ry); }
+      // (it reaches on past its eastern end into the corner where it meets the walkway, so there is floor all across)
+      { const [x, z] = along(es2, es2.L / 2 - 0.45, tw / 2); box('stone2', es2.L + 1.2, TH, tw, x, 0, z, es2.ry);
+        box('stone3', es2.L + 1.2, 0.04, tw, x, TH, z, es2.ry); }
       { const fwd = (es2.a[0] < es2.b[0]), n = Math.round((Hs.walk - TH) / 0.36);
         const dt = (es2.L - 0.2) / n * (fwd ? -1 : 1);
         const t0 = fwd ? es2.L - 0.1 : 0.1; flight(es2, t0, dt, TH, n, (Hs.walk - TH) / n, 0.95);
@@ -1007,8 +1007,21 @@
         const T = f => (sEnd === 0 ? 1 - f : f) * ef.L;                // f: 0 = north end, 1 = south end
         const ww = 1.1, [x, z] = along(ef, ef.L / 2, ww / 2);
         box('stone', ef.L, TH, ww, x, 0, z, ef.ry); box('stone3', ef.L, 0.06, ww + 0.08, ...along(ef, ef.L / 2, ww / 2 + 0.04).slice(0, 1), TH, along(ef, ef.L / 2, ww / 2 + 0.04)[1], ef.ry);
+        // its railing runs along the edge until it meets the outer edge of the terrace, and turns along that (the way
+        // from the terrace onto the walkway stays open behind it)
+        // one railing along its outer edge, round the corner where it meets the terrace and on along the terrace's
+        // edge to the far end, so the way from the terrace onto the walkway stays open behind it
+        const oT = tw - 0.05, oW = ww - 0.06;
+        const meet = (e1, o1, e2, o2) => { const A = along(e1, 0, o1), B = along(e2, 0, o2), den = e1.dx * e2.dz - e1.dz * e2.dx;
+          const t = ((B[0] - A[0]) * e2.dz - (B[1] - A[1]) * e2.dx) / den; return [A[0] + e1.dx * t, A[1] + e1.dz * t]; };
+        const C = [along(ef, 0, oW), meet(ef, oW, es2, oT), meet(es2, oT, et, oT), along(et, et.L - 0.1, oT)];
         const pts = [];
-        for (let k = 0; k <= 6; k++) { const [rx, rz] = along(ef, ef.L * k / 6, ww - 0.06); box('iron', 0.04, 1.0, 0.04, rx, TH, rz, ef.ry); pts.push(new THREE.Vector3(rx, TH + 1.0, rz)); }
+        for (let i = 0; i < C.length - 1; i++) {
+          const [p, q] = [C[i], C[i + 1]], L2 = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(L2 / 1.4)), ry = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
+          for (let k = (i ? 1 : 0); k <= n; k++) { const rx = p[0] + (q[0] - p[0]) * k / n, rz = p[1] + (q[1] - p[1]) * k / n;
+            box('iron', 0.04, 1.0, 0.04, rx, TH, rz, ry); pts.push(new THREE.Vector3(rx, TH + 1.0, rz)); }
+          box('guard', L2, 1.0, 0.06, (p[0] + q[0]) / 2, TH, (p[1] + q[1]) / 2, ry);   // unseen: keeps you from climbing the bars in Explore
+        }
         rail(pts); rail(pts.map(p => p.clone().setY(TH + 0.5)));
         // upper door from the walkway into the tower, its green leaf open
         opening(ef, T(0.62), TH, 0.85, 1.95, 'rect');
