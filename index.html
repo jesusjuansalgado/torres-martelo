@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Castelo de Vimianzo en 3D</title>
+<meta name="claude:search" content="An interactive 3D model of a medieval Galician castle that you can orbit, zoom and view from preset angles. Its footprint follows cadastral building outlines and an aerial photo, which can be draped on the ground for comparison. It shows stone curtain walls with pyramid-capped merlons, towers with tiled hip roofs, a crenellated tower, a dry moat, a courtyard and the neighbouring houses. Similar to a museum's virtual reconstruction or a low-poly architectural model.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efece5,#16181a);--ink:light-dark(#1d1f20,#ebe7de);--mute:light-dark(#5b5d5c,#a8a59d);--band:#2c3a3c;--acc:#b5573a;--line:light-dark(#d6d1c6,#2d3133)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}body{margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Alegreya SC",Georgia,serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:28px;margin-bottom:12px}
+.stage{position:relative;height:100vh;height:100dvh;min-height:360px;background:var(--band);color:#f3efe6}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.head{position:absolute;inset:0 0 auto 0;padding:20px clamp(16px,3vw,32px);pointer-events:none;background:linear-gradient(#1d282acc,#1d282a00)}
+.head p{margin:6px 0 0;max-width:46ch;color:#e3ddd0}
+.bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px;padding:14px clamp(16px,3vw,32px);background:linear-gradient(#1d282a00,#1d282ad9)}
+button{font:500 16px "Alegreya Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #ffffff55;background:#1d282a99;color:#f3efe6;cursor:pointer}
+button:hover{background:#ffffff22}button[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
+button:focus-visible{outline:3px solid #f0c27b;outline-offset:2px}
+.bar label{display:flex;align-items:center;gap:8px;margin-inline-start:auto;font-size:15px}
+select{font:500 16px "Alegreya Sans",sans-serif;min-height:44px;padding:0 10px;border-radius:22px;border:1px solid #ffffff55;background:#1d282a;color:#f3efe6}
+.bar .lsel{margin-inline-start:0}
+input[type=range]{width:140px;accent-color:var(--acc)}
+.guide{position:absolute;top:16px;right:clamp(12px,2vw,24px);width:min(380px,calc(100% - 24px));max-height:calc(100% - 150px);overflow:auto;padding:14px 16px;border-radius:14px;background:#1d282ae6;border:1px solid #ffffff33;color:#f3efe6;z-index:2}
+.guide h2{margin:0;font-size:22px;color:#f3efe6}.gtop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.guide .x{min-height:40px;min-width:40px;padding:0;font-size:22px}
+.gctl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.gctl [role=group]{display:inline-flex;gap:4px}.gctl button{min-height:40px;font-size:15px;padding:0 12px}
+.guide p{margin:0 0 6px;line-height:1.5;font-size:15.5px;color:#e9e3d6}.guide .gnote{font-size:13px;color:#bdb5a6}
+@media (max-width:640px){.guide{top:10px;max-height:calc(100% - 250px);}}
+.walking .bar,.walking .head,.whud [hidden],.whud[hidden]{display:none}
+.joy{position:absolute;left:22px;bottom:84px;width:128px;height:128px;border-radius:50%;background:#1d282a99;border:2px solid #ffffff55;touch-action:none;z-index:3}.joy i{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:#f3efe6cc}
+.fhud .wbtn span{margin-inline-start:12px}
+.fhint{position:absolute;left:50%;top:22px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:9px 16px;border-radius:12px;background:#1d282ae6;border:1px solid #ffffff44;font-size:17px;z-index:3;pointer-events:none}
+.fhint[hidden]{display:none}
+.fjump{position:absolute;right:22px;bottom:96px;width:72px;height:72px;border-radius:50%;font-size:30px;z-index:3;touch-action:none}.fjump[hidden]{display:none}
+.fhurt{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,#b0000000 35%,#b00000 100%);z-index:2}
+.wfade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .45s;pointer-events:none}
+.whud{position:absolute;left:0;right:0;bottom:0;padding:12px clamp(16px,3vw,32px) 14px;background:linear-gradient(#1d282a00,#1d282ae0 45%)}
+.wcap{max-width:60ch;margin:0 auto 10px;padding:10px 14px;border-radius:12px;background:#1d282ae6;border:1px solid #ffffff33;font-size:17px;line-height:1.45;text-align:center}
+.wend{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin-bottom:10px;font-size:19px}
+.wprog{height:4px;border-radius:2px;background:#ffffff33;margin-bottom:10px}.wprog i{display:block;height:100%;width:0;border-radius:2px;background:var(--acc)}
+.wbtn{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.wbtn span{font-size:14px;color:#cfc8ba;margin-inline-start:auto}
+.load{position:absolute;inset:0;display:grid;place-items:center;font-size:18px;color:#e3ddd0}
+main[hidden]{display:none}
+.info{position:absolute;inset:0;z-index:5;overflow:auto;background:var(--bg);color:var(--ink)}
+.itop{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1240px;margin:0 auto;padding:14px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.itop h2{margin:0}.info button{background:transparent;color:var(--ink);border-color:var(--line)}.info button:hover{background:var(--line)}
+.info .x{min-height:44px;min-width:44px;padding:0;font-size:24px}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:36px}
+ul{margin:0;padding-inline-start:1.1em}li{margin-bottom:6px}
+.k{color:var(--acc);font-weight:700}
+small,.note{color:var(--mute);font-size:14px}
+a{color:var(--acc)}
+.dl{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.dl a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="stage">
+  <canvas id="c" aria-label="Modelo 3D del Castelo de Vimianzo: arrastra para girar, rueda o pellizco para acercar"></canvas>
+  <div class="load" id="load">Cargando el modelo…</div>
+  <div class="head">
+    <h1>Castelo de Vimianzo</h1>
+    <p data-t="sub">Planta del Catastro, alturas y terreno del LiDAR del IGN, detalles según fotografías. Arrastra para girar, usa la rueda o pellizca para acercar.</p>
+  </div>
+  <aside class="guide" id="guide" hidden aria-live="polite">
+    <div class="gtop">
+      <h2 id="gTitle"></h2>
+      <button class="x" id="gClose" aria-label="Cerrar">×</button>
+    </div>
+    <div class="gctl">
+      <button id="gPlay" aria-pressed="false">▶ Escuchar</button>
+    </div>
+    <p id="gText"></p>
+    <p class="gnote" id="gNote"></p>
+  </aside>
+  <div class="wfade" id="wFade" aria-hidden="true"></div>
+  <div class="whud" id="whud" hidden>
+    <p class="wcap" id="wCap" aria-live="polite" hidden></p>
+    <div class="wend" id="wEnd" hidden><b data-t="end">Fin del paseo</b><button id="wAgain">Repetir</button><button id="wBack" data-t="back">Volver al modelo</button></div>
+    <div class="wprog" aria-hidden="true"><i id="wProg"></i></div>
+    <div class="wbtn"><button id="wPause" aria-pressed="false">Pausa</button><button id="wNarr" aria-pressed="true" data-t="narr">Narración</button><button id="wExit" data-t="exit">Salir del paseo</button><span data-t="look">Arrastra para mirar alrededor</span></div>
+  </div>
+  <div class="whud fhud" id="fhud" hidden>
+    <div class="wbtn"><button id="fExit" data-t="fexit">Salir</button><span data-t="fhelp">W A S D o flechas para andar · Q E o ← → para girar · Mayús para correr · arrastra para mirar · entra por las puertas caminando hacia ellas</span></div>
+  </div>
+  <div class="joy" id="joy" hidden aria-hidden="true"><i></i></div>
+  <div class="fhint" id="fHint" role="status" hidden></div>
+  <button class="fjump" id="fJump" hidden aria-label="Saltar">⤒</button>
+  <div class="fhurt" id="fHurt" aria-hidden="true"></div>
+  <div class="bar">
+    <button id="walk" data-t="walk">Paseo a pie</button>
+    <button id="free" data-t="free">Explorar</button>
+    <button id="infoBtn" aria-haspopup="dialog" data-t="info">Información</button>
+    <button data-v="history" data-t="history">Historia</button>
+    <button data-v="gate" data-t="gate">Entrada y puente</button>
+    <button data-v="keep" data-t="keep">Torre del homenaje</button>
+    <button data-v="court" data-t="court">Patio de armas</button>
+    <button data-v="east" data-t="east">Torre este</button>
+    <button data-v="top" data-t="top">Planta</button>
+    <button id="ortho" aria-pressed="false" data-t="ortho">Ortofoto en el suelo</button>
+    <button id="solo" aria-pressed="false" data-t="solo">Solo ortofoto</button>
+    <button id="spin" aria-pressed="false" data-t="spin">Girar</button>
+    <label><span data-t="sun">Sol</span> <input type="range" id="sun" min="0" max="100" value="38"></label>
+    <label class="lsel"><span data-t="lang">Idioma</span> <select id="langSel"><option value="es">Español</option><option value="gl">Galego</option><option value="en">English</option></select></label>
+  </div>
+  <div class="info" id="info" hidden role="dialog" aria-modal="true" aria-labelledby="iTitle">
+    <div class="itop"><h2 id="iTitle" data-t="info">Información</h2><button class="x" id="iClose" aria-label="Cerrar información">×</button></div>
+<main data-l="es">
+  <section>
+    <h2>De dónde sale cada parte</h2>
+    <ul>
+      <li><span class="k">Planta</span>: huellas del Catastro (INSPIRE, parcela 7533501MH9773S), diez piezas que forman un recinto irregular de seis lados de unos 45 × 34 m.</li>
+      <li><span class="k">Alturas</span>: alturas de edificios del PNOA-LiDAR sumadas al modelo de terreno MDT02 del IGN. Las comprobé con dos métodos independientes: las sombras de la ortofoto de septiembre de 2023 y una persona fotografiada en el patio, que sirve de escala.</li>
+      <li><span class="k">Terreno y foso</span>: MDT02 (2 m) junto al castillo y MDT05 alrededor. El castillo se alza sobre un otero: el foso queda unos 3 m por debajo del patio y el terreno baja hasta 20 m hacia el este.</li>
+      <li><span class="k">Entrada</span>: según las fotos de visitantes y de dron, un puente corto de losas de granito con barandillas de madera a ambos lados cruza el foso hasta un portal de piedra adintelado en el borde de la terraza que rodea las murallas, frente a la muralla sureste y junto a la torre del homenaje. Un camino enlosado rodea la torre hasta la puerta verde al pie de la muralla suroeste; tras ella, un pasadizo sube hasta el arco de medio punto del patio, por el que se ve la luz del exterior. El portal es un pequeño cuerpo de sillería con paso adintelado y reja de hierro, entre muretes de mampostería con albardilla; el camino es de cantos rodados con una franja de losas de granito. La puerta verde es adintelada por fuera; por dentro se abre bajo un arco apuntado y sus dos hojas, una de cuarterones con herrajes negros y otra de tablas, se abren hacia dentro.</li>
+      <li><span class="k">Torre del homenaje</span>: la torre sur, identificada en Wikimedia Commons. Lleva ménsulas de tres hiladas, parapeto volado con merlones de losa terminados en punta, ventana geminada y ventana con reja hacia el patio. A su lado, un muro bajo (≈4,4 m) con un arco abierto y, al final de la crujía suroeste, una chimenea ancha de piedra con dos tiros. En lo alto, dentro del parapeto, una gran plataforma clara de unos 4,3 × 4,6 m ocupa casi todo el espacio, con la trampilla oscura de la escalera en su lado oeste (ortofoto).</li>
+      <li><span class="k">Torre del homenaje por dentro</span>: se entra a ras de suelo, por un arco desde el pasadizo de entrada; galerías y dos tramos de escalera de pino bajan junto a los muros de granito hasta el suelo de baldosa, con un mapa en relieve de la costa sobre una mesa amarilla, una maqueta del castillo en su vitrina y paneles.</li>
+      <li><span class="k">Interiores</span>: tres salas modeladas a partir de fotografías: la cocina con su gran lar de granito, mesa y artesa; la sala de artesanía con maquetas de barcos, cerámica y redes; y la de las hilanderas con el telar y una vitrina de chales. Son interpretaciones aproximadas, no levantamientos.</li>
+      <li><span class="k">Detalles</span>: en las cortinas junto a la torre del homenaje, unos ocho merlones por lado, en el plano del parapeto: casi triángulos sobre una base recta muy corta, cada uno con un pequeño arco que lo atraviesa al pie; el parapeto descansa sobre ménsulas redondeadas de tres lóbulos y entre ellas queda un hueco abierto (matacán). Escudo de armas sobre la puerta verde, en un paño de sillería. Bajo la escalera del adarve, baldas con piezas de granito labrado a la venta; fuera, en la hierba al pie de la muralla sureste, tres mástiles.</li>
+      <li><span class="k">Patio</span>: suelo empedrado, los cimientos de un castillo anterior, un cuadrado de unos 2,4 m de grandes bloques de granito con su cartel (alineado con el norte, según la ortofoto de 6 cm), escalera de piedra al adarve con barandilla, bancos, puerta en arco con reja hacia la crujía suroeste y escalera exterior a su planta alta.</li>
+      <li><span class="k">Árboles</span>: robles (carballos), con tronco grueso y algo inclinado, base ensanchada y corteza gris agrietada, que se abre bajo la copa en tres o cuatro ramas maestras torcidas; la copa, ancha y redondeada, se forma con lóbulos al final de cada rama. 70 copas detectadas en la ortofoto de 2023 (verde con textura y su sombra al norte); el radio sale del tamaño de la copa y el color de la propia foto. La altura es la mediana de tres estimaciones: la longitud de su sombra (sol a unos 48° de altura, calibrado con árboles medidos por LiDAR), el LiDAR de vegetación (que es anterior y no ve algunos árboles) y el tamaño de la copa.</li>
+      <li><span class="k">Suelo</span>: la propia ortofoto, sin copas, sombras ni tejados (rellenados con la hierba de alrededor), con el color corregido y un grano fino para las vistas cercanas.</li>
+    </ul>
+    <p>Los botones <b>Historia</b>, <b>Entrada y puente</b>, <b>Torre del homenaje</b>, <b>Patio de armas</b>, <b>Torre este</b> y <b>Planta</b> abren una explicación que se puede leer o escuchar, con voz femenina. El idioma (español, gallego o inglés) se elige en el selector de la barra. Las voces son las del propio navegador o sistema: si no hay voz gallega, el texto gallego se lee con una voz española.</p>
+    <p><b>Paseo a pie</b> recorre el castillo en primera persona, a la altura de los ojos: cruza el puente, rodea la torre del homenaje, entra por la puerta verde y el pasadizo, atraviesa el patio, entra en la cocina, tras la gran chimenea de la crujía suroeste, y en las dos salas de la crujía noroeste (la de artesanía y barcos en la planta baja y, subiendo por la escalera exterior, la de hilanderas con el telar), sube por la escalera al adarve y vuelve a bajar. Desde el pasadizo de entrada pasa también a la torre del homenaje: el mapa de la planta baja y, por sus escaleras de madera, la galería alta. Se detiene en cada punto de interés con un texto breve, que se puede escuchar. Se oyen los pasos, distintos en la hierba, la grava, la piedra y la madera, y pájaros de fondo; en el adarve, algo de viento. Durante el paseo, arrastra para mirar alrededor; la barra espaciadora lo pausa y Esc lo termina.</p>
+    <p><b>Explorar</b> te deja andar libremente: W A S D o las flechas para andar, Q y E para girar, Mayús para correr y arrastrar para mirar; en el móvil, un mando en la esquina. Se sube por las escaleras y se camina por el adarve, los muros detienen el paso y, para cruzar una puerta, basta con caminar hacia ella. Unas flechas verdes en el suelo y un rótulo verde marcan las puertas que se pueden cruzar y el arranque de las escaleras; en las que no se puede pasar aparece una señal roja de prohibido. La barra espaciadora (o el botón de salto en el móvil) sirve para saltar: con cuidado, porque desde lo alto uno se puede caer, y la caída duele. Desde dentro, las ventanas, hondas en el grosor del muro, y las puertas dejan ver lo que de verdad hay al otro lado.</p>
+    <p>Pulsa <b>Ortofoto en el suelo</b> para ver la foto aérea original bajo el modelo, o <b>Solo ortofoto</b> para quitar el modelo entero y ver solo la foto sobre el terreno.</p>
+  </section>
+  <section>
+    <h2>Alturas sobre el patio</h2>
+    <ul>
+      <li><span class="k">Torre del homenaje</span>: ménsulas desde 8,9 m, parapeto hasta 11 m y merlones hasta unos 12 m, medidos en una foto del patio tomando el adarve (6,2 m) como escala. El LiDAR da algo menos (163,1 m s. n. m., unos 10,6 m) porque promedia las almenas.</li>
+      <li><span class="k">Adarve de las murallas</span>: 6,2 m; parapeto hasta 7,05 m y merlones hasta unos 8,2 m.</li>
+      <li><span class="k">Torre este, torre norte y torre oeste</span>: aleros a 9,0, 8,6 y 8,3 m.</li>
+      <li><span class="k">Crujías de vivienda</span>: alero a 6 m; cumbrera a unos 7,8 m.</li>
+    </ul>
+    <h2>Lo que sigue siendo aproximado</h2>
+    <ul>
+      <li>Almenas por tramos, según las fotos: merlones de losa en punta en la torre del homenaje y en las dos murallas que la flanquean (sureste y suroeste), y unos cuatro merlones lisos por muralla, muy anchos (≈2 m) y de remate plano, que arrancan del suelo del adarve sin parapeto corrido, en las murallas norte y noroeste (foto de dron desde el sur). Bajo los parapetos volados, los huecos entre ménsulas se ven oscuros.</li>
+      <li>Otros detalles de las fotos de dron: junto a la muralla norte, al este del cobertizo, hay un nivel intermedio (una terraza a media altura con una puerta en el muro); se sube a ella desde el patio por una escalera de peldaños volados apoyada en el frente del cobertizo, y desde ella otra escalera corta sigue hacia el oeste hasta el adarve; un portillo con puerta verde al pie de la muralla suroeste, junto a la torre del homenaje, en un paño de mampostería irregular; y la plataforma clara en lo alto de la torre del homenaje.</li>
+      <li>Detalles del patio (foto desde el adarve): la escalera exterior de la crujía noroeste sube desde la puerta de la planta baja, alzada sobre tres escalones anchos, hasta un rellano de piedra; bajo el rellano hay un pequeño almacén cerrado con una reja de hierro. El cobertizo junto a la muralla norte tiene su puerta con un escalón de piedra y un banco al lado, y la escalera que sube por su frente es de losas voladas, sin barandilla. Por el patio hay farolillos bajos de hierro oxidado. Una rampa moderna de chapa oscura, con barandillas a ambos lados, corre a lo largo de la fachada de la crujía suroeste desde su puerta hacia el arco de entrada. La escalera que sube al adarve por la cara interior de la muralla sureste tiene solo los peldaños: gruesas losas de granito empotradas en el muro, cada una montada sobre la de abajo y sin nada debajo, con una barandilla de hierro por el lado abierto (foto desde el patio); arriba, la barandilla del adarve deja un hueco para salir a él. A su pie hay piedras de merlones caídos, una papelera y un banco de madera.</li>
+      <li>Cara de la torre este hacia el patio (foto desde el patio): la base, más gruesa, forma un andén con barandilla a media altura que enlaza con la terraza de la muralla norte; desde él se entra a la torre por una puerta con hoja verde, y otra escalera sube hacia el oeste hasta el adarve norte. Abajo, a ras del patio, una puerta baja de cabeza redonda; delante, un viejo pilón de piedra.</li>
+      <li>Color de la piedra: el granito se oscurece en manchas de humedad, chorreones bajo los remates, una franja verdosa al pie de los muros y en las caras norte, un pie pardo rojizo y abundantes manchas blancas de liquen en racimos, imitando las fotos. Las puertas y ventanas grandes llevan jambas de sillares alternos y dovelas radiales (o dintel), en granito labrado más claro.</li>
+      <li>El LiDAR promedia en celdas de unos 3 m y suaviza cumbreras y almenas, así que las alturas tienen un margen de ±1 m.</li>
+      <li>La forma de las ventanas, el número de ménsulas y la altura de la chimenea se basan en unas pocas fotos.</li>
+      <li>En el bosque las sombras se juntan y la copa en sombra no se distingue bien: allí puede faltar algún árbol y la altura tiene un margen de unos ±2 m.</li>
+      <li>Piedra, tejas y empedrado usan texturas recortadas de fotos del propio castillo; el resto de materiales (madera, revoco, carreteras) siguen siendo genéricos. Las tejas salen de un tejado visto en escorzo, así que de muy cerca se ven algo borrosas.</li>
+    </ul>
+    <p class="note">Datos: huellas © Dirección General del Catastro; ortofoto PNOA, PNOA-LiDAR y MDT cedidos por © Instituto Geográfico Nacional (CC BY 4.0). Fotos de referencia y texturas: Wikimedia Commons (Luis Miguel Bugallo Sánchez, Jl FilpoC, Wolffoxylady; CC BY-SA 4.0). La piedra sale de una foto de la torre (Jl FilpoC); las tejas y el empedrado, de una panorámica del patio (Wolffoxylady). Textos e historia: <a href="https://es.wikipedia.org/wiki/Castillo_de_Vimianzo">Wikipedia (es)</a>, <a href="https://gl.wikipedia.org/wiki/Castelo_de_Vimianzo">Wikipedia (gl)</a>, <a href="https://www.turismo.gal/recurso/-/detalle/6714/castelo-de-vimianzo">Turismo de Galicia</a>. Sonido del paseo: canto de pájaros de «Early summer, czech wood outside the camp, early morning ambiance», de J.Zazvurek (<a href="https://freesound.org/s/353311/">Freesound 353311</a>, CC0); los pasos y el viento se generan en el navegador.</p>
+  </section>
+</main>
+<main lang="gl" data-l="gl" hidden>
+  <section>
+    <h2>De onde sae cada parte</h2>
+    <ul>
+      <li><span class="k">Planta</span>: pegadas do Catastro (INSPIRE, parcela 7533501MH9773S), dez pezas que forman un recinto irregular de seis lados duns 45 × 34 m.</li>
+      <li><span class="k">Alturas</span>: alturas de edificios do PNOA-LiDAR sumadas ao modelo de terreo MDT02 do IGN. Comprobeinas con dous métodos independentes: as sombras da ortofoto de setembro de 2023 e unha persoa fotografada no patio, que serve de escala.</li>
+      <li><span class="k">Terreo e foso</span>: MDT02 (2 m) xunto ao castelo e MDT05 arredor. O castelo érguese sobre un outeiro: o foso queda uns 3 m por debaixo do patio e o terreo baixa ata 20 m cara ao leste.</li>
+      <li><span class="k">Entrada</span>: segundo as fotos de visitantes e de dron, unha ponte curta de lousas de granito con varandas de madeira a ambos os lados cruza o foso ata un portal de pedra adintelado no bordo da terraza que rodea as murallas, fronte á muralla sueste e xunto á torre da homenaxe. Un camiño enlousado rodea a torre ata a porta verde ao pé da muralla suroeste; tras ela, un pasadizo sobe ata o arco de medio punto do patio, polo que se ve a luz de fóra. O portal é un pequeno corpo de cantaría con paso adintelado e reixa de ferro, entre muretes de cachotería con albardilla; o camiño é de croios cunha franxa de lousas de granito. A porta verde é adintelada por fóra; por dentro ábrese baixo un arco apuntado e as súas dúas follas, unha de cuarteróns con ferraxes negras e outra de táboas, ábrense cara a dentro.</li>
+      <li><span class="k">Torre da homenaxe</span>: a torre sur, identificada en Wikimedia Commons. Leva ménsulas de tres fiadas, parapeto voado con ameas de lousa rematadas en punta, xanela xeminada e xanela con reixa cara ao patio. Ao seu carón, un muro baixo (≈4,4 m) cun arco aberto e, ao final da á suroeste, unha cheminea ancha de pedra con dous tiros. No alto, dentro do parapeto, unha gran plataforma clara duns 4,3 × 4,6 m ocupa case todo o espazo, coa trapela escura da escaleira no seu lado oeste (ortofoto).</li>
+      <li><span class="k">Torre da homenaxe por dentro</span>: éntrase a nivel do chan, por un arco desde o pasadizo de entrada; galerías e dous tramos de escaleira de piñeiro baixan xunto aos muros de granito ata o chan de baldosa, cun mapa en relevo da costa sobre unha mesa amarela, unha maqueta do castelo na súa vitrina e paneis.</li>
+      <li><span class="k">Interiores</span>: tres salas modeladas a partir de fotografías: a cociña co seu gran lar de granito, mesa e artesa; a sala de artesanía con maquetas de barcos, cerámica e redes; e a das fiandeiras co tear e unha vitrina de chales. Son interpretacións aproximadas, non levantamentos.</li>
+      <li><span class="k">Detalles</span>: nas cortinas xunto á torre da homenaxe, uns oito merlóns por lado, no plano do parapeto: case triángulos sobre unha base recta moi curta, cada un cun pequeno arco que o atravesa ao pé; o parapeto descansa sobre ménsulas arredondadas de tres lóbulos e entre elas queda un oco aberto (matacán). Escudo de armas sobre a porta verde, nun pano de cantaría. Baixo a escaleira do adarve, andeis con pezas de granito labrado á venda; fóra, na herba ao pé da muralla sueste, tres mastros.</li>
+      <li><span class="k">Patio</span>: chan empedrado, os cimentos dun castelo anterior, un cadrado duns 2,4 m de grandes bloques de granito co seu letreiro (aliñado co norte, segundo a ortofoto de 6 cm), escaleira de pedra ao adarve con varanda, bancos, porta en arco con reixa cara á á suroeste e escaleira exterior ao seu andar alto.</li>
+      <li><span class="k">Árbores</span>: carballos, con tronco groso e algo inclinado, base ensanchada e casca gris gretada, que se abre baixo a copa en tres ou catro pólas mestras torcidas; a copa, ancha e arredondada, fórmase con lóbulos ao final de cada póla. 70 copas detectadas na ortofoto de 2023 (verde con textura e a súa sombra ao norte); o raio sae do tamaño da copa e a cor da propia foto. A altura é a mediana de tres estimacións: a lonxitude da súa sombra (sol a uns 48° de altura, calibrado con árbores medidas por LiDAR), o LiDAR de vexetación (que é anterior e non ve algunhas árbores) e o tamaño da copa.</li>
+      <li><span class="k">Chan</span>: a propia ortofoto, sen copas, sombras nin tellados (enchidos coa herba de arredor), coa cor corrixida e un gran fino para as vistas próximas.</li>
+    </ul>
+    <p>Os botóns <b>Historia</b>, <b>Entrada e ponte</b>, <b>Torre da homenaxe</b>, <b>Patio de armas</b>, <b>Torre leste</b> e <b>Planta</b> abren unha explicación que se pode ler ou escoitar, cunha voz feminina. O idioma (español, galego ou inglés) escóllese no selector da barra. As voces son as do propio navegador ou sistema: se non hai voz galega, o texto galego lese cunha voz española.</p>
+    <p><b>Paseo a pé</b> percorre o castelo en primeira persoa, á altura dos ollos: cruza a ponte, rodea a torre da homenaxe, entra pola porta verde e o pasadizo, entra na cociña, tras a gran cheminea da ala suroeste, e nas dúas salas da ala noroeste (a de artesanía e barcos na planta baixa e, subindo pola escaleira exterior, a das fiandeiras co tear), sobe pola escaleira ao adarve e volve baixar. Desde o pasadizo de entrada pasa tamén á torre da homenaxe: o mapa da planta baixa e, polas súas escaleiras de madeira, a galería alta. Detense en cada punto de interese cun texto breve, que se pode escoitar. Óense os pasos, distintos na herba, no cascallo, na pedra e na madeira, e paxaros de fondo; no adarve, algo de vento. Durante o paseo, arrastra para mirar arredor; a barra espazadora pono en pausa e Esc remátao.</p>
+    <p><b>Explorar</b> déixate andar libremente: W A S D ou as frechas para andar, Q e E para xirar, Maiús para correr e arrastrar para mirar; no móbil, un mando na esquina. Sóbese polas escaleiras e camíñase polo adarve, os muros deteñen o paso e, para cruzar unha porta, abonda con camiñar cara a ela. Unhas frechas verdes no chan e un rótulo verde marcan as portas que se poden cruzar e o arranque das escaleiras; nas que non se pode pasar aparece un sinal vermello de prohibido. A barra de espazo (ou o botón de salto no móbil) serve para saltar: con coidado, porque desde o alto un pódese caer, e a caída doe. Desde dentro, as ventás, fondas no grosor do muro, e as portas deixan ver o que de verdade hai ao outro lado.</p>
+    <p>Preme <b>Ortofoto no chan</b> para ver a foto aérea orixinal baixo o modelo, ou <b>Só ortofoto</b> para quitar o modelo enteiro e ver só a foto sobre o terreo.</p>
+  </section>
+  <section>
+    <h2>Alturas sobre o patio</h2>
+    <ul>
+      <li><span class="k">Torre da homenaxe</span>: ménsulas desde 8,9 m, parapeto ata 11 m e ameas ata uns 12 m, medidos nunha foto do patio tomando o adarve (6,2 m) como escala. O LiDAR dá algo menos (163,1 m s. n. m., uns 10,6 m) porque promedia as ameas.</li>
+      <li><span class="k">Adarve das murallas</span>: 6,2 m; parapeto ata 7,05 m e ameas ata uns 8,2 m.</li>
+      <li><span class="k">Torre leste, torre norte e torre oeste</span>: beirís a 9,0, 8,6 e 8,3 m.</li>
+      <li><span class="k">Ás de vivenda</span>: beiril a 6 m; cumio a uns 7,8 m.</li>
+    </ul>
+    <h2>O que segue sendo aproximado</h2>
+    <ul>
+      <li>Ameas por tramos, segundo as fotos: ameas de lousa en punta na torre da homenaxe e nas dúas murallas que a flanquean (sueste e suroeste), e unhas catro ameas lisas por muralla, moi anchas (≈2 m) e de remate plano, que arrancan do chan do adarve sen parapeto corrido, nas murallas norte e noroeste (foto de dron desde o sur). Baixo os parapetos voados, os ocos entre ménsulas vense escuros.</li>
+      <li>Outros detalles das fotos de dron: xunto á muralla norte, ao leste do alpendre, hai un nivel intermedio (unha terraza a media altura cunha porta no muro); sóbese a ela desde o patio por unha escaleira de chanzos voados apoiada na fronte do alpendre, e desde ela outra escaleira curta segue cara ao oeste ata o adarve; un portelo con porta verde ao pé da muralla suroeste, xunto á torre da homenaxe, nun pano de cachotaría irregular; e a plataforma clara no alto da torre da homenaxe.</li>
+      <li>Detalles do patio (foto desde o adarve): a escaleira exterior da á noroeste sobe desde a porta do baixo, erguida sobre tres chanzos anchos, ata un rellano de pedra; baixo o rellano hai un pequeno almacén pechado cunha reixa de ferro. O alpendre xunto á muralla norte ten a súa porta cun chanzo de pedra e un banco ao lado, e a escaleira que sobe pola súa fronte é de lousas voadas, sen varanda. Polo patio hai farois baixos de ferro oxidado. Unha rampla moderna de chapa escura, con varandas a ambos os lados, corre ao longo da fachada da á suroeste desde a súa porta cara ao arco de entrada. A escaleira que sobe ao adarve pola cara interior da muralla sueste ten só os chanzos: grosas lousas de granito encaixadas no muro, cada unha montada sobre a de abaixo e sen nada debaixo, cunha varanda de ferro polo lado aberto (foto desde o patio); arriba, a varanda do adarve deixa un oco para saír a el. Ao seu pé hai pedras de ameas caídas, unha papeleira e un banco de madeira.</li>
+      <li>Cara da torre leste cara ao patio (foto desde o patio): a base, máis grosa, forma un andén con varanda a media altura que enlaza coa terraza da muralla norte; desde el éntrase na torre por unha porta con folla verde, e outra escaleira sobe cara ao oeste ata o adarve norte. Abaixo, a rentes do patio, unha porta baixa de cabeza redonda; diante, un vello pío de pedra.</li>
+      <li>Cor da pedra: o granito escurécese en manchas de humidade, escorregaduras baixo os remates, unha franxa verdosa ao pé dos muros e nas caras norte, un pé pardo avermellado e abundantes manchas brancas de liques en acios, imitando as fotos. As portas e xanelas grandes levan xambas de perpiaños alternos e doelas radiais (ou lintel), en granito labrado máis claro.</li>
+      <li>O LiDAR promedia en celas duns 3 m e suaviza cumios e ameas, así que as alturas teñen unha marxe de ±1 m.</li>
+      <li>A forma das xanelas, o número de ménsulas e a altura da cheminea baséanse nunhas poucas fotos.</li>
+      <li>No bosque as sombras xúntanse e a copa en sombra non se distingue ben: alí pode faltar algunha árbore e a altura ten unha marxe duns ±2 m.</li>
+      <li>Pedra, tellas e empedrado usan texturas recortadas de fotos do propio castelo; o resto de materiais (madeira, revocado, estradas) seguen sendo xenéricos. As tellas saen dun tellado visto en escorzo, así que de moi preto vense algo borrosas.</li>
+    </ul>
+    <p class="note">Datos: pegadas © Dirección General del Catastro; ortofoto PNOA, PNOA-LiDAR e MDT cedidos por © Instituto Geográfico Nacional (CC BY 4.0). Fotos de referencia e texturas: Wikimedia Commons (Luis Miguel Bugallo Sánchez, Jl FilpoC, Wolffoxylady; CC BY-SA 4.0). A pedra sae dunha foto da torre (Jl FilpoC); as tellas e o empedrado, dunha panorámica do patio (Wolffoxylady). Textos e historia: <a href="https://es.wikipedia.org/wiki/Castillo_de_Vimianzo">Wikipedia (es)</a>, <a href="https://gl.wikipedia.org/wiki/Castelo_de_Vimianzo">Wikipedia (gl)</a>, <a href="https://www.turismo.gal/recurso/-/detalle/6714/castelo-de-vimianzo">Turismo de Galicia</a>. Son do paseo: canto de paxaros de «Early summer, czech wood outside the camp, early morning ambiance», de J.Zazvurek (<a href="https://freesound.org/s/353311/">Freesound 353311</a>, CC0); os pasos e o vento xéranse no navegador.</p>
+  </section>
+</main>
+<main lang="en" data-l="en" hidden>
+  <section>
+    <h2>Where each part comes from</h2>
+    <ul>
+      <li><span class="k">Plan</span>: building footprints from the Spanish Land Registry (Catastro, INSPIRE, parcel 7533501MH9773S): ten pieces forming an irregular six-sided enclosure of about 45 × 34 m.</li>
+      <li><span class="k">Heights</span>: building heights from PNOA-LiDAR added to the IGN MDT02 terrain model. I checked them with two independent methods: the shadows in the September 2023 orthophoto, and a person photographed in the courtyard, used for scale.</li>
+      <li><span class="k">Terrain and moat</span>: MDT02 (2 m) next to the castle and MDT05 around it. The castle stands on a knoll: the moat lies about 3 m below the courtyard and the ground falls as much as 20 m to the east.</li>
+      <li><span class="k">Entrance</span>: from visitors' and drone photos, a short bridge of granite slabs with wooden rails on both sides crosses the moat to a lintelled stone gateway on the edge of the terrace that runs round the walls, in front of the south-east wall and next to the keep. A paved path goes round the keep to the green door at the foot of the south-west wall; behind it a passage climbs to the round arch of the courtyard, through which daylight shows. The gateway is a small ashlar block with a lintelled passage and an iron grille, between low rubble walls with copings; the path is of rounded cobbles with a strip of granite slabs. The green door is lintelled outside; inside it opens under a pointed arch, and its two leaves, one panelled with black ironwork and one of planks, open inwards.</li>
+      <li><span class="k">Keep</span>: the south tower, identified on Wikimedia Commons. It has three courses of corbels, a projecting parapet with pointed slab merlons, a twin window and a barred window facing the courtyard. Beside it are a low wall (≈4.4 m) with an open arch and, at the end of the south-west range, a broad stone chimney with two flues. On top, inside the parapet, a large pale platform of about 4.3 × 4.6 m fills almost all the space, with the dark stair hatch on its west side (orthophoto).</li>
+      <li><span class="k">Inside the keep</span>: entered at ground level, through an arch from the entrance passage; pine galleries and two flights of stairs run down the granite walls to the tiled floor, with a relief map of the coast on a yellow table, a model of the castle in its case, and panels.</li>
+      <li><span class="k">Interiors</span>: three rooms modelled from photographs: the kitchen with its great granite hearth, table and kneading trough; the crafts room with model boats, ceramics and nets; and the spinners' room with the loom and a cabinet of shawls. They are rough interpretations, not surveys.</li>
+      <li><span class="k">Details</span>: on the curtains beside the keep, about eight merlons on each, in the plane of the parapet: almost triangles on a very short upright base, each with a small arch cut through its foot; the parapet rests on rounded three-lobed corbels with open gaps between them (machicolation). A coat of arms above the green door on an ashlar wall. Under the wall-walk stair, shelves of carved granite pieces for sale; outside, in the grass at the foot of the SE curtain, three flagpoles.</li>
+      <li><span class="k">Courtyard</span>: cobbled floor, the foundations of an earlier castle, a square of about 2.4 m of large granite blocks with its sign (aligned with north, from the 6 cm orthophoto), a stone stair with a handrail up to the wall walk, benches, an arched door with a grille into the south-west range, and an outside stair to its upper floor.</li>
+      <li><span class="k">Trees</span>: oaks, with a thick, slightly leaning trunk, a flared base and cracked grey bark, splitting below the crown into three or four crooked main limbs; the broad, rounded crown is made of lobes at the end of each limb. 70 crowns found in the 2023 orthophoto (textured green with its shadow to the north); the radius comes from the crown size and the colour from the photo itself. The height is the median of three estimates: the length of the tree's shadow (sun about 48° high, calibrated with trees measured by LiDAR), the vegetation LiDAR (which is older and misses some trees) and the crown size.</li>
+      <li><span class="k">Ground</span>: the orthophoto itself, with crowns, shadows and roofs removed (filled with the surrounding grass), colour-corrected, plus a fine grain for close views.</li>
+    </ul>
+    <p>The <b>History</b>, <b>Entrance and bridge</b>, <b>Keep</b>, <b>Parade ground</b>, <b>East tower</b> and <b>Plan</b> buttons open an explanation that you can read or listen to, in a female voice. Choose the language (Spanish, Galician or English) with the selector in the toolbar. The voices are your browser's or system's own: if there is no Galician voice, the Galician text is read with a Spanish voice.</p>
+    <p><b>Walk-through</b> takes you round the castle in first person, at eye height: across the bridge, round the keep, in through the green door and the passage, into the kitchen behind the great chimney of the south-west range and the two rooms of the north-west range (crafts and boats on the ground floor and, up the outside stair, the spinners' room with its loom), up the stair to the wall walk and back down. From the entrance passage it also goes into the keep: the map on the ground floor and, up its wooden stairs, the top gallery. It stops at each point of interest with a short text that you can listen to. You hear your footsteps, different on grass, gravel, stone and wood, with birds in the background and some wind on the wall walk. During the walk, drag to look around; the space bar pauses it and Esc ends it.</p>
+    <p><b>Explore</b> lets you walk freely: W A S D or the arrow keys to walk, Q and E to turn, Shift to run and drag to look; on a phone, a joystick in the corner. You can climb the stairs and walk the wall walk, walls stop you, and to go through a door just walk into it. Green arrows on the floor and a green sign mark the doors you can go through and the foot and head of each stair; a red no-entry sign shows on the ones you cannot. Space (or the jump button on a phone) jumps: careful, from up high you can fall, and the fall hurts. From inside, the windows, deep in the thickness of the wall, and the doorways show what is really on the other side.</p>
+    <p>Press <b>Orthophoto on the ground</b> to see the original aerial photo under the model, or <b>Orthophoto only</b> to remove the whole model and see just the photo draped on the terrain.</p>
+  </section>
+  <section>
+    <h2>Heights above the courtyard</h2>
+    <ul>
+      <li><span class="k">Keep</span>: corbels from 8.9 m, parapet up to 11 m and merlons up to about 12 m, measured in a photo of the courtyard using the wall walk (6.2 m) for scale. LiDAR gives somewhat less (163.1 m above sea level, about 10.6 m) because it averages the battlements.</li>
+      <li><span class="k">Wall walk</span>: 6.2 m; parapet up to 7.05 m and merlons up to about 8.2 m.</li>
+      <li><span class="k">East, north and west towers</span>: eaves at 9.0, 8.6 and 8.3 m.</li>
+      <li><span class="k">Living ranges</span>: eaves at 6 m; ridge at about 7.8 m.</li>
+    </ul>
+    <h2>What is still approximate</h2>
+    <ul>
+      <li>Battlements by stretch, from the photos: pointed slab merlons on the keep and on the two walls beside it (south-east and south-west), and about four plain merlons per wall, very wide (≈2 m) and flat-topped, rising from the floor of the wall walk with no continuous parapet, on the north and north-west walls (drone photo from the south). Under the projecting parapets, the gaps between the corbels show dark.</li>
+      <li>Other details from the drone photos: by the north wall, east of the shed, there is an intermediate level (a terrace at half height with a door into the wall); it is reached from the courtyard by a stair of cantilevered steps along the front of the shed, and from it a second short stair continues west to the wall walk; a postern with a green door at the foot of the south-west wall, next to the keep, in a patch of irregular rubble masonry; and the pale platform on top of the keep.</li>
+      <li>Courtyard details (photo from the wall walk): the outside stair of the north-west range climbs from the ground-floor door, raised on three broad steps, to a stone landing; under the landing is a small store closed by an iron grille. The shed by the north wall has a stone step and a bench by its door, and the stair up its front is made of bare cantilevered slabs, with no handrail. Low rusted-iron lamp posts stand around the courtyard. A modern ramp of dark sheet metal, with railings on both sides, runs along the front of the south-west range from its door towards the entrance arch. The stair up to the wall walk on the inner face of the south-east wall is only its steps: thick granite slabs set into the wall, each resting on the one below, with nothing underneath and an iron handrail on the open side (photo from the courtyard); at the top, the wall-walk railing leaves a gap to step onto it. At its foot lie stones from fallen merlons, a litter bin and a wooden bench.</li>
+      <li>Courtyard face of the east tower (photo from the courtyard): the thicker base forms a raised walkway with a railing at half height, joining the terrace of the north wall; from it a door with a green leaf leads into the tower, and another stair climbs west to the north wall walk. Below, at courtyard level, is a low round-headed door, with an old stone trough in front of it.</li>
+      <li>Stone colour: the granite darkens in damp patches, streaks under the copings, a greenish band at the foot of the walls and on north faces, a reddish-brown foot and plenty of white lichen spots in clusters, following the photos. The large doors and windows have jambs of alternating blocks and radial voussoirs (or a lintel), in paler dressed granite.</li>
+      <li>LiDAR averages over cells of about 3 m and smooths ridges and battlements, so the heights have a margin of ±1 m.</li>
+      <li>The shape of the windows, the number of corbels and the height of the chimney are based on a few photos.</li>
+      <li>In the wood the shadows merge and shaded crowns are hard to tell apart: some trees may be missing there and the heights have a margin of about ±2 m.</li>
+      <li>Stone, roof tiles and cobbles use textures cut from photos of the castle itself; the other materials (wood, render, roads) are still generic. The tiles come from a roof seen at a slant, so up close they look slightly blurred.</li>
+    </ul>
+    <p class="note">Data: footprints © Dirección General del Catastro; PNOA orthophoto, PNOA-LiDAR and MDT courtesy of © Instituto Geográfico Nacional (CC BY 4.0). Reference photos and textures: Wikimedia Commons (Luis Miguel Bugallo Sánchez, Jl FilpoC, Wolffoxylady; CC BY-SA 4.0). The stone comes from a photo of the tower (Jl FilpoC); the tiles and cobbles from a panorama of the courtyard (Wolffoxylady). Texts and history: <a href="https://es.wikipedia.org/wiki/Castillo_de_Vimianzo">Wikipedia (es)</a>, <a href="https://gl.wikipedia.org/wiki/Castelo_de_Vimianzo">Wikipedia (gl)</a>, <a href="https://www.turismo.gal/recurso/-/detalle/6714/castelo-de-vimianzo">Turismo de Galicia</a>. Walk sound: birdsong from "Early summer, czech wood outside the camp, early morning ambiance" by J.Zazvurek (<a href="https://freesound.org/s/353311/">Freesound 353311</a>, CC0); the footsteps and wind are generated in the browser.</p>
+  </section>
+</main>
+  </div>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="castle.js"></script>
+<script>
+{
+const cv = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+const scene = new THREE.Scene();
+const sky = new THREE.Color('#a9c2c8');
+scene.background = sky; scene.fog = new THREE.Fog(sky, 160, 360);
+const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 800);
+const ctl = new THREE.OrbitControls(cam, cv);
+ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.495; ctl.minDistance = 3; ctl.maxDistance = 220;
+
+// ---- procedural textures ----
+function tex(draw, size = 256) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'); draw(g, size);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+let s = 3; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+function speckle(g, n, a) { for (let i = 0; i < n; i++) { const v = r() * 255 | 0; g.fillStyle = `rgba(${v},${v},${v},${a})`; g.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2); } }
+function ashlar(base, tone) {
+  return tex((g, S) => {
+    g.fillStyle = base; g.fillRect(0, 0, S, S);
+    const rows = 6, h = S / rows;
+    for (let y = 0; y < rows; y++) {
+      let x = -r() * 60;
+      while (x < S) {
+        const w = 40 + r() * 70, l = (r() - 0.5) * tone;
+        g.fillStyle = `rgba(${l > 0 ? 255 : 0},${l > 0 ? 255 : 0},${l > 0 ? 255 : 0},${Math.abs(l)})`;
+        g.fillRect(x, y * h, w, h);
+        g.fillStyle = 'rgba(40,36,30,.55)'; g.fillRect(x, y * h, 2, h);
+        x += w;
+      }
+      g.fillStyle = 'rgba(40,36,30,.55)'; g.fillRect(0, y * h, S, 2);
+    }
+    speckle(g, 5000, 0.18);
+  });
+}
+const T = {
+  stone: ashlar('#b3ada2', 0.16), stone2: ashlar('#8d877c', 0.18), stone3: ashlar('#c4beb2', 0.12),
+  cobble: tex((g, S) => { g.fillStyle = '#9a9283'; g.fillRect(0, 0, S, S); for (let i = 0; i < 380; i++) { const v = 110 + r() * 60 | 0; g.fillStyle = `rgb(${v},${v - 6},${v - 16})`; g.beginPath(); g.ellipse(r() * S, r() * S, 6 + r() * 8, 5 + r() * 6, r() * 3, 0, 7); g.fill(); } speckle(g, 2000, 0.15); }),
+  ground: tex((g, S) => { g.fillStyle = '#6f8f4a'; g.fillRect(0, 0, S, S); for (let i = 0; i < 6000; i++) { const v = r(); g.fillStyle = v > .5 ? 'rgba(140,170,80,.35)' : 'rgba(50,80,35,.35)'; g.fillRect(r() * S, r() * S, 2, 3); } }),
+  roof: tex((g, S) => { g.fillStyle = '#a9573a'; g.fillRect(0, 0, S, S); for (let x = 0; x < S; x += 16) { g.fillStyle = 'rgba(255,220,190,.18)'; g.fillRect(x, 0, 6, S); g.fillStyle = 'rgba(60,20,10,.3)'; g.fillRect(x + 13, 0, 3, S); } for (let y = 0; y < S; y += 32) { g.fillStyle = 'rgba(60,20,10,.35)'; g.fillRect(0, y, S, 2); } speckle(g, 1500, 0.12); }),
+  wood: tex((g, S) => { g.fillStyle = '#6b4a2e'; g.fillRect(0, 0, S, S); for (let x = 0; x < S; x += 22) { g.fillStyle = 'rgba(20,10,0,.45)'; g.fillRect(x, 0, 2, S); } for (let i = 0; i < 200; i++) { g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(r() * S, r() * S, 1, 20 + r() * 40); } }),
+  path: tex((g, S) => { g.fillStyle = '#a89a7c'; g.fillRect(0, 0, S, S); speckle(g, 6000, 0.25); }),
+  road: tex((g, S) => { g.fillStyle = '#56585b'; g.fillRect(0, 0, S, S); speckle(g, 6000, 0.2); }),
+  grain: tex((g, S) => { g.fillStyle = '#929292'; g.fillRect(0, 0, S, S); for (let i = 0; i < 9000; i++) { const v = r(); g.fillStyle = v > .5 ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.22)'; g.fillRect(r() * S, r() * S, 1 + r() * 2, 2 + r() * 4); } }),
+  leaf: tex((g, S) => { g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, S, S); for (let i = 0; i < 2600; i++) { const v = r(); g.fillStyle = v > .6 ? 'rgba(255,255,220,.22)' : 'rgba(0,12,0,.5)'; g.beginPath(); g.ellipse(r() * S, r() * S, 2 + r() * 5, 1.5 + r() * 3, r() * 3, 0, 7); g.fill(); } }),
+  bark: tex((g, S) => { g.fillStyle = '#9c968c'; g.fillRect(0, 0, S, S);         // oak bark: grey ridges and deep vertical fissures
+    for (let i = 0; i < 260; i++) { const x = r() * S, y = r() * S, l = 30 + r() * 90; g.fillStyle = `rgba(30,24,18,${0.35 + r() * 0.35})`; g.fillRect(x, y, 1.5 + r() * 2.5, l); }
+    for (let i = 0; i < 120; i++) { g.fillStyle = 'rgba(30,24,18,.3)'; g.fillRect(r() * S, r() * S, 6 + r() * 10, 1.5); }
+    for (let i = 0; i < 90; i++) { g.fillStyle = 'rgba(120,140,90,.25)'; g.beginPath(); g.ellipse(r() * S, r() * S, 4 + r() * 10, 3 + r() * 8, 0, 0, 7); g.fill(); }
+    speckle(g, 3000, 0.15); }),
+  // what the windows of the rooms look out on: sky, the wooded hills round Vimianzo, fields and a hedge of oaks
+  outside: tex((g, S) => {
+    const sk = g.createLinearGradient(0, 0, 0, S * 0.5); sk.addColorStop(0, '#9ec3dc'); sk.addColorStop(1, '#e4eef2');
+    g.fillStyle = sk; g.fillRect(0, 0, S, S);
+    g.fillStyle = 'rgba(255,255,255,.75)';
+    for (const [x, y, w] of [[0.2, 0.14, 0.18], [0.66, 0.1, 0.24], [0.45, 0.24, 0.12]]) for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse((x + (i - 2) * w / 5) * S, (y + (i % 2) * 0.012) * S, w * S / 4, S * 0.025, 0, 0, 7); g.fill(); }
+    const hill = (y0, amp, col, f) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, S); for (let x = 0; x <= S; x += 4) g.lineTo(x, (y0 + amp * Math.sin(x / S * f + y0 * 9) + amp * 0.5 * Math.sin(x / S * f * 2.7)) * S); g.lineTo(S, S); g.fill(); };
+    hill(0.48, 0.035, '#8fa7a5', 5); hill(0.55, 0.03, '#6f8f62', 7); hill(0.63, 0.02, '#7fa152', 4);
+    for (let i = 0; i < 26; i++) { const x = r() * S, y = S * (0.6 + r() * 0.06); g.fillStyle = r() > 0.5 ? '#3f5a2c' : '#4d6b35'; g.beginPath(); g.ellipse(x, y, S * (0.02 + r() * 0.03), S * (0.018 + r() * 0.02), 0, 0, 7); g.fill(); }
+    const fl = g.createLinearGradient(0, S * 0.66, 0, S); fl.addColorStop(0, '#8db15c'); fl.addColorStop(1, '#6d9443');
+    g.fillStyle = fl; g.fillRect(0, S * 0.68, S, S * 0.32);
+    g.strokeStyle = 'rgba(60,80,30,.35)'; g.lineWidth = 2; for (const y of [0.74, 0.83, 0.94]) { g.beginPath(); g.moveTo(0, y * S); g.lineTo(S, (y - 0.03) * S); g.stroke(); }
+    speckle(g, 1500, 0.08); }),
+  // what the doorways onto the courtyard show from inside: cobbles in sunlight, the granite ranges opposite
+  // with a door and a green-framed window, the parapet of the wall walk and the sky
+  court: tex((g, S) => {
+    const sk = g.createLinearGradient(0, 0, 0, S * 0.2); sk.addColorStop(0, '#a9cbe0'); sk.addColorStop(1, '#dde9ee');
+    g.fillStyle = sk; g.fillRect(0, 0, S, S * 0.22);
+    g.fillStyle = '#9d988e'; g.fillRect(0, S * 0.12, S, S * 0.5);                       // the facing range
+    g.fillStyle = '#8f8a80'; for (let x = 0; x < S; x += S / 6) g.fillRect(x, S * 0.08, S / 9, S * 0.06);   // merlons
+    g.strokeStyle = 'rgba(60,56,50,.45)'; g.lineWidth = 1;
+    for (let y = S * 0.14, row = 0; y < S * 0.62; y += S * 0.04, row++) { g.beginPath(); g.moveTo(0, y); g.lineTo(S, y); g.stroke();
+      for (let x = (row % 2) * S * 0.04; x < S; x += S * 0.08) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + S * 0.04); g.stroke(); } }
+    g.fillStyle = '#5a7f6b'; g.fillRect(S * 0.12, S * 0.24, S * 0.14, S * 0.12); g.fillStyle = '#1a1714'; g.fillRect(S * 0.14, S * 0.26, S * 0.1, S * 0.08);   // window
+    g.fillStyle = '#c9c2b2'; g.fillRect(S * 0.55, S * 0.33, S * 0.2, S * 0.3); g.fillStyle = '#1a1714'; g.fillRect(S * 0.58, S * 0.36, S * 0.14, S * 0.27);   // door
+    g.fillStyle = '#7d5f3e'; g.fillRect(S * 0.3, S * 0.52, S * 0.18, S * 0.03);          // bench
+    const fl = g.createLinearGradient(0, S * 0.62, 0, S); fl.addColorStop(0, '#9a8f7c'); fl.addColorStop(1, '#b4a891');
+    g.fillStyle = fl; g.fillRect(0, S * 0.62, S, S * 0.38);
+    for (let i = 0; i < 900; i++) { const y = S * (0.62 + r() * 0.38), k = (y / S - 0.6) * 2.5; g.fillStyle = r() > 0.5 ? 'rgba(70,62,50,.45)' : 'rgba(230,222,205,.5)'; g.beginPath(); g.ellipse(r() * S, y, 1 + k * 3, 0.6 + k * 1.6, 0, 0, 7); g.fill(); }
+    speckle(g, 1200, 0.07); }),
+  // the green door from outside: its two teal leaves stand open inwards, a dark vestibule and the slab floor beyond
+  vistaDoor: tex((g, S) => {
+    g.fillStyle = '#0c0a09'; g.fillRect(0, 0, S, S);
+    const hz = S * 0.8;                                           // far end of the floor
+    const fl = g.createLinearGradient(0, S, 0, hz); fl.addColorStop(0, '#59544b'); fl.addColorStop(1, '#1d1a17');
+    g.fillStyle = fl; g.beginPath(); g.moveTo(0, S); g.lineTo(S * 0.2, hz); g.lineTo(S * 0.8, hz); g.lineTo(S, S); g.fill();
+    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 2;
+    for (const f of [0.35, 0.6, 0.8]) { const y = S - (S - hz) * f, x = S * 0.2 * f; g.beginPath(); g.moveTo(x, y); g.lineTo(S - x, y); g.stroke(); }
+    g.beginPath(); g.moveTo(S * 0.5, S); g.lineTo(S * 0.5, hz); g.stroke();
+    g.fillStyle = '#060505'; g.fillRect(S * 0.36, S * 0.42, S * 0.28, hz - S * 0.42);   // the passage on, darker still
+    // a leaf as a trapezoid: near edge on the jamb (canvas side), far edge turned in
+    const leaf = (near, far, top0, bot0, top1, bot1, base, dark, deco) => {
+      const P = (s, t) => { const x = near + (far - near) * s, y0 = top0 + (top1 - top0) * s, y1 = bot0 + (bot1 - bot0) * s; return [x * S, (y0 + (y1 - y0) * t) * S]; };
+      const quad = (s0, s1, t0, t1, c) => { g.fillStyle = c; g.beginPath(); [P(s0, t0), P(s1, t0), P(s1, t1), P(s0, t1)].forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.fill(); };
+      const gr = g.createLinearGradient(near * S, 0, far * S, 0); gr.addColorStop(0, base); gr.addColorStop(1, dark);
+      quad(0, 1, 0, 1, gr); deco(quad, P);
+    };
+    leaf(0, 0.22, 0.02, 1.0, 0.13, 0.9, '#4f9a89', '#2b5c52', (quad) => {           // panelled leaf with black straps
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) quad(0.1 + j * 0.44, 0.46 + j * 0.44, 0.06 + i * 0.235, 0.24 + i * 0.235, 'rgba(10,40,35,.35)');
+      for (const t of [0.12, 0.52, 0.9]) quad(0, 0.75, t, t + 0.022, '#141414');
+    });
+    leaf(1, 0.82, 0.02, 1.0, 0.12, 0.9, '#4a9483', '#2a5a50', (quad, P) => {          // planked leaf, studs and a long handle
+      for (let j = 1; j < 6; j++) quad(j / 6 - 0.008, j / 6 + 0.008, 0, 1, 'rgba(8,30,26,.55)');
+      g.fillStyle = '#1a1a1a'; for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) { const [x, y] = P(0.25 + j * 0.5, 0.08 + i * 0.09); g.fillRect(x - 1.5, y - 1.5, 3, 3); }
+      quad(0.82, 0.86, 0.38, 0.56, '#141414');
+    });
+    const glow = g.createRadialGradient(S / 2, S, 4, S / 2, S, S * 0.7); glow.addColorStop(0, 'rgba(255,248,230,.10)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, S, S);
+  }, 512),
+  vista: tex((g, S) => {                          // looking down a stone passage to daylight at the far end (canvas top = top of the opening)
+    const ex0 = S * 0.36, ex1 = S * 0.64, ey0 = S * 0.42, ey1 = S * 0.86;    // far opening
+    g.fillStyle = '#0d0b0a'; g.fillRect(0, 0, S, S);
+    const wall = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fill(); };
+    wall([[0, 0], [ex0, ey0], [ex0, ey1], [0, S]], '#1b1815'); wall([[S, 0], [ex1, ey0], [ex1, ey1], [S, S]], '#141210');
+    const fl = g.createLinearGradient(0, S, 0, ey1); fl.addColorStop(0, '#1e1b17'); fl.addColorStop(1, '#5e584f');
+    g.fillStyle = fl; g.beginPath(); g.moveTo(0, S); g.lineTo(ex0, ey1); g.lineTo(ex1, ey1); g.lineTo(S, S); g.fill();
+    const sk = g.createLinearGradient(0, ey0, 0, ey1); sk.addColorStop(0, '#e9eef0'); sk.addColorStop(0.55, '#d6e0e2'); sk.addColorStop(0.62, '#8fa678'); sk.addColorStop(1, '#a9b98f');
+    g.fillStyle = sk; g.fillRect(ex0, ey0, ex1 - ex0, ey1 - ey0);
+    const glow = g.createRadialGradient(S / 2, ey1, 4, S / 2, ey1, S * 0.45); glow.addColorStop(0, 'rgba(255,250,235,.35)'); glow.addColorStop(1, 'rgba(255,250,235,0)');
+    g.fillStyle = glow; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 9; i++) { const f = i / 9; g.strokeStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.moveTo(ex0 * f, ey0 * f + S * (1 - f) * 0); g.lineTo(ex0 * f, S - (S - ey1) * f); g.stroke(); g.beginPath(); g.moveTo(S - (S - ex1) * f, ey0 * f); g.lineTo(S - (S - ex1) * f, S - (S - ey1) * f); g.stroke(); }
+  }),
+  plaster: tex((g, S) => { g.fillStyle = '#dcd7cb'; g.fillRect(0, 0, S, S); speckle(g, 3000, 0.08); }),
+  // interiors: terracotta floor tiles about 30 cm with pale joints, pine floorboards, limewashed walls
+  tile: tex((g, S) => { const n = 13, c = S / n; g.fillStyle = '#e7dccb'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const v = 0.86 + r() * 0.2; g.fillStyle = `rgb(${200 * v | 0},${112 * v | 0},${72 * v | 0})`; g.fillRect(i * c + 1.5, j * c + 1.5, c - 3, c - 3); }
+    speckle(g, 2500, 0.05); }, 512),
+  woodfloor: tex((g, S) => { const n = 22, c = S / n; for (let i = 0; i < n; i++) { const v = 0.8 + r() * 0.3; g.fillStyle = `rgb(${150 * v | 0},${108 * v | 0},${70 * v | 0})`; g.fillRect(0, i * c, S, c);
+      g.fillStyle = 'rgba(40,25,10,.5)'; g.fillRect(0, i * c, S, 1); const k = r() * S; g.fillRect(k, i * c, 1, c); }
+    for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(60,35,15,${r() * 0.12})`; g.fillRect(r() * S, r() * S, 6 + r() * 20, 1); } }, 512),
+  intwall: tex((g, S) => { g.fillStyle = '#e4e0d6'; g.fillRect(0, 0, S, S); speckle(g, 4000, 0.05); })
+};
+const mats = {};
+for (const k in Vimianzo.COLORS) {
+  const opt = { color: T[k] ? '#ffffff' : Vimianzo.COLORS[k], map: T[k] || null, roughness: 0.92, metalness: 0 };
+  if (k.startsWith('leaf')) opt.map = T.leaf, opt.color = Vimianzo.COLORS[k];
+  if (['ground', 'road', 'path', 'paving'].includes(k)) opt.side = THREE.DoubleSide;
+  if (k === 'paving') opt.map = T.path, opt.color = '#d8d4cc';
+  if (k === 'glass') Object.assign(opt, { roughness: 0.2, metalness: 0.3 });
+  if (k === 'glassT') Object.assign(opt, { roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false });
+  if (k === 'trunk') opt.map = T.bark, opt.color = '#a49a8c';
+  if (k === 'vista') Object.assign(opt, { map: T.vista, emissiveMap: T.vista, emissive: '#808080', roughness: 1 });
+  if (k === 'vistaDoor') Object.assign(opt, { map: T.vistaDoor, emissiveMap: T.vistaDoor, emissive: '#9a9a9a', roughness: 1 });
+  if (k === 'dark') Object.assign(opt, { roughness: 1 });   // blind openings: deep, unlit shadow, not a grey patch
+  if (k === 'dressed') opt.map = T.grain, opt.color = '#fffaf0', opt.roughness = 0.8;   // smooth dressed granite of the door and window surrounds
+  if (k === 'roof2') opt.map = T.roof, opt.color = '#e2cbbd';
+  if (k === 'iron') opt.metalness = 0.6;
+  if (k === 'steel') Object.assign(opt, { metalness: 0.5, roughness: 0.55 });
+  // interiors sit in the shade of the ranges: a little self-light stands in for the lamps of the rooms
+  if (['tile', 'intwall', 'intwallY', 'intstone', 'woodfloor', 'beam', 'loomwood', 'thread', 'clay', 'panelY', 'scarfR', 'scarfP', 'scarfV', 'scarfK',
+    'boatY', 'boatB', 'boatR', 'boatG', 'white', 'blueTile', 'crossR', 'chair', 'net', 'mapSea', 'mapLand', 'mapBeige', 'panel', 'woodI', 'panelY', 'doorGi'].includes(k)) Object.assign(opt, { emissive: Vimianzo.COLORS[k], emissiveIntensity: 0.32, emissiveMap: opt.map });
+  if (k === 'lightC') Object.assign(opt, { map: T.court, emissiveMap: T.court, emissive: '#d0d0d0', emissiveIntensity: 1, roughness: 1 });
+  if (k === 'light') Object.assign(opt, { map: T.outside, emissiveMap: T.outside, emissive: '#d8d8d8', emissiveIntensity: 1, roughness: 1 });   // windows and doorways seen from inside: the view out
+  mats[k] = new THREE.MeshStandardMaterial(opt);
+}
+// photographic granite (from a CC BY-SA 4.0 photo of the keep, Wikimedia Commons)
+new THREE.TextureLoader().load('stone_cc.jpg', t => {
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); t.anisotropy = 8; t.encoding = THREE.sRGBEncoding;
+  const tint = { stone: '#ffffff', stone2: '#c9c4ba', stone3: '#f2ead8', cobble: null, intstone: '#c9bda8' };
+  for (const k in tint) if (tint[k] && mats[k]) { mats[k].map = t; mats[k].color.set(tint[k]); if (k === 'intstone') { mats[k].emissiveMap = t; mats[k].emissiveIntensity = 0.18; } mats[k].needsUpdate = true; }
+});
+// weathering, after the photos: granite darkened in big damp blotches, black rain streaks running down from the
+// wall tops and machicolations, a darker greenish band at the foot of the walls and on north faces, and pale lichen
+const WEATHER = `
+float wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wh(i), wh(i + vec2(1, 0)), f.x), mix(wh(i + vec2(0, 1)), wh(i + vec2(1, 1)), f.x), f.y); }
+float wf(vec2 p){ return 0.5 * wn(p) + 0.3 * wn(p * 2.1 + 7.3) + 0.2 * wn(p * 4.3 + 1.7); }`;
+function weather(m, amt) {
+  m.onBeforeCompile = sh => {
+    sh.uniforms.wAmt = { value: amt };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wPos; varying vec3 wNrm;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nwPos = (modelMatrix * vec4(transformed, 1.0)).xyz; wNrm = normalize(mat3(modelMatrix) * objectNormal);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 wPos; varying vec3 wNrm; uniform float wAmt;' + WEATHER)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+  {
+    float side = abs(wNrm.y) < 0.6 ? 1.0 : 0.0;                 // walls (not tops)
+    vec2 tdir = length(wNrm.xz) > 0.01 ? normalize(vec2(-wNrm.z, wNrm.x)) : vec2(1.0, 0.0);
+    vec2 hp = vec2(dot(wPos.xz, tdir), wPos.y);                  // along the face, height
+    float blot = smoothstep(0.42, 0.78, wf(hp * vec2(0.2, 0.3) + wPos.xz * 0.05));
+    float streak = smoothstep(0.5, 0.85, wn(vec2(hp.x * 1.6, hp.y * 0.08 + wh(vec2(floor(hp.x * 1.6), 2.0)) * 5.0)))
+                 * smoothstep(0.35, 0.7, wn(vec2(hp.x * 0.35, 1.0)));
+    float foot = 1.0 - smoothstep(0.0, 2.2, wPos.y + wn(hp * 0.8) * 1.2);   // damp foot of the walls (courtyard and moat)
+    float north = smoothstep(0.2, 0.9, -wNrm.z) * side;
+    float lichen = smoothstep(0.66, 0.74, wf(hp * 4.2 + 11.0) * 0.65 + wf(hp * 0.4 + 3.0) * 0.45) * side;   // white crustose lichen: small spots, in clusters
+    vec3 c = diffuseColor.rgb;
+    c *= 1.0 - wAmt * (0.38 * blot + 0.45 * streak * side + 0.2 * north);
+    c = mix(c, c * vec3(0.72, 0.6, 0.52), wAmt * foot * side);                 // reddish-brown stained foot
+    c = mix(c, c * vec3(0.62, 0.68, 0.55), wAmt * 0.5 * north * blot);
+    c = mix(c, vec3(0.86, 0.86, 0.82) * (0.8 + 0.2 * wn(hp * 9.0)), wAmt * 0.6 * lichen * (1.0 - 0.6 * foot));
+    diffuseColor.rgb = c;
+  }`);
+  };
+}
+weather(mats.stone, 1.0); weather(mats.stone2, 0.8); weather(mats.stone3, 0.55);
+// roof tiles and courtyard cobbles cut from a CC BY-SA 4.0 photo of the courtyard (Wolffoxylady, Wikimedia Commons)
+const photoTex = (url, rep, apply) => new THREE.TextureLoader().load(url, t => {
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); t.anisotropy = 8; t.encoding = THREE.sRGBEncoding; apply(t);
+});
+photoTex('tejas_cc.jpg', [0.5, 1], t => {           // one image covers about 8 m along the eave and 4 m down the slope
+  mats.roof.map = t; mats.roof.color.set('#ffffff'); mats.roof.needsUpdate = true;
+  mats.roof2.map = t; mats.roof2.color.set('#e8d8cc'); mats.roof2.needsUpdate = true;
+});
+photoTex('empedrado_cc.jpg', [1.3, 1.3], t => {     // about 3 m of cobbles per image
+  mats.cobble.map = t; mats.cobble.color.set('#ffffff'); mats.cobble.needsUpdate = true;
+  mats.rubble.map = t; mats.rubble.color.set('#b4ada3'); mats.rubble.needsUpdate = true;   // rubble masonry round the postern
+});
+const geo = Vimianzo.build(THREE), meshes = {};
+for (const k in geo) {
+  const m = new THREE.Mesh(geo[k], mats[k] || new THREE.MeshStandardMaterial());
+  m.castShadow = !['ground', 'road', 'path', 'paving', 'glassT'].includes(k);
+  m.receiveShadow = true;
+  meshes[k] = m;
+  scene.add(m);
+}
+
+// ---- light ----
+const hemi = new THREE.HemisphereLight('#dfeaf0', '#5a5a42', 0.75); scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff1dc', 1.6); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 10, far: 300 });
+sun.target.position.set(5, 0, 5);
+sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04;
+scene.add(sun, sun.target);
+function setSun(v) {
+  const a = (v / 100) * Math.PI, el = Math.sin(a) * 0.95 + 0.08;
+  sun.position.set(5 + Math.cos(a) * 110, Math.max(8, el * 120), 45 + Math.sin(a) * 10);
+  const warm = 1 - Math.min(1, el);
+  sun.color.setRGB(1, 0.95 - warm * 0.25, 0.86 - warm * 0.4);
+  sun.intensity = 0.6 + el * 1.2;
+  const c = new THREE.Color('#a9c2c8').lerp(new THREE.Color('#d6a37c'), warm * 0.55);
+  scene.background.copy(c); scene.fog.color.copy(c);
+}
+const sunIn = document.getElementById('sun');
+sunIn.addEventListener('input', () => setSun(+sunIn.value)); setSun(+sunIn.value);
+
+// ---- views ----
+const views = {   // checked one by one in renders with the guide panel open (the view is centred left of the panel)
+  gate: [[17.5, 0.3, 21.5], [10.5, -0.4, 14.5]],
+  keep: [[7, 10, -6], [2.5, 6.5, 14]],
+  court: [[20, 16, -8], [2, 2, 8]],
+  east: [[26.4, 14.6, 23.7], [19, 5, -3.8]],
+  top: [[4, 100, 14], [4, 0, 0]],
+  history: [[27.8, 23.5, -51.1], [4, 3, 0]]
+};
+let anim = null;
+function go(v) {
+  const [p, t] = views[v];
+  anim = { p0: cam.position.clone(), t0: ctl.target.clone(), p1: new THREE.Vector3(...p), t1: new THREE.Vector3(...t), k: 0, s: performance.now() };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) anim.k = 1;
+}
+// ground: the 2023 PNOA orthophoto with tree crowns, shadows and roofs filled in from the surrounding ground,
+// colour-corrected, with a fine grass grain on top for close views
+const O = Vimianzo.DATA.ortho, W = O.x1 - O.x0, H = O.z1 - O.z0;
+const groundPhoto = new THREE.TextureLoader().load('suelo_pnoa.jpg', () => { mats.ground.map = groundPhoto; mats.ground.color.set('#ffffff'); mats.ground.needsUpdate = true; });
+groundPhoto.encoding = THREE.sRGBEncoding; groundPhoto.anisotropy = 8;
+groundPhoto.repeat.set(4 / W, -4 / H); groundPhoto.offset.set(-O.x0 / W, O.z1 / H);
+mats.ground.onBeforeCompile = sh => {            // multiply in a grass grain tiled every 4 m
+  sh.uniforms.detail = { value: T.grain }; sh.uniforms.dK = { value: new THREE.Vector2(W / 4, H / 4) };
+  sh.fragmentShader = sh.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D detail; uniform vec2 dK;')
+    .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\n  diffuseColor.rgb *= mix(vec3(1.0), texture2D(detail, vUv * dK).rgb * 1.75, 0.5);\n#endif');
+};
+cam.position.set(-50, 36, 62); ctl.target.set(4, 4, 0);
+document.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => go(b.dataset.v)));
+// aerial photo draped on the ground (UVs are world x/4, z/4)
+let photo = null;
+const orthoBtn = document.getElementById('ortho');
+function setOrtho(on) {
+  orthoBtn.setAttribute('aria-pressed', on);
+  if (on && !photo) {
+    photo = new THREE.TextureLoader().load('ortofoto_pnoa.jpg');
+    photo.encoding = THREE.sRGBEncoding; photo.anisotropy = 8;
+    photo.repeat.set(4 / W, -4 / H); photo.offset.set(-O.x0 / W, O.z1 / H);
+    photo.wrapS = photo.wrapT = THREE.ClampToEdgeWrapping;
+  }
+  mats.ground.map = on ? photo : groundPhoto; mats.ground.needsUpdate = true;
+  ['leaf0', 'leaf1', 'leaf2', 'leaf3', 'trunk', 'road', 'path'].forEach(k => meshes[k] && (meshes[k].visible = !on));
+}
+orthoBtn.addEventListener('click', () => { if (soloBtn.getAttribute('aria-pressed') === 'true') setSolo(false); setOrtho(orthoBtn.getAttribute('aria-pressed') !== 'true'); });
+// "Solo ortofoto": hide the whole model and leave the aerial photo draped on the terrain, to spot misplacements
+const soloBtn = document.getElementById('solo');
+function setSolo(on) {
+  soloBtn.setAttribute('aria-pressed', on);
+  setOrtho(on);
+  for (const k in meshes) if (k !== 'ground') meshes[k].visible = !on && !(orthoBtn.getAttribute('aria-pressed') === 'true' && ['leaf0', 'leaf1', 'leaf2', 'leaf3', 'trunk', 'road', 'path'].includes(k));
+}
+soloBtn.addEventListener('click', () => setSolo(soloBtn.getAttribute('aria-pressed') !== 'true'));
+// ---------- guided tour: a text for each view, read aloud in Spanish or Galician with a female voice ----------
+const TOUR = {
+  history: {
+    es: ['Historia', 'El castillo de Vimianzo, también llamado Torres de Martelo, nació entre finales del siglo XII y comienzos del XIII, probablemente por iniciativa del linaje Mariño de Lobeira. Del primer edificio casi no queda nada: en los años ochenta se hallaron en el patio los cimientos de una gran torre. En el siglo XIV la fortaleza pasó al arzobispado de Santiago y, hacia 1425, a los Moscoso. En 1465, Bernal Sánchez de Moscoso retuvo durante dos años al arzobispo Alonso de Fonseca en una jaula que, según la leyenda, era de oro. En 1467, durante la revuelta irmandiña, el castillo fue tomado y destruido, y después se reconstruyó por orden del propio Fonseca. En 1472 volvió a los Moscoso con Lope Sánchez de Moscoso, primer conde de Altamira, y fue la cabeza de la jurisdicción de Vimianzo. Los Altamira lo vendieron en 1870 a Ramón Martelo; Dolores Martelo lo cedió al arzobispado de Santiago, y en 1973 lo compró la Diputación de A Coruña. Es Bien de Interés Cultural desde 1994 y hoy alberga una muestra permanente de artesanía popular, con entrada gratuita.'],
+    gl: ['Historia', 'O castelo de Vimianzo, tamén chamado Torres de Martelo, naceu entre finais do século XII e comezos do XIII, posiblemente por iniciativa da liñaxe Mariño de Lobeira. Do primeiro edificio case non queda nada: nos anos oitenta atopáronse no patio os alicerces dunha gran torre. No século XIV a fortaleza pasou ao arcebispado de Santiago e, en 1425, aos Moscoso. En 1465, Bernal Sánchez de Moscoso retivo durante dous anos o arcebispo Alonso de Fonseca nunha gaiola que, segundo a lenda, era de ouro. En 1467, durante a revolta irmandiña, o castelo foi tomado e destruído, e despois reconstruíuse por orde do propio Fonseca. En 1472 volveu aos Moscoso con Lope Sánchez de Moscoso, primeiro conde de Altamira, e foi a cabeza da xurisdición de Vimianzo. Os Altamira vendérono en 1870 a Ramón Martelo; Dolores Martelo cedeuno ao arcebispado de Santiago, e en 1973 mercouno a Deputación da Coruña. É Ben de Interese Cultural desde 1994 e hoxe acolle unha mostra permanente de artesanía popular, con entrada de balde.'],
+    en: ['History', "Vimianzo Castle, also called Torres de Martelo, was founded between the late twelfth and early thirteenth centuries, probably by the Mariño de Lobeira family. Almost nothing remains of the first building: in the nineteen-eighties the foundations of a large tower were found in the courtyard. In the fourteenth century the fortress passed to the archbishopric of Santiago and, around 1425, to the Moscoso family. In 1465 Bernal Sánchez de Moscoso held Archbishop Alonso de Fonseca for two years in a cage which, legend says, was made of gold. In 1467, during the Irmandiño revolt, the castle was taken and destroyed; it was later rebuilt on the orders of Fonseca himself. In 1472 it returned to the Moscoso family under Lope Sánchez de Moscoso, first Count of Altamira, and became the seat of the jurisdiction of Vimianzo. The Altamiras sold it in 1870 to Ramón Martelo; Dolores Martelo gave it to the archbishopric of Santiago, and in 1973 it was bought by the Provincial Council of A Coruña. It has been a protected Site of Cultural Interest since 1994 and today houses a permanent exhibition of traditional crafts, with free entry."]
+  },
+  gate: {
+    es: ['Entrada y puente', 'Para entrar hay que cruzar el foso, profundo, que rodea todo el recinto; aquí queda unos tres metros por debajo del patio. Un puente corto de losas de granito, con barandillas de madera, lleva hasta un portal de piedra adintelado, frente a la muralla sureste y junto a la torre del homenaje. Desde allí, un camino rodea la torre hasta la puerta verde de la muralla suroeste; tras ella, un pasadizo sube hasta el arco de medio punto que se abre al patio. El escudo de los Moscoso, con su cabeza de lobo, recibe al visitante en la entrada.'],
+    gl: ['Entrada e ponte', 'Para entrar hai que cruzar o foso, fondo, que rodea todo o recinto; aquí queda uns tres metros por debaixo do patio. Unha ponte curta de lousas de granito, con varandas de madeira, leva ata un portal de pedra adintelado, fronte á muralla sueste e xunto á torre da homenaxe. Desde alí, un camiño rodea a torre ata a porta verde da muralla suroeste; tras ela, un pasadizo sobe ata o arco de medio punto que se abre ao patio. O escudo dos Moscoso, coa súa cabeza de lobo, recibe o visitante na entrada.'],
+    en: ['Entrance and bridge', "To get in you must cross the deep moat that surrounds the whole enclosure; here it lies about three metres below the courtyard. A short bridge of granite slabs, with wooden rails, leads to a lintelled stone gateway, in front of the south-east curtain wall and next to the keep. From there a path runs round the tower to the green door in the south-west wall; behind it a passage climbs to the round arch that opens onto the courtyard. The coat of arms of the Moscoso family, with its wolf's head, greets visitors at the entrance."]
+  },
+  keep: {
+    es: ['Torre del homenaje', 'La torre del homenaje es la más alta del castillo: su parapeto llega a unos once metros sobre el patio y los merlones a unos doce. El remate vuela sobre tres hiladas de ménsulas y termina en merlones de punta de diamante, los mismos que en otro tiempo coronaban todo el castillo y que hoy solo se conservan aquí y en las murallas a ambos lados; en las murallas norte y noroeste los merlones son lisos, anchos y de remate plano. Hacia el patio se abren una ventana geminada y, debajo, otra en arco protegida con reja; a su lado, un muro más bajo se abre con un arco de medio punto, y detrás asoma la gran chimenea de piedra de la crujía suroeste. Las murallas del castillo alcanzan casi dos metros de grosor.'],
+    gl: ['Torre da homenaxe', 'A torre da homenaxe é a máis alta do castelo: o seu parapeto chega a uns once metros sobre o patio e as ameas a uns doce. O remate voa sobre tres fiadas de ménsulas e remata en ameas de punta de diamante, as mesmas que noutrora coroaban todo o castelo e que hoxe só se conservan aquí e nas murallas a ambos os lados; nas murallas norte e noroeste as ameas son lisas, anchas e de remate plano. Cara ao patio ábrense unha fiestra xeminada e, debaixo, outra en arco protexida con reixa; ao seu carón, un muro máis baixo ábrese cun arco de medio punto, e detrás asoma a gran cheminea de pedra da á suroeste. As murallas do castelo acadan case dous metros de grosor.'],
+    en: ['Keep', "The keep is the tallest tower of the castle: its parapet stands about eleven metres above the courtyard and its merlons about twelve. The top projects over three courses of corbels and ends in pointed, diamond-tipped merlons, the same kind that once crowned the whole castle and that today survive only here and on the walls on either side; on the north and north-west walls the merlons are plain, wide and flat-topped. Towards the courtyard there is a twin window and, below it, an arched window protected by a grille; beside it, a lower wall opens in a round arch, and behind it rises the big stone chimney of the south-west range. The castle walls are almost two metres thick."]
+  },
+  court: {
+    es: ['Patio de armas', 'El patio de armas es el corazón del recinto, de planta poligonal irregular adaptada a la colina. Está empedrado con cantos, y en él se excavaron los cimientos de la gran torre primitiva. Bajo el rellano de la escalera exterior de la crujía noroeste se esconde un pequeño almacén cerrado con una reja. Escaleras de peldaños de losa empotrados en el muro suben al camino de ronda: una junto a la torre del homenaje y, en el lado norte, otra en dos tramos con una terraza intermedia que también da a la puerta alta de la torre este; y otra exterior lleva a la planta alta de las crujías de vivienda, que Evaristo Martelo, marqués de Almeiras, reformó en el siglo XIX para hacerlas habitables. Hoy esas salas acogen la muestra de artesanía: cerámica, encaje, lino, cestería, cantería y maquetas de barcos.'],
+    gl: ['Patio de armas', 'O patio de armas é o corazón do recinto, de planta poligonal irregular adaptada ao outeiro. Está empedrado con croios, e nel escaváronse os alicerces da gran torre primitiva. Baixo o rellano da escaleira exterior da á noroeste agóchase un pequeno almacén pechado cunha reixa. Escaleiras de chanzos de lousa encaixados no muro soben ao camiño de ronda: unha xunto á torre da homenaxe e, no lado norte, outra en dous tramos cunha terraza intermedia que tamén dá á porta alta da torre leste; e outra exterior leva ao andar alto das ás de vivenda, que Evaristo Martelo, marqués de Almeiras, reformou no século XIX para facelas habitables. Hoxe esas salas acollen a mostra de artesanía: olaría, encaixe, liño, cestería, cantaría e maquetas de barcos.'],
+    en: ['Parade ground', "The parade ground is the heart of the enclosure, an irregular polygon fitted to the hilltop. It is paved with cobbles, and the foundations of the great early tower were excavated here. Under the landing of the outside stair of the north-west range hides a small store closed by a grille. Stairs of stone slabs set into the walls climb to the wall walk: one beside the keep and, on the north side, another in two flights with a terrace between them that also leads to the upper door of the east tower; and an outside stair leads to the upper floor of the living ranges, which Evaristo Martelo, Marquis of Almeiras, remodelled in the nineteenth century to make them habitable. Today those rooms hold the crafts exhibition: pottery, lace, linen, basketry, stonework and model boats."]
+  },
+  east: {
+    es: ['Torre este', 'Además de la torre del homenaje, el castillo tiene tres torres rectangulares, cubiertas con tejados de teja. La torre este es la mayor y vigila la ladera, que cae unos veinte metros en esa dirección. Desde esta fortaleza los señores de Vimianzo controlaban las rutas del comercio de la sardina y de la sal, y también los restos de los barcos que naufragaban en la costa.'],
+    gl: ['Torre leste', 'Ademais da torre da homenaxe, o castelo ten tres torres rectangulares, cubertas con tellados de tella. A torre leste é a maior e vixía a ladeira, que cae uns vinte metros nesa dirección. Desde esta fortaleza os señores de Vimianzo controlaban as rutas do comercio da sardiña e do sal, e tamén os restos dos barcos que naufragaban na costa.'],
+    en: ['East tower', "Besides the keep, the castle has three rectangular towers with tiled roofs. The east tower is the largest and watches over the hillside, which falls about twenty metres in that direction. From this fortress the lords of Vimianzo controlled the trade routes for sardines and salt, and also the wreckage of the ships that sank off the coast."]
+  },
+  top: {
+    es: ['Planta', 'Visto desde arriba se entiende el trazado: un polígono irregular de unos cuarenta y cinco por treinta y cuatro metros, ceñido por el foso. Las cuatro torres se reparten por el perímetro y las crujías de vivienda se apoyan en las murallas, dejando el patio en el centro. La planta de este modelo procede del Catastro, y las alturas, del LiDAR del Instituto Geográfico Nacional y de fotografías del castillo.'],
+    gl: ['Planta', 'Visto desde arriba enténdese o trazado: un polígono irregular duns corenta e cinco por trinta e catro metros, cinguido polo foso. As catro torres repártense polo perímetro e as ás de vivenda apóianse nas murallas, deixando o patio no centro. A planta deste modelo procede do Catastro, e as alturas, do LiDAR do Instituto Xeográfico Nacional e de fotografías do castelo.'],
+    en: ['Plan', "Seen from above, the layout becomes clear: an irregular polygon of about forty-five by thirty-four metres, girdled by the moat. The four towers are spread around the perimeter and the living ranges lean against the walls, leaving the courtyard in the middle. The plan of this model comes from the Spanish Land Registry, and the heights from the LiDAR of the National Geographic Institute and from photographs of the castle."]
+  }
+};
+const UI = {
+  es: { listen: 'Escuchar', stop: 'Parar', close: 'Cerrar', fallback: 'Este navegador no tiene voz gallega: leo el texto con una voz española.', novoice: 'Este navegador no tiene voces en español: solo texto.', male: 'No encontré una voz femenina en este navegador; uso la disponible.' },
+  en: { listen: 'Listen', stop: 'Stop', close: 'Close', fallback: '', novoice: 'This browser has no English voices: text only.', male: 'No female voice found in this browser; using the one available.' },
+  gl: { listen: 'Escoitar', stop: 'Parar', close: 'Pechar', fallback: 'Este navegador non ten voz galega: leo o texto cunha voz española.', novoice: 'Este navegador non ten voces en español: só texto.', male: 'Non atopei unha voz feminina neste navegador; uso a dispoñible.' }
+};
+const FEMALE = /helena|laura|elvira|sabela|luc[ií]a|paulina|m[oó]nica|marisol|elena|conchita|pen[eé]lope|lupe|paloma|ximena|dalia|abril|triana|irene|esperanza|sabina|carmen|marta|isabel|sara|samantha|karen|zira|susan|serena|victoria|kate|moira|tessa|fiona|hazel|libby|sonia|aria|jenny|emma|female|mujer|muller|google espa/i;
+const MALE = /pablo|jorge|[aá]lvaro|diego|juan|ra[uú]l|carlos|\broi\b|enrique|jaime|tom[aá]s|andr[eé]s|alonso|daniel|david|alex\b|fred|george|mark\b|james|ryan|guy\b|male\b|hombre|home\b/i;
+const synth = window.speechSynthesis;
+let tourLang = 'es', tourKey = null;
+function pickVoice(lang) {
+  if (!synth) return { v: null, note: 'novoice' };
+  const all = synth.getVoices();
+  const score = v => (FEMALE.test(v.name) ? 4 : 0) - (MALE.test(v.name) ? 8 : 0) + (/natural|online|neural|premium|enhanced/i.test(v.name) ? 1 : 0) + (/-(ES|GB)$/i.test(v.lang) ? 1 : 0);
+  const best = list => list.sort((a, b) => score(b) - score(a))[0];
+  let note = null, cand = all.filter(v => v.lang.toLowerCase().startsWith(lang));
+  if (!cand.length && lang === 'gl') { cand = all.filter(v => v.lang.toLowerCase().startsWith('es')); note = 'fallback'; }
+  if (!cand.length) return { v: null, note: 'novoice' };
+  const v = best(cand);
+  if (score(v) < 4 && !note) note = 'male';
+  return { v, note };
+}
+const panel = document.getElementById('guide'), gTitle = document.getElementById('gTitle'), gText = document.getElementById('gText'),
+  gPlay = document.getElementById('gPlay'), gNote = document.getElementById('gNote');
+function showTour(key) {
+  tourKey = key; const [t, body] = TOUR[key][tourLang];
+  gTitle.textContent = t; gText.textContent = body; panel.hidden = false;
+  document.getElementById('gClose').setAttribute('aria-label', UI[tourLang].close);
+  speak();
+}
+function stopSpeech() { if (synth) synth.cancel(); gPlay.textContent = '▶ ' + UI[tourLang].listen; gPlay.setAttribute('aria-pressed', 'false'); }
+function speak() {
+  stopSpeech(); if (!tourKey) return;
+  const { v, note } = pickVoice(tourLang);
+  gNote.textContent = note ? UI[tourLang][note] : (v ? v.name : '');
+  if (!v) return;
+  const u = new SpeechSynthesisUtterance(TOUR[tourKey][tourLang][1]);
+  u.voice = v; u.lang = v.lang; u.rate = 0.97; u.pitch = 1.05;
+  u.onend = u.onerror = () => { gPlay.textContent = '▶ ' + UI[tourLang].listen; gPlay.setAttribute('aria-pressed', 'false'); };
+  synth.speak(u);
+  gPlay.textContent = '■ ' + UI[tourLang].stop; gPlay.setAttribute('aria-pressed', 'true');
+}
+gPlay.addEventListener('click', () => (gPlay.getAttribute('aria-pressed') === 'true' ? stopSpeech() : speak()));
+document.getElementById('gClose').addEventListener('click', () => { stopSpeech(); panel.hidden = true; });
+document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+  tourLang = b.dataset.lang;
+  document.querySelectorAll('[data-lang]').forEach(o => o.setAttribute('aria-pressed', o === b));
+  if (tourKey) showTour(tourKey); else stopSpeech();
+}));
+if (synth) synth.onvoiceschanged = () => {};   // voices load asynchronously in some browsers
+document.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => showTour(b.dataset.v)));
+const spin = document.getElementById('spin');
+spin.addEventListener('click', () => { ctl.autoRotate = !ctl.autoRotate; spin.setAttribute('aria-pressed', ctl.autoRotate); });
+ctl.autoRotateSpeed = 0.8;
+ctl.addEventListener('start', () => { anim = null; });
+
+// ---------- "Paseo a pie": a first-person walk along a precomputed route (paseo.json: floor heights sampled every
+// 0.2 m by casting rays onto the model, with a surface code), with synthesized footsteps and a CC0 birdsong loop ----------
+const WALKSAY = {   // short captions for the stops, by the name each stop carries in paseo.json
+  gate: { es: 'El puente de losas, con barandillas de madera, cruza el foso hasta el portal de piedra, junto a la torre del homenaje.', gl: 'A ponte de lousas, con varandas de madeira, cruza o foso ata o portal de pedra, xunto á torre da homenaxe.', en: 'The slab bridge, with wooden rails, crosses the moat to the stone gateway beside the keep.' },
+  keep: { es: 'La torre del homenaje, la más alta: su remate vuela sobre tres hiladas de ménsulas y acaba en merlones de punta.', gl: 'A torre da homenaxe, a máis alta: o seu remate voa sobre tres fiadas de ménsulas e remata en ameas de punta.', en: 'The keep, the tallest tower: its top projects over three courses of corbels and ends in pointed merlons.' },
+  door: { es: 'La puerta verde: por aquí se entra al castillo, por un pasadizo bajo la muralla.', gl: 'A porta verde: por aquí éntrase no castelo, por un pasadizo baixo a muralla.', en: 'The green door: this is the way into the castle, through a passage under the wall.' },
+  keepin: { es: 'Arriba, las galerías de madera rodean los muros de granito de la torre; desde aquí se ve el mapa abajo.', gl: 'Arriba, as galerías de madeira rodean os muros de granito da torre; desde aquí vese o mapa abaixo.', en: 'Upstairs, wooden galleries run round the granite walls of the keep; from here you look down on the map.' },
+  keepmap: { es: 'La planta baja de la torre del homenaje: un mapa en relieve de la Costa da Morte y una maqueta del castillo.', gl: 'A planta baixa da torre da homenaxe: un mapa en relevo da Costa da Morte e unha maqueta do castelo.', en: 'The ground floor of the keep: a relief map of the Costa da Morte and a model of the castle.' },
+  doorin: { es: 'Dentro, la puerta se abre bajo un arco apuntado; sus dos hojas verdes, con herrajes negros, quedan contra los lados.', gl: 'Dentro, a porta ábrese baixo un arco apuntado; as súas dúas follas verdes, con ferraxes negras, quedan contra os lados.', en: 'Inside, the doorway opens under a pointed arch; its two green leaves, with black ironwork, stand back against the sides.' },
+  court: { es: 'El patio de armas, empedrado con cantos. Aquí se hallaron los cimientos de la primera torre.', gl: 'O patio de armas, empedrado con croios. Aquí atopáronse os alicerces da primeira torre.', en: 'The parade ground, paved with cobbles. The foundations of the first tower were found here.' },
+  nw: { es: 'La crujía noroeste: una escalera exterior sube a un rellano, con un pequeño almacén enrejado debajo.', gl: 'A á noroeste: unha escaleira exterior sobe a un rellano, cun pequeno almacén enreixado debaixo.', en: 'The north-west range: an outside stair climbs to a landing, with a small barred store beneath it.' },
+  east: { es: 'La torre este, la mayor de las torres con tejado, con su andén y su puerta verde.', gl: 'A torre leste, a maior das torres con tellado, co seu andén e a súa porta verde.', en: 'The east tower, the largest of the roofed towers, with its raised walkway and green door.' },
+  wall: { es: 'Desde el adarve se domina el foso y, más allá, la tierra de Soneira.', gl: 'Desde o adarve domínase o foso e, máis alá, a terra de Soneira.', en: 'From the wall walk you look down on the moat and, beyond it, the land of Soneira.' },
+  cview: { es: 'El patio visto desde la muralla: las crujías de vivienda se apoyan en los muros.', gl: 'O patio visto desde a muralla: as ás de vivenda apóianse nos muros.', en: 'The courtyard seen from the wall: the living ranges lean against the walls.' },
+  end: { es: 'Fin del paseo.', gl: 'Fin do paseo.', en: 'End of the walk.' },
+  kitchen: { es: 'La cocina, tras la gran chimenea: un hogar de piedra elevado bajo una enorme campana de granito, con suelo de baldosa, taburetes de tres patas y una artesa.', gl: 'A cociña, tras a gran cheminea: unha lareira de pedra elevada baixo unha enorme campá de granito, con chan de baldosa, tallos de tres pés e unha artesa.', en: 'The kitchen, behind the big chimney: a raised stone hearth under a huge granite hood, with a tiled floor, three-legged stools and a kneading trough.' },
+  ships: { es: 'La sala de artesanía: maquetas de barcos tradicionales, conchas, redes y cerámica azul y blanca.', gl: 'A sala de artesanía: maquetas de barcos tradicionais, cunchas, redes e cerámica azul e branca.', en: 'The crafts room: models of traditional boats, shells, nets and blue-and-white ceramics.' },
+  loom: { es: 'Arriba, la sala del lino y del telar: un telar de madera con la urdimbre montada y, en las vitrinas, chales y bufandas tejidos a mano.', gl: 'Arriba, a sala do liño e do tear: un tear de madeira coa urdime montada e, nas vitrinas, chales e bufandas tecidos a man.', en: 'Upstairs, the linen and weaving room: a wooden loom with its warp set up and, in the cases, hand-woven shawls and scarves.' }
+};
+const stage = document.querySelector('.stage'), hud = document.getElementById('whud'), wCap = document.getElementById('wCap'),
+  wProg = document.getElementById('wProg'), wPause = document.getElementById('wPause'), wNarr = document.getElementById('wNarr'),
+  fade = document.getElementById('wFade'), wEnd = document.getElementById('wEnd');
+let route = null, walk = null, ac = null, aud = null;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function audioInit() {
+  if (ac) { ac.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  ac = new AC();
+  const master = ac.createGain(); master.gain.value = 0.9; master.connect(ac.destination);
+  const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = nb.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const birdsG = ac.createGain(); birdsG.gain.value = 0; birdsG.connect(master);
+  fetch('pajaros_cc0.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(buf => {
+    const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = 0.06; s.loopEnd = buf.duration - 0.06;
+    s.connect(birdsG); s.start();
+  }).catch(() => {});
+  // wind: low-passed noise with a slow swell, mostly heard up on the wall walk
+  const wn = ac.createBufferSource(); wn.buffer = nb; wn.loop = true;
+  const wf = ac.createBiquadFilter(); wf.type = 'lowpass'; wf.frequency.value = 420;
+  const windG = ac.createGain(); windG.gain.value = 0;
+  const lfo = ac.createOscillator(), lfoG = ac.createGain(); lfo.frequency.value = 0.13; lfoG.gain.value = 160; lfo.connect(lfoG); lfoG.connect(wf.frequency); lfo.start();
+  wn.connect(wf); wf.connect(windG); windG.connect(master); wn.start();
+  const stepsG = ac.createGain(); stepsG.gain.value = 0.85; stepsG.connect(master);
+  aud = { master, nb, birdsG, windG, stepsG };
+}
+// one footstep: a heel thud plus surface texture (grit grains for gravel and sand, a sharp click for stone)
+function burst(t, dur, type, f, q, g, pan) {
+  const s = ac.createBufferSource(); s.buffer = aud.nb;
+  const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+  const e = ac.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(g, t + Math.min(0.006, dur / 4)); e.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  const p = ac.createStereoPanner ? ac.createStereoPanner() : null;
+  s.connect(fl); fl.connect(e); if (p) { p.pan.value = pan; e.connect(p); p.connect(aud.stepsG); } else e.connect(aud.stepsG);
+  s.start(t, Math.random() * 1.5, dur + 0.02);
+}
+function footstep(surf, side, soft) {
+  if (!ac || !aud) return;
+  const t = ac.currentTime + 0.01, pan = side * 0.18, k = soft ? 0.7 : 1, r = Math.random;
+  if (surf === 0) {                                       // grass
+    burst(t, 0.16, 'lowpass', 700, 0.7, 0.35 * k, pan);
+    for (let i = 0; i < 4; i++) burst(t + r() * 0.12, 0.05, 'bandpass', 2500 + r() * 2500, 0.8, 0.05 * k, pan);
+  } else if (surf === 1) {                                // gravel / sand
+    burst(t, 0.07, 'lowpass', 320, 0.8, 0.35 * k, pan);
+    for (let i = 0; i < 12; i++) burst(t + r() * 0.16, 0.012 + r() * 0.02, 'bandpass', 1400 + r() * 3600, 1.2, (0.12 + r() * 0.12) * k, pan);
+  } else if (surf === 5) {                               // floorboards: a hollow knock
+    burst(t, 0.09, 'lowpass', 200, 1.2, 0.55 * k, pan); burst(t, 0.12, 'bandpass', 420, 5, 0.25 * k, pan); burst(t + 0.06, 0.03, 'bandpass', 1500, 2, 0.06 * k, pan);
+  } else if (surf === 4) {                                // metal ramp
+    burst(t, 0.06, 'lowpass', 300, 0.8, 0.4 * k, pan);
+    for (const f of [520, 1180, 2230]) burst(t, 0.25, 'bandpass', f, 30, 0.35 * k, pan);
+  } else {                                                // granite slabs (2) and cobbles (3), with a little grit
+    burst(t, 0.06, 'lowpass', 260, 0.9, 0.55 * k, pan);
+    burst(t + 0.005, 0.025, 'bandpass', 2200 + r() * 800, 2, 0.16 * k, pan);
+    burst(t + 0.075, 0.03, 'bandpass', 1800 + r() * 600, 2, 0.09 * k, pan);
+    for (let i = 0; i < (surf === 3 ? 6 : 3); i++) burst(t + r() * 0.12, 0.012, 'bandpass', 3000 + r() * 3000, 1.5, 0.05 * k, pan);
+  }
+}
+function sample(s) {
+  const P = route.pts, i = Math.max(0, Math.min(P.length - 2, Math.floor(s))), f = Math.max(0, Math.min(1, s - i)), a = P[i], b = P[i + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, f < 0.5 ? a[3] : b[3]];
+}
+function say(i) {
+  const c = WALKSAY[i]; wCap.textContent = c ? c[tourLang] : ''; wCap.hidden = !c;
+  if (!c || !walk.narr || !synth) return;
+  const { v } = pickVoice(tourLang); if (!v) return;
+  synth.cancel(); const u = new SpeechSynthesisUtterance(c[tourLang]); u.voice = v; u.lang = v.lang; u.rate = 0.97; u.pitch = 1.05; synth.speak(u);
+}
+const saved = {};
+async function startWalk() {
+  audioInit();
+  if (!route) { try { route = await (await fetch('paseo.json')).json(); } catch (e) { return; } }
+  stopSpeech(); panel.hidden = true; anim = null; ctl.autoRotate = false; spin.setAttribute('aria-pressed', 'false');
+  Object.assign(saved, { p: cam.position.clone(), t: ctl.target.clone(), fov: cam.fov, near: cam.near });
+  ctl.enabled = false; cam.fov = 66; cam.near = 0.1; cam.updateProjectionMatrix();
+  if (innerWidth < 700) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+  const p0 = sample(0), p1 = sample(12);
+  cam.position.set(p0[0], p0[1] + 1.62, p0[2]); cam.lookAt(p1[0], p1[1] + 1.55, p1[2]);
+  walk = { s: 0, next: 0, dwell: 0, dist: 0, side: 1, paused: false, narr: walk ? walk.narr : true, base: cam.quaternion.clone(), yaw: 0, pitch: 0, drag: null, last: performance.now(), done: false };
+  stage.classList.add('walking'); hud.hidden = false; wEnd.hidden = true; wCap.hidden = true; fade.style.opacity = 0;
+  wPause.textContent = UIT[tourLang].pause; wPause.setAttribute('aria-pressed', 'false');
+  wNarr.setAttribute('aria-pressed', walk.narr);
+  if (aud) { aud.birdsG.gain.setTargetAtTime(0.6, ac.currentTime, 1.5); }
+  wPause.focus();
+}
+function endWalk() {
+  if (!walk) return;
+  if (synth) synth.cancel();
+  if (aud) { aud.birdsG.gain.setTargetAtTime(0, ac.currentTime, 0.4); aud.windG.gain.setTargetAtTime(0, ac.currentTime, 0.4); }
+  walk = null; stage.classList.remove('walking'); hud.hidden = true; fade.style.opacity = 0;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); size();
+  cam.fov = saved.fov; cam.near = saved.near; cam.updateProjectionMatrix();
+  cam.position.copy(saved.p); ctl.target.copy(saved.t); ctl.enabled = true;
+  document.getElementById('walk').focus();
+}
+function togglePause() {
+  if (!walk || walk.done) return; walk.paused = !walk.paused;
+  wPause.textContent = walk.paused ? UIT[tourLang].resume : UIT[tourLang].pause; wPause.setAttribute('aria-pressed', walk.paused);
+  if (synth) walk.paused ? synth.pause() : synth.resume();
+}
+document.getElementById('walk').addEventListener('click', startWalk);
+document.getElementById('wExit').addEventListener('click', endWalk);
+document.getElementById('wAgain').addEventListener('click', startWalk);
+document.getElementById('wBack').addEventListener('click', endWalk);
+wPause.addEventListener('click', togglePause);
+wNarr.addEventListener('click', () => { walk.narr = !walk.narr; wNarr.setAttribute('aria-pressed', walk.narr); if (!walk.narr && synth) synth.cancel(); });
+addEventListener('keydown', e => {
+  if (!walk) return;
+  if (e.key === 'Escape') endWalk();
+  else if (e.key === ' ' && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); togglePause(); }
+});
+// drag to look around; the head turns back to the route when released
+cv.addEventListener('pointerdown', e => { if (walk) { walk.drag = [e.clientX, e.clientY, walk.yaw, walk.pitch]; cv.setPointerCapture(e.pointerId); } });
+cv.addEventListener('pointermove', e => {
+  if (!walk || !walk.drag) return; const k = 2.2 / cv.clientHeight;
+  walk.yaw = walk.drag[2] + (e.clientX - walk.drag[0]) * k; walk.pitch = Math.max(-1.1, Math.min(1.1, walk.drag[3] + (e.clientY - walk.drag[1]) * k));
+});
+cv.addEventListener('pointerup', () => { if (walk) walk.drag = null; });
+const qOff = new THREE.Quaternion(), qT = new THREE.Quaternion(), eul = new THREE.Euler(0, 0, 0, 'YXZ'), mLook = new THREE.Matrix4(), vA = new THREE.Vector3(), vB = new THREE.Vector3();
+function stepWalk() {
+  const now = performance.now(), dt = Math.min(0.1, (now - walk.last) / 1000); walk.last = now;
+  const P = route.pts, n = P.length, E = route.ev, ev = E[walk.next];
+  if (!walk.paused && !walk.done) {
+    if (walk.dwell > 0) {                                   // stopped at a viewpoint: wait for the time and the voice
+      walk.dwell -= dt;
+      if (walk.dwell <= 0 && walk.narr && synth && synth.speaking && walk.dwellMax > 0) walk.dwell = 0.1;
+      walk.dwellMax -= dt;
+      if (walk.dwell <= 0) { walk.dwell = 0; walk.next++; if (walk.wasEnd) { walk.done = true; wEnd.hidden = false; wCap.hidden = true; document.getElementById('wAgain').focus(); } }
+    } else {
+      const a = sample(walk.s), b = sample(walk.s + 1), slope = Math.abs(b[1] - a[1]) / 0.2;
+      let v = walk.dark ? 6 : slope > 0.35 ? 0.62 : 1.15;          // through the dark passage in about a second
+      if (ev && ev.dwell) v *= Math.max(0.3, Math.min(1, (ev.i - walk.s) * 0.2 / 1.2));   // ease into a stop
+      const ds = v * dt / 0.2; walk.s = Math.min(n - 1, walk.s + ds);
+      walk.dist += v * dt;
+      const stride = slope > 0.35 ? 0.42 : 0.72;
+      if (walk.dist >= stride && !walk.dark) { walk.dist -= stride; walk.side = -walk.side; footstep(a[3], walk.side, slope > 0.35); }
+      while (ev === E[walk.next] && ev && walk.s >= ev.i) {
+        const e = E[walk.next];
+        if (e.fadeOut) { fade.style.opacity = 1; walk.dark = true; }
+        if (e.fadeIn) { fade.style.opacity = 0; walk.dark = false; }
+        if (e.say && WALKSAY[e.say]) { walk.cap = e.say; say(e.say); }
+        if (e.dwell) { walk.s = e.i; walk.dwell = e.dwell; walk.dwellMax = 30; walk.look = e.look; walk.wasEnd = !!e.end; break; }
+        walk.next++; break;
+      }
+      if (walk.s >= n - 1 && !walk.dwell) { walk.done = true; wEnd.hidden = false; }
+    }
+  }
+  if (walk.dwell <= 0 && !walk.done) { walk.look = null; if (walk.cap !== undefined && !(synth && synth.speaking) && !walk.paused) { wCap.hidden = true; walk.cap = undefined; } }
+  // camera: eye 1.62 m over the floor, a small head bob while walking
+  const p = sample(walk.s), moving = !walk.paused && !walk.done && walk.dwell <= 0;
+  walk.bob = (walk.bob || 0) * 0.9 + (moving && !reduce ? 0.1 : 0);
+  const bob = walk.bob * 0.028 * Math.abs(Math.sin(Math.PI * walk.dist / 0.72));
+  cam.position.set(p[0], p[1] + 1.62 + bob, p[2]);
+  const ahead = walk.look ? walk.look : (() => { const q = sample(Math.min(n - 1, walk.s + 14)); return [q[0], q[1] + 1.45, q[2]]; })();
+  vA.set(...ahead); if (vA.distanceTo(cam.position) < 0.5) vA.set(cam.position.x + 0.1, cam.position.y, cam.position.z + 0.1);
+  mLook.lookAt(cam.position, vA, cam.up); qT.setFromRotationMatrix(mLook);
+  walk.base.slerp(qT, 1 - Math.exp(-dt * (walk.look ? 1.6 : 2.4)));
+  if (!walk.drag) { const k = Math.exp(-dt * 0.8); walk.yaw *= k; walk.pitch *= k; }
+  eul.set(-walk.pitch, -walk.yaw, 0); qOff.setFromEuler(eul);
+  cam.quaternion.copy(walk.base).multiply(qOff);
+  wProg.style.width = (100 * walk.s / (n - 1)).toFixed(1) + '%';
+  // birds: full outside, softer inside the walls; wind on the wall walk
+  if (aud) {
+    const up = p[1] > 3.2, inner = p[3] === 3 || (p[1] > -0.4 && !up);
+    aud.birdsG.gain.setTargetAtTime(walk.paused ? 0.25 : up ? 0.55 : inner ? 0.32 : 0.6, ac.currentTime, 1.2);
+    aud.windG.gain.setTargetAtTime(up ? 0.16 : 0.025, ac.currentTime, 1.5);
+  }
+}
+
+// ---------- "Explorar": walk freely, with keys or a touch joystick; the eye follows the real floors (ray casts
+// against a 1 m grid of the model's triangles), walls stop you, and walking into a doorway takes you through it ----------
+const FREE_SKIP = /^(leaf|trunk|vista|light)/, FSURF = { ground: 0, earth: 0, path: 1, road: 1, steel: 4, cobble: 3, woodfloor: 5, woodI: 5, wood: 5 };
+let free = null, grid = null;
+const fhud = document.getElementById('fhud'), joy = document.getElementById('joy'), knob = joy.querySelector('i');
+function buildGrid() {
+  const cells = new Map(), tris = [];                  // tris: flat [ax,ay,az,bx,by,bz,cx,cy,cz, nx,ny,nz, surf]
+  for (const k in geo) {
+    if (FREE_SKIP.test(k)) continue;
+    const P = geo[k].attributes.position.array, surf = FSURF[k] !== undefined ? FSURF[k] : 2;
+    for (let i = 0; i < P.length; i += 9) {
+      const ax = P[i], ay = P[i + 1], az = P[i + 2], bx = P[i + 3], by = P[i + 4], bz = P[i + 5], cx = P[i + 6], cy = P[i + 7], cz = P[i + 8];
+      const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz); if (l < 1e-9) continue;
+      nx /= l; ny /= l; nz /= l;
+      const x0 = Math.floor(Math.min(ax, bx, cx)), x1 = Math.floor(Math.max(ax, bx, cx)), z0 = Math.floor(Math.min(az, bz, cz)), z1 = Math.floor(Math.max(az, bz, cz));
+      if ((x1 - x0 + 1) * (z1 - z0 + 1) > 400) continue;   // far terrain sheets: not needed near the castle
+      const id = tris.length; tris.push(ax, ay, az, bx, by, bz, cx, cy, cz, nx, ny, nz, surf, k === 'dark' ? 1 : 0);
+      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const key = x * 4096 + z; let c = cells.get(key); if (!c) cells.set(key, c = []); c.push(id); }
+    }
+  }
+  return { cells, T: new Float32Array(tris) };
+}
+// highest walkable surface under (x,z) at or below yTop
+function floorAt(x, z, yTop) {
+  const c = grid.cells.get(Math.floor(x) * 4096 + Math.floor(z)); if (!c) return null;
+  const T = grid.T; let best = null, surf = 2;
+  for (const id of c) {
+    if (Math.abs(T[id + 10]) < 0.35) continue;
+    const ax = T[id], az = T[id + 2], bx = T[id + 3], bz = T[id + 5], cx = T[id + 6], cz = T[id + 8];
+    const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(d) < 1e-12) continue;
+    const w1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, w2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d, w3 = 1 - w1 - w2;
+    if (w1 < -1e-4 || w2 < -1e-4 || w3 < -1e-4) continue;
+    const y = w1 * T[id + 1] + w2 * T[id + 4] + w3 * T[id + 7];
+    if (y <= yTop && (best === null || y > best)) { best = y; surf = T[id + 12]; }
+  }
+  return best === null ? null : { y: best, s: surf };
+}
+// lowest surface above (x, yBot, z): the ceiling a jump bumps against
+function ceilAt(x, z, yBot) {
+  const c = grid.cells.get(Math.floor(x) * 4096 + Math.floor(z)); if (!c) return null;
+  const T = grid.T; let best = null;
+  for (const id of c) {
+    if (Math.abs(T[id + 10]) < 0.35) continue;
+    const ax = T[id], az = T[id + 2], bx = T[id + 3], bz = T[id + 5], cx = T[id + 6], cz = T[id + 8];
+    const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(d) < 1e-12) continue;
+    const w1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, w2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d, w3 = 1 - w1 - w2;
+    if (w1 < -1e-4 || w2 < -1e-4 || w3 < -1e-4) continue;
+    const y = w1 * T[id + 1] + w2 * T[id + 4] + w3 * T[id + 7];
+    if (y > yBot && (best === null || y < best)) best = y;
+  }
+  return best;
+}
+// distance to the first wall along a horizontal ray, up to max
+let wallHit = 0;                                   // set by wallDist: 1 when the nearest thing hit is a blind opening (a door you cannot go through)
+function wallDist(x, y, z, dx, dz, max) {
+  const T = grid.T, seen = new Set(); let best = max; wallHit = 0;
+  const xs = [Math.floor(x), Math.floor(x + dx * max)], zs = [Math.floor(z), Math.floor(z + dz * max)];
+  for (let gx = Math.min(...xs); gx <= Math.max(...xs); gx++) for (let gz = Math.min(...zs); gz <= Math.max(...zs); gz++) {
+    const c = grid.cells.get(gx * 4096 + gz); if (!c) continue;
+    for (const id of c) {
+      if (seen.has(id) || Math.abs(T[id + 10]) > 0.7) continue; seen.add(id);
+      // Möller–Trumbore, ray (x,y,z) + t(dx,0,dz), both faces
+      const ax = T[id], ay = T[id + 1], az = T[id + 2];
+      const e1x = T[id + 3] - ax, e1y = T[id + 4] - ay, e1z = T[id + 5] - az, e2x = T[id + 6] - ax, e2y = T[id + 7] - ay, e2z = T[id + 8] - az;
+      const px = -e2y * dz, py = dz * e2x - dx * e2z, pz = dx * e2y;
+      const det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-9) continue;
+      const inv = 1 / det, sx = x - ax, sy = y - ay, sz = z - az, u = (sx * px + sy * py + sz * pz) * inv; if (u < 0 || u > 1) continue;
+      const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, v = (dx * qx + dz * qz) * inv; if (v < 0 || u + v > 1) continue;
+      const t = (e2x * qx + e2y * qy + e2z * qz) * inv; if (t > 0 && t < best) { best = t; wallHit = T[id + 13]; }
+    }
+  }
+  return best;
+}
+// doorways: walking into one (towards its far side) fades and puts you through, as in the guided walk
+function portals() {
+  const P = Vimianzo.POI, L = [], dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  const ahead = (a, b, k) => { const d = dir(a, b); return [b[0] + d[0] * k, b[1] + d[1] * k]; };
+  const pair = (out, mid, inn, view) => {           // outside point, a point in the wall, the inside point
+    L.push({ a: out, d: dir(out, mid), b: inn, face: view || ahead(mid, inn, 3) });
+    L.push({ a: inn, d: dir(inn, mid), b: out, face: ahead(mid, out, 3) });
+  };
+  L.push({ a: P.doorAt, d: dir(P.doorAt, P.doorIn), b: P.doorIn, face: P.doorView });
+  { const m = [P.doorIn[0] + (P.doorAt[0] - P.doorIn[0]) * 0.35, P.doorIn[1] + (P.doorAt[1] - P.doorIn[1]) * 0.35];
+    L.push({ a: m, d: dir(P.doorIn, P.doorAt), b: P.doorFront, face: ahead(P.doorAt, P.doorFront, 3) }); }
+  L.push({ a: P.doorIn2, d: dir(P.doorView, P.doorIn2), b: P.archFront, face: ahead(P.archAt, P.archFront, 3) });
+  L.push({ a: P.archAt, d: dir(P.archFront, P.archAt), b: P.doorView, face: P.doorAt });
+  if (P.kit) pair(P.kit.step, P.kit.in1, P.kit.in2, P.kit.view);
+  if (P.nw) { pair(P.nw.step, P.nw.in1, P.nw.in2, P.nw.view); pair(P.nw.upStep, P.nw.upIn1, P.nw.upIn2, P.nw.upView); }
+  if (P.ki) pair(P.doorSide, P.doorSideMid, P.ki.gIn, P.ki.mapView);
+  // the floor height at each end, taken from the guided route, which passes through all of them
+  const near = q => { let best = 1e9, y = 0; for (const p of route.pts) { const d = Math.hypot(p[0] - q[0], p[2] - q[1]); if (d < best) { best = d; y = p[1]; } } return y; };
+  L.forEach(p => { p.ya = near(p.a); p.yb = near(p.b); });
+  return L;
+}
+// green arrows on the floor in front of every doorway you can go through and at the head and foot of each stair;
+// a red "no entry" sign shows on a door that is only painted shut when you walk up to it
+let marks = null, noSign = null;
+function buildMarks(P) {
+  const POI = Vimianzo.POI, grp = new THREE.Group(), list = [];
+  const s = new THREE.Shape(); s.moveTo(0, 0.32); s.lineTo(0.3, 0.02); s.lineTo(0.17, 0.02); s.lineTo(0.17, -0.3); s.lineTo(-0.17, -0.3); s.lineTo(-0.17, 0.02); s.lineTo(-0.3, 0.02); s.lineTo(0, 0.32);
+  const g = new THREE.ShapeGeometry(s); g.scale(1.5, 1.5, 1); g.rotateX(-Math.PI / 2);
+  const mat = new THREE.MeshBasicMaterial({ color: '#39ff7a', transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  // a floating round sign over each: a door, or steps
+  const icon = draw => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+    x.fillStyle = '#1f9d55'; x.beginPath(); x.arc(64, 64, 60, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 6; x.stroke();
+    x.fillStyle = '#fff'; x.strokeStyle = '#fff'; draw(x); return new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }); };
+  const doorIcon = icon(x => { x.lineWidth = 7; x.strokeRect(42, 26, 44, 76); x.beginPath(); x.arc(76, 66, 5, 0, 7); x.fill(); });
+  const stairIcon = icon(x => { x.beginPath(); x.moveTo(28, 100); for (let i = 0; i < 4; i++) { x.lineTo(28 + i * 18, 100 - (i + 1) * 17); x.lineTo(46 + i * 18, 100 - (i + 1) * 17); } x.lineTo(100, 100); x.fill(); });
+  const put = (a, d, y, kind) => {
+    const fl = floorAt(a[0], a[1], y + 0.6), fy = fl ? fl.y : y, m = new THREE.Mesh(g, mat);
+    m.position.set(a[0], fy + 0.04, a[1]); m.rotation.y = Math.atan2(-d[0], -d[1]); m.renderOrder = 2; grp.add(m);
+    const sp = new THREE.Sprite(kind === 'door' ? doorIcon : stairIcon); sp.scale.set(0.34, 0.34, 1); sp.position.set(a[0] - d[0] * 0.35, fy + 1.15, a[1] - d[1] * 0.35); sp.renderOrder = 3; grp.add(sp);
+    list.push({ a, d, y: fy, kind, sp });
+  };
+  for (const p of P) put(p.a, p.d, p.ya, 'door');
+  const dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  const stair = (a, b, y) => put(a, dir(a, b), y, 'stair');
+  if (POI.seStair) { const S = POI.seStair; stair(S.top, S.bottom, 6.15); const ft = [S.bottom[0] + (S.top[0] - S.bottom[0]) * 0.06, S.bottom[1] + (S.top[1] - S.bottom[1]) * 0.06]; stair(ft, S.top, 0); }
+  if (POI.ki) { const K = POI.ki; stair(K.g1, K.s1a, 6.2); stair(K.land, K.s1b, 3.2); stair(K.land2, K.s2a, 3.2); stair(K.floor1, K.s2b, 0.15); }
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#d62828'; x.beginPath(); x.arc(64, 64, 60, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 6; x.stroke();
+  x.fillStyle = '#fff'; x.fillRect(22, 54, 84, 20);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }));
+  sp.scale.set(0.34, 0.34, 1); sp.visible = false; sp.renderOrder = 3; grp.add(sp);
+  noSign = sp; marks = { grp, list, mat }; scene.add(grp);
+}
+const fHint = document.getElementById('fHint'), fHurt = document.getElementById('fHurt');
+let hintKey = '';
+function hint(k) { if (k === hintKey) return; hintKey = k; fHint.hidden = !k; if (k) fHint.textContent = { door: '🚪 ', stair: '↕ ', no: '⛔ ' }[k] + UIT[tourLang]['f' + k]; }
+// a hard landing: a thud, a red flash, the eye drops to the knees and comes back, and a cry
+function ouch(h) {
+  const f = free; f.hurt = 1; f.stun = 0.9; fHurt.style.transition = 'none'; fHurt.style.opacity = Math.min(0.85, 0.35 + h * 0.08);
+  requestAnimationFrame(() => requestAnimationFrame(() => { fHurt.style.transition = 'opacity 1.2s'; fHurt.style.opacity = 0; }));
+  if (ac && aud) { const t = ac.currentTime + 0.01; burst(t, 0.25, 'lowpass', 140, 1, 0.9, 0); burst(t, 0.12, 'lowpass', 600, 0.8, 0.4, 0); }
+  const word = { es: '¡Ay!', gl: 'Ai!', en: 'Ouch!' }[tourLang], v = synth && pickVoice(tourLang).v;
+  if (v) { synth.cancel(); const u = new SpeechSynthesisUtterance(word); u.voice = v; u.lang = v.lang; u.rate = 1.15; u.pitch = 1.35; setTimeout(() => synth.speak(u), 120); }
+  else if (ac && aud) {                                 // no voice installed: a sung "ow", a falling buzz through a vowel formant
+    const t = ac.currentTime + 0.1, o = ac.createOscillator(), bp = ac.createBiquadFilter(), e = ac.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(190, t + 0.45);
+    bp.type = 'bandpass'; bp.Q.value = 3; bp.frequency.setValueAtTime(900, t); bp.frequency.exponentialRampToValueAtTime(450, t + 0.45);
+    e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.6, t + 0.03); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    o.connect(bp); bp.connect(e); e.connect(aud.master); o.start(t); o.stop(t + 0.55);
+  }
+}
+// a jump: enough to hop onto a low wall, or over a railing, and fall off the other side
+function jump() { const f = free; if (!f || f.fallFrom !== null || f.busy || f.stun > 0) return; f.vy = 3.6; f.fallFrom = f.y; }
+document.getElementById('fJump').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
+const keys = new Set();
+async function startFree() {
+  audioInit();
+  if (!route) { try { route = await (await fetch('paseo.json')).json(); } catch (e) { return; } }
+  if (!grid) grid = buildGrid();
+  if (!marks) buildMarks(portals());
+  marks.grp.visible = true;
+  stopSpeech(); panel.hidden = true; anim = null; ctl.autoRotate = false; spin.setAttribute('aria-pressed', 'false');
+  Object.assign(saved, { p: cam.position.clone(), t: ctl.target.clone(), fov: cam.fov, near: cam.near });
+  ctl.enabled = false; cam.fov = 66; cam.near = 0.1; cam.updateProjectionMatrix();
+  if (innerWidth < 700) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+  const p0 = route.pts[0], p1 = route.pts[12];
+  free = { x: p0[0], y: p0[1], z: p0[2], eye: p0[1] + 1.62, vy: 0, yaw: Math.atan2(-(p1[0] - p0[0]), -(p1[2] - p0[2])), pitch: 0, dist: 0, side: 1,
+    last: performance.now(), drag: null, joy: null, jv: [0, 0], cool: null, busy: false, P: portals(), fallFrom: null, hurt: 0, stun: 0 };
+  stage.classList.add('walking'); fhud.hidden = false; fade.style.opacity = 0;
+  joy.hidden = !matchMedia('(pointer: coarse)').matches; document.getElementById('fJump').hidden = joy.hidden;
+  if (aud) aud.birdsG.gain.setTargetAtTime(0.6, ac.currentTime, 1.5);
+  document.getElementById('fExit').focus();
+}
+function endFree() {
+  if (!free) return;
+  if (aud) { aud.birdsG.gain.setTargetAtTime(0, ac.currentTime, 0.4); aud.windG.gain.setTargetAtTime(0, ac.currentTime, 0.4); }
+  free = null; keys.clear(); stage.classList.remove('walking'); fhud.hidden = true; fade.style.opacity = 0;
+  if (marks) marks.grp.visible = false; hint(''); fHurt.style.opacity = 0; document.getElementById('fJump').hidden = true;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); size();
+  cam.fov = saved.fov; cam.near = saved.near; cam.updateProjectionMatrix();
+  cam.position.copy(saved.p); ctl.target.copy(saved.t); ctl.enabled = true;
+  document.getElementById('free').focus();
+}
+document.getElementById('free').addEventListener('click', startFree);
+document.getElementById('fExit').addEventListener('click', endFree);
+addEventListener('keydown', e => {
+  if (!free) return;
+  if (e.key === 'Escape') { endFree(); return; }
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (k === ' ' && !e.repeat) { e.preventDefault(); jump(); return; }
+  if (['w', 'a', 's', 'd', 'q', 'e', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Shift'].includes(k)) { keys.add(k); if (k.startsWith('Arrow')) e.preventDefault(); }
+});
+addEventListener('keyup', e => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; keys.delete(k); });
+addEventListener('blur', () => keys.clear());
+cv.addEventListener('pointerdown', e => { if (free) { free.drag = [e.clientX, e.clientY, free.yaw, free.pitch, e.pointerId]; cv.setPointerCapture(e.pointerId); } });
+cv.addEventListener('pointermove', e => {
+  if (!free || !free.drag || free.drag[4] !== e.pointerId) return; const k = 2.4 / cv.clientHeight;
+  free.yaw = free.drag[2] - (e.clientX - free.drag[0]) * k; free.pitch = Math.max(-1.2, Math.min(1.2, free.drag[3] + (e.clientY - free.drag[1]) * k));
+});
+cv.addEventListener('pointerup', e => { if (free && free.drag && free.drag[4] === e.pointerId) free.drag = null; });
+// touch joystick: push the knob to walk (forward/back) and to step sideways
+joy.addEventListener('pointerdown', e => { if (!free) return; e.preventDefault(); joy.setPointerCapture(e.pointerId); free.joy = e.pointerId; joyMove(e); });
+joy.addEventListener('pointermove', e => { if (free && free.joy === e.pointerId) joyMove(e); });
+const joyEnd = e => { if (free && free.joy === e.pointerId) { free.joy = null; free.jv = [0, 0]; knob.style.transform = ''; } };
+joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
+function joyMove(e) {
+  const r = joy.getBoundingClientRect(), R = r.width / 2; let dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R;
+  const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+  free.jv = [dx, -dy]; knob.style.transform = `translate(${dx * R * 0.6}px,${dy * R * 0.6}px)`;
+}
+function stepFree() {
+  const f = free, now = performance.now(), dt = Math.min(0.1, (now - f.last) / 1000); f.last = now;
+  const turn = (keys.has('ArrowLeft') || keys.has('q') ? 1 : 0) - (keys.has('ArrowRight') || keys.has('e') ? 1 : 0);
+  f.yaw += turn * 1.6 * dt;
+  let fw = (keys.has('w') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('s') || keys.has('ArrowDown') ? 1 : 0) + f.jv[1];
+  let st = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0) + f.jv[0];
+  const l = Math.hypot(fw, st); if (l > 1) { fw /= l; st /= l; }
+  f.stun = Math.max(0, f.stun - dt); f.hurt = Math.max(0, f.hurt - dt * 0.9);
+  const sp = (keys.has('Shift') ? 3.2 : 1.4) * (f.busy || f.stun > 0 ? 0 : 1);
+  const sy = Math.sin(f.yaw), cy = Math.cos(f.yaw);
+  let mx = (-sy * fw + cy * st) * sp * dt, mz = (-cy * fw - sy * st) * sp * dt;
+  const ml = Math.hypot(mx, mz);
+  if (ml > 1e-5) {
+    // doorways
+    if (!f.cool) for (const p of f.P) {
+      if (Math.hypot(f.x - p.a[0], f.z - p.a[1]) < 0.75 && Math.abs(f.y - p.ya) < 1.2 && (mx * p.d[0] + mz * p.d[1]) / ml > 0.5) {
+        f.busy = true; fade.style.opacity = 1;
+        setTimeout(() => {
+          const fl = floorAt(p.b[0], p.b[1], p.yb + 0.5);
+          f.x = p.b[0]; f.z = p.b[1]; f.y = fl ? fl.y : p.yb; f.eye = f.y + 1.62; f.vy = 0;
+          f.yaw = Math.atan2(-(p.face[0] - p.b[0]), -(p.face[1] - p.b[1])); f.pitch = 0; f.cool = p.b;
+          fade.style.opacity = 0; f.busy = false;
+        }, 450);
+        mx = mz = 0; break;
+      }
+    }
+    // walls at knee, chest and eye height; when blocked, slide along them, or edge round a jamb at an angle
+    const RAD = 0.3, blocked = (dx, dz) => { const L = Math.hypot(dx, dz); if (L < 1e-6) return false; const ux = dx / L, uz = dz / L;
+      return [0.52, 0.97, 1.45, 1.62].some(h => wallDist(f.x, f.y + h, f.z, ux, uz, L + RAD) < L + RAD); };
+    if (blocked(mx, mz)) {
+      const tries = [[mx, 0], [0, mz]];
+      for (const a of [0.6, -0.6, 1.2, -1.2]) { const c = Math.cos(a), s = Math.sin(a); tries.push([(mx * c - mz * s) * c, (mx * s + mz * c) * c]); }
+      const ok = tries.find(([x, z]) => Math.hypot(x, z) > 1e-6 && !blocked(x, z)); if (ok) [mx, mz] = ok; else mx = mz = 0;
+    }
+    if (mx || mz) {
+      const fl = floorAt(f.x + mx, f.z + mz, f.y + 0.48);
+      if (fl) {                                           // no floor at all is the edge of the model; any drop is allowed (mind the edges!)
+        f.x += mx; f.z += mz;
+        if (f.fallFrom === null) { if (fl.y >= f.y - 0.02) { f.y = fl.y; f.vy = 0; } }
+        else if (fl.y > f.y && f.vy <= 0) f.y = fl.y;     // landing on a ledge mid-jump (the fall below finishes it)
+        f.surf = fl.s;
+        f.dist += Math.hypot(mx, mz);
+        const stride = sp > 2 ? 0.95 : 0.72;
+        if (f.dist >= stride) { f.dist -= stride; f.side = -f.side; footstep(f.surf, f.side, false); }
+      }
+    }
+    if (f.cool && Math.hypot(f.x - f.cool[0], f.z - f.cool[1]) > 0.9) f.cool = null;
+  }
+  // never let the eye come closer to a wall than its radius, whichever way you face (else the near plane cuts into it)
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4, ux = Math.sin(a), uz = Math.cos(a);
+    const d = Math.min(...[0.97, 1.45, 1.62].map(h => wallDist(f.x, f.y + h, f.z, ux, uz, 0.3)));
+    if (d < 0.3) { const nx = f.x - ux * (0.3 - d), nz = f.z - uz * (0.3 - d), fl = floorAt(nx, nz, f.y + 0.48); if (fl && fl.y > f.y - 0.5) { f.x = nx; f.z = nz; } }
+  }
+  // what is ahead: a doorway or stair (green arrows), or a door painted shut (red sign)
+  if (marks) {
+    marks.mat.opacity = 0.6 + 0.3 * Math.sin(now / 260);
+    const fx = -Math.sin(f.yaw), fz = -Math.cos(f.yaw); let k = '';
+    for (const m of marks.list) {
+      const dx = m.a[0] - f.x, dz = m.a[1] - f.z, dd = Math.hypot(dx, dz);
+      m.sp.visible = dd > 0.9 && dd < 9 && Math.abs(m.y - f.y) < 2.5;             // only the nearby signs, and not right overhead
+      if (!k && dd < 3 && Math.abs(m.y - f.y) < 1.3 && (dd < 0.6 || (dx * fx + dz * fz) / dd > 0.5)) k = m.kind;
+    }
+    noSign.visible = false;
+    if (!k) for (const h of [0.97, 1.45]) {
+      const d = wallDist(f.x, f.y + h, f.z, fx, fz, 1.3);
+      if (d < 1.3 && wallHit) { k = 'no'; noSign.visible = true; noSign.position.set(f.x + fx * (d - 0.12), f.y + 1.45, f.z + fz * (d - 0.12)); break; }
+    }
+    hint(k);
+  }
+  // falling (off a step edge, or a wall walk)
+  // you stand on whatever is under any part of your feet, so narrow slots (the machicolations) do not swallow you
+  let under = null;
+  for (const [ox, oz] of [[0, 0], [0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22]]) { const q = floorAt(f.x + ox, f.z + oz, f.y + 0.05); if (q && (!under || q.y > under.y)) under = q; }
+  if (under && (f.vy > 0 || f.fallFrom !== null || under.y < f.y - 0.02)) {
+    if (f.fallFrom === null) f.fallFrom = f.y;
+    f.vy -= 9.8 * dt; f.y += f.vy * dt;
+    if (f.vy > 0) { const c = ceilAt(f.x, f.z, f.y + 1.0); if (c !== null && f.y + 1.78 > c) { f.y = c - 1.78; f.vy = 0; } }   // head against a ceiling
+    f.fallFrom = Math.max(f.fallFrom, f.y);
+    if (f.y <= under.y) {
+      const h = f.fallFrom - under.y; f.y = under.y; f.vy = 0; f.fallFrom = null;
+      if (h > 1.3) { ouch(h); f.eye = f.y + 0.75; } else if (h > 0.3) footstep(under.s, 1, false);
+    }
+  } else { f.fallFrom = null; f.vy = 0; }
+  if (f.hurt > 0) f.eye += (f.y + 1.62 - 0.85 * Math.min(1, f.hurt * 1.6) - f.eye) * Math.min(1, dt * 6);
+  else f.eye += (f.y + 1.62 - f.eye) * Math.min(1, dt * 14);
+  const moving = ml > 1e-5 && !reduce, bob = moving ? 0.025 * Math.abs(Math.sin(Math.PI * f.dist / 0.72)) : 0;
+  cam.position.set(f.x, f.eye + bob, f.z);
+  eul.set(-f.pitch, f.yaw, 0); cam.quaternion.setFromEuler(eul);
+  if (aud) {
+    const up = f.y > 3.2;
+    aud.birdsG.gain.setTargetAtTime(up ? 0.55 : f.y > -0.4 ? 0.35 : 0.6, ac.currentTime, 1.2);
+    aud.windG.gain.setTargetAtTime(up ? 0.16 : 0.025, ac.currentTime, 1.5);
+  }
+}
+
+// ---------- windows and doorways that look out on the model itself: when you are inside and one is near and in view,
+// the scene is drawn a second time from your own eye with everything up to the far face of that wall clipped away,
+// and the opening shows that picture (sampled at the same screen point), so what you see through it is what is
+// really out there. Further openings keep their painted view. ----------
+let wins = null, portalRT = null;
+const portalFr = new THREE.Frustum(), portalM = new THREE.Matrix4(), portalS = new THREE.Sphere(), portalV = new THREE.Vector3(), portalSize = new THREE.Vector2();
+const portalMat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, res: { value: new THREE.Vector2(1, 1) } },
+  vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform sampler2D t; uniform vec2 res; void main(){ gl_FragColor = linearToOutputTexel(texture2D(t, gl_FragCoord.xy / res)); }' });
+function setupWins() {
+  if (!grid) grid = buildGrid();
+  wins = (Vimianzo.POI.wins || []).map(w => {
+    const [x, y, z] = w.c, [nx, nz] = w.n;
+    // march out through the wall (its faces, and the dark opening on the outside face) to the first open air
+    let t = 0, last = 0;
+    for (let i = 0; i < 10; i++) { const d = wallDist(x + nx * t, y, z + nz * t, nx, nz, 3); if (t + d > 2.6 || (d > 0.6 && t > 0.05)) break; last = t + d; t = last + 0.005; }
+    const k = last + 0.04, plane = new THREE.Plane(new THREE.Vector3(nx, 0, nz), -(nx * (x + nx * k) + nz * (z + nz * k)));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w.w, w.h), portalMat);
+    m.position.set(x, y, z); m.rotation.y = Math.atan2(-nx, -nz); m.visible = false; m.renderOrder = 1; scene.add(m);
+    return { x, y, z, nx, nz, r: Math.hypot(w.w, w.h) / 2, plane, m, k };
+  });
+}
+function portalPass() {
+  if (!(free || walk)) { if (wins) wins.forEach(w => (w.m.visible = false)); return; }
+  if (!wins) setupWins();
+  cam.updateMatrixWorld(); portalM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); portalFr.setFromProjectionMatrix(portalM);
+  let best = null, bd = 14;
+  for (const w of wins) {
+    w.m.visible = false;
+    const vx = w.x - cam.position.x, vy = w.y - cam.position.y, vz = w.z - cam.position.z, d = Math.hypot(vx, vy, vz);
+    if (d > bd || vx * w.nx + vz * w.nz < 0.05) continue;            // only from the room side
+    if (!portalFr.intersectsSphere(portalS.set(portalV.set(w.x, w.y, w.z), w.r))) continue;
+    best = w; bd = d;
+  }
+  if (!best) return;
+  renderer.getDrawingBufferSize(portalSize);
+  const W = Math.max(2, portalSize.x >> 1), H = Math.max(2, portalSize.y >> 1);
+  if (!portalRT) portalRT = new THREE.WebGLRenderTarget(W, H);
+  else if (portalRT.width !== W || portalRT.height !== H) portalRT.setSize(W, H);
+  const auto = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+  renderer.setRenderTarget(portalRT); renderer.clippingPlanes = [best.plane]; renderer.render(scene, cam);
+  renderer.setRenderTarget(null); renderer.clippingPlanes = []; renderer.shadowMap.autoUpdate = auto;
+  portalMat.uniforms.t.value = portalRT.texture; portalMat.uniforms.res.value.copy(portalSize);
+  // openings in the same wall share the clipped picture
+  for (const w of wins) if (w === best || (w.nx * best.nx + w.nz * best.nz > 0.999 && Math.abs(w.plane.constant - best.plane.constant) < 0.15)) w.m.visible = true;
+}
+
+// "Información": the page text, in a full-screen panel over the model
+const info = document.getElementById('info'), infoBtn = document.getElementById('infoBtn');
+function setInfo(on) { info.hidden = !on; if (on) { stopSpeech(); panel.hidden = true; document.getElementById('iClose').focus(); } else infoBtn.focus(); }
+infoBtn.addEventListener('click', () => setInfo(true));
+document.getElementById('iClose').addEventListener('click', () => setInfo(false));
+addEventListener('keydown', e => { if (e.key === 'Escape' && !info.hidden) setInfo(false); });
+
+// ---------- language selector: Spanish or Galician for the whole page, the guide, the walk and the voices ----------
+const UIT = {
+  es: { sub: 'Planta del Catastro, alturas y terreno del LiDAR del IGN, detalles según fotografías. Arrastra para girar, usa la rueda o pellizca para acercar.',
+    history: 'Historia', court: 'Patio de armas', top: 'Planta', sun: 'Sol',
+    walk: 'Paseo a pie', info: 'Información', gate: 'Entrada y puente', keep: 'Torre del homenaje', east: 'Torre este', ortho: 'Ortofoto en el suelo', solo: 'Solo ortofoto', spin: 'Girar', lang: 'Idioma',
+    free: 'Explorar', fexit: 'Salir', fhelp: 'W A S D o flechas para andar · Q E o ← → para girar · Mayús para correr · Espacio para saltar · arrastra para mirar · las flechas verdes marcan puertas y escaleras · ¡cuidado con los bordes!', fdoor: 'Puerta: camina hacia ella para entrar', fstair: 'Escalera', fno: 'Por esta puerta no se puede pasar', narr: 'Narración', exit: 'Salir del paseo', look: 'Arrastra para mirar alrededor', end: 'Fin del paseo', back: 'Volver al modelo', pause: 'Pausa', resume: 'Seguir',
+    iclose: 'Cerrar información', canvas: 'Modelo 3D del Castelo de Vimianzo: arrastra para girar, rueda o pellizco para acercar' },
+  gl: { sub: 'Planta do Catastro, alturas e terreo do LiDAR do IGN, detalles segundo fotografías. Arrastra para xirar, usa a roda ou belisca para achegar.',
+    history: 'Historia', court: 'Patio de armas', top: 'Planta', sun: 'Sol',
+    walk: 'Paseo a pé', info: 'Información', gate: 'Entrada e ponte', keep: 'Torre da homenaxe', east: 'Torre leste', ortho: 'Ortofoto no chan', solo: 'Só ortofoto', spin: 'Xirar', lang: 'Lingua',
+    free: 'Explorar', fexit: 'Saír', fhelp: 'W A S D ou frechas para andar · Q E ou ← → para xirar · Maiús para correr · Espazo para saltar · arrastra para mirar · as frechas verdes marcan portas e escaleiras · coidado cos bordos!', fdoor: 'Porta: camiña cara a ela para entrar', fstair: 'Escaleira', fno: 'Por esta porta non se pode pasar', narr: 'Narración', exit: 'Saír do paseo', look: 'Arrastra para mirar arredor', end: 'Fin do paseo', back: 'Volver ao modelo', pause: 'Pausa', resume: 'Seguir',
+    iclose: 'Pechar información', canvas: 'Modelo 3D do Castelo de Vimianzo: arrastra para xirar, roda ou belisco para achegar' },
+  en: { sub: 'Plan from the Spanish Land Registry, heights and terrain from IGN LiDAR, details from photographs. Drag to turn, use the wheel or pinch to zoom.',
+    history: 'History', court: 'Parade ground', top: 'Plan', sun: 'Sun',
+    walk: 'Walk-through', info: 'Information', gate: 'Entrance and bridge', keep: 'Keep', east: 'East tower', ortho: 'Orthophoto on the ground', solo: 'Orthophoto only', spin: 'Rotate', lang: 'Language',
+    free: 'Explore', fexit: 'Exit', fhelp: 'W A S D or arrow keys to walk · Q E or ← → to turn · Shift to run · Space to jump · drag to look · green arrows mark doors and stairs · mind the edges!', fdoor: 'Door: walk into it to go in', fstair: 'Stairs', fno: 'You cannot go through this door', narr: 'Narration', exit: 'Leave the walk', look: 'Drag to look around', end: 'End of the walk', back: 'Back to the model', pause: 'Pause', resume: 'Resume',
+    iclose: 'Close information', canvas: '3D model of Vimianzo Castle: drag to turn, wheel or pinch to zoom' }
+};
+const langSel = document.getElementById('langSel');
+function setLang(l) {
+  tourLang = l; langSel.value = l; document.documentElement.lang = l;
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = UIT[l][el.dataset.t]; });
+  document.querySelectorAll('main[data-l]').forEach(m => { m.hidden = m.dataset.l !== l; });
+  document.getElementById('iClose').setAttribute('aria-label', UIT[l].iclose); cv.setAttribute('aria-label', UIT[l].canvas);
+  if (walk) { wPause.textContent = walk.paused ? UIT[l].resume : UIT[l].pause; if (walk.cap !== undefined && !wCap.hidden) say(walk.cap); }
+  if (tourKey && !panel.hidden) showTour(tourKey); else stopSpeech();
+  try { localStorage.setItem('vimianzo-lang', l); } catch (e) {}
+}
+langSel.addEventListener('change', () => setLang(langSel.value));
+{ let l = null; try { l = localStorage.getItem('vimianzo-lang'); } catch (e) {}
+  if (!l) l = /^gl/i.test(navigator.language || '') ? 'gl' : /^es/i.test(navigator.language || '') ? 'es' : /^en/i.test(navigator.language || '') ? 'en' : 'es';
+  if (l !== 'es' && UIT[l]) setLang(l); }
+
+function size() {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  renderer.setSize(w, h, false); cam.aspect = w / h;
+  // with the guide panel open on a wide screen, centre the view in the free area to its left
+  const g = document.getElementById('guide'), pw = (!g.hidden && w > 640) ? g.offsetWidth + 24 : 0;
+  if (pw) cam.setViewOffset(w + pw, h, pw, 0, w, h); else cam.clearViewOffset();
+  cam.updateProjectionMatrix();
+}
+new MutationObserver(size).observe(document.getElementById('guide'), { attributes: true, attributeFilter: ['hidden'] });
+const ro = new ResizeObserver(size); ro.observe(cv); size();
+function loop() {
+  if (anim) {
+    anim.k = Math.max(anim.k, Math.min(1, (performance.now() - anim.s) / 1400));
+    const e = anim.k < 0.5 ? 2 * anim.k * anim.k : 1 - (-2 * anim.k + 2) ** 2 / 2;
+    cam.position.lerpVectors(anim.p0, anim.p1, e); ctl.target.lerpVectors(anim.t0, anim.t1, e);
+    if (anim.k >= 1) anim = null;
+  }
+  if (walk && route) stepWalk(); else if (free) stepFree(); else ctl.update();
+  portalPass();
+  renderer.render(scene, cam); requestAnimationFrame(loop);
+}
+loop();
+document.getElementById('load').remove();
+}
+</script>
+</body>
+</html>
