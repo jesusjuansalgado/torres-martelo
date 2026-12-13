@@ -307,8 +307,17 @@
       // opening is left in the floor of the gallery (machicolation), through which the sky shows from below
       const [px, pz] = along(e, e.L / 2, proj - 0.2);
       if (!opts.corners) {                                      // (round a closed top, the keep, parapet and lintel course are built as mitred rings: see parapetRing)
-        if (opts.merlons !== 'square') box('stone', e.L + 0.5, ph, 0.4, px, y, pz, e.ry);   // parapet (square merlons rise from the walk instead)
-        { const [lx, lz] = along(e, e.L / 2, proj - 0.18); box('stone2', e.L + 0.5, 0.12, 0.5, lx, y - 0.12, lz, e.ry); }   // lintel course under the parapet
+        // at an end against a tower, the parapet runs on until it is buried in the tower, whatever the angle the
+        // tower face makes with the wall (else a gap opens between them); at a free corner it just overlaps 25 cm
+        // (each line through the parapet's thickness runs on until it meets the tower; where the tower stands back from
+        // the parapet's outer face only the inner lines meet it, and the parapet butts against its face)
+        const ext = dir => { let best = 0.25;
+          for (const o of [0.05, 0.25, 0.45, proj + 0.02]) for (let d = 0.2; d <= 2.5; d += 0.05) {
+            const [x, z] = along(e, dir < 0 ? -d : e.L + d, o); if (inAny(x, z)) { best = Math.max(best, d + 0.05); break; } }
+          return best; };
+        const eA = ext(-1), eB = ext(1), Lp = e.L + eA + eB, tc = e.L / 2 + (eB - eA) / 2;
+        { const [qx, qz] = along(e, tc, proj - 0.2); if (opts.merlons !== 'square') box('stone', Lp, ph, 0.4, qx, y, qz, e.ry); }   // parapet (square merlons rise from the walk instead)
+        { const [lx, lz] = along(e, tc, proj - 0.18); box('stone2', Lp, 0.12, 0.5, lx, y - 0.12, lz, e.ry); }   // lintel course under the parapet
       }
       for (let k = 0; k < n; k++) { const [cx, cz] = along(e, (k + 0.5) * e.L / n, (proj - 0.43) / 2 - 0.05); box('stone2', 0.32, 0.12, proj - 0.33, cx, y - 0.12, cz, e.ry); }   // corbel heads bridge the gap
       if (opts.merlons === 'none') return;                      // plain parapet
