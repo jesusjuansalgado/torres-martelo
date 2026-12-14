@@ -681,7 +681,7 @@
       const e = edgesOf(DATA.towerW).find(e => Math.abs(e.b[0] + 14.5) < 0.05 && Math.abs(e.a[0] + 11.9) < 0.05);   // the stretch the wall walk abuts
       const t = (-13.6 - e.a[0]) / e.dx;
       opening(e, t, Hs.walk, 0.95, Hs.towerW - 0.3 - Hs.walk - 0.05, 'rect');
-      (POI.games || (POI.games = [])).push({ id: 'trabuquete', y: Hs.walk, at: along(e, t, 0), front: along(e, t, 0.9) });   // the trebuchet game opens at this door, off the wall walk over the western fields (Explore)
+      (POI.games || (POI.games = [])).push({ id: 'emisario', y: Hs.walk, at: along(e, t, 0), front: along(e, t, 0.9) });   // the messenger game opens at this door, off the wall walk (Explore)
     }
 
     // keep (torre da homenaxe): three-tier corbels, projecting parapet, diamond merlons
@@ -1283,11 +1283,11 @@
         framedWindow(ef, T(0.33), Hs.east - 1.6, 0.5, 0.6);
         // upper door from the walkway into the tower: an open, dark doorway with no leaf to be seen (courtyard photo)
         opening(ef, T(0.62), TH, 0.85, 1.95, 'rect');
-        (POI.games || (POI.games = [])).push({ id: 'torre', y: TH, at: along(ef, T(0.62), 0), front: along(ef, T(0.62), 0.75) });   // the defend-the-tower game opens at this door (Explore)
+        (POI.games || (POI.games = [])).push({ id: 'sortija', y: TH, at: along(ef, T(0.62), 0), front: along(ef, T(0.62), 0.75) });   // the ring-tilt game opens at this door (Explore)
         // low door at courtyard level in the face of the walkway, a round-headed stone over it, open and dark, no leaf (courtyard photo)
         const fe = Object.assign({}, ef, { a: [ef.a[0] + ef.ox * ww, ef.a[1] + ef.oz * ww] });
         opening(fe, T(0.74), 0, 0.85, 1.7, 'arch');
-        (POI.games || (POI.games = [])).push({ id: 'sortija', at: along(fe, T(0.74), 0), front: along(fe, T(0.74), 1.1) });   // the ring-tilt game opens at this door (Explore)
+        (POI.games || (POI.games = [])).push({ id: 'torre', at: along(fe, T(0.74), 0), front: along(fe, T(0.74), 1.1) });   // the defend-the-tower game opens at this door (Explore)
         { const [lx, lz] = along(fe, T(0.4), 0.05); box('dark', 0.42, 0.3, 0.06, lx, 1.2, lz, ef.ry); }    // small box on the wall
         { const [lx, lz] = along(fe, T(0.65), 0.6); box('rust', 0.13, 0.85, 0.13, lx, 0, lz, ef.ry); const [mx, mz] = along(fe, T(0.86), 0.6); box('rust', 0.13, 0.85, 0.13, mx, 0, mz, ef.ry); }
         // the old stone trough lying in the courtyard in front of it (photos): one long, rough granite block with rounded
@@ -1431,7 +1431,7 @@
       for (let i = 0; i < 3; i++) { const [px, pz] = at(-(gw / 2 + pw) - 0.05, oc + 0.2 - i * 0.2); box('leaf1', 0.1, 0.9 - i * 0.2, 0.3, px, yb + gH - 0.8 + i * 0.2, pz, ry); }   // ivy spilling down one side
       { const [gx, gz] = at(gw / 2 - 0.06, oc - gd / 2 - 0.45); bars(gx, yb, gz, ry + Math.PI / 2, 0.9, 2.0); }   // grille swung open, back against the inside
       // (the low walls either side of the gatehouse are the parapet of the terrace wall, built with it)
-      { const [bx, bz] = at(-1.75, -0.75); box('white', 0.5, 0.82, 0.42, bx, yb, bz, ry); box('green', 0.54, 0.08, 0.46, bx, yb + 0.82, bz, ry); }   // litter bin
+      { const [bx, bz] = at(-1.75, oc - gd / 2 - 0.23), by = ground(bx, bz); box('white', 0.5, 0.82, 0.42, bx, by - 0.05, bz, ry); box('green', 0.54, 0.08, 0.46, bx, by + 0.77, bz, ry); POI.bin = [bx, by, bz]; }   // litter bin, back against the inner face of the parapet
       // bridge out along the path until clear of the moat
       let L = 2; while (L < 14 && (inside(G[0] + ux * L, G[1] + uz * L, DATA.moat) || ground(G[0] + ux * L, G[1] + uz * L) < groundL(G[0] + ux * L, G[1] + uz * L) - 0.15)) L += 0.25; L += 0.8;   // over the drop to the far bank
       const B0 = oc + gd / 2, LL = L + 0.4 - B0;                       // the deck: from the gate's outer face to the far bank

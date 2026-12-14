@@ -1,7 +1,8 @@
 // "The greedy cow": an original maze game for the model, written from scratch. The cow grazes her way round a maze of
 // granite walls in the castle grounds while four farmers come out of the barn to catch her. Eating fills her moo; a
-// full moo (Space) stuns the farmers near her for a few seconds. Four-leaf clovers fill it at once; now and then an
-// apple appears. Opened from a door in Explore: Vaca.open({ lang, onClose }).
+// full moo (Space) stuns the farmers near her for a few seconds. The four-leaf clovers in the corners turn her into a
+// bull for a while: the farmers run, and the bull bowls over any it reaches (back to the barn, for points). Now and
+// then an apple appears. Opened from a door in Explore: Vaca.open({ lang, onClose }).
 (function () {
   'use strict';
   const TS = 40, OX = 20, OY = 10, W = 960, H = 540;
@@ -27,22 +28,22 @@
   const BARN = [[10, 5], [11, 5], [12, 5], [11, 5]];
   const TX = {
     es: { title: 'La vaca golosa', sub: 'Cómete toda la hierba sin que te atrapen',
-      intro: 'Un juego imaginado en el recinto del castillo: eres una vaca con mucha hambre. Cómete todas las matas de hierba mientras cuatro labradores salen del establo para atraparte. Al comer se llena tu mugido: cuando esté lleno, pulsa Espacio y un gran ¡MUUU! deja aturdidos un rato a los labradores cercanos. Los tréboles de cuatro hojas lo llenan de golpe.',
+      intro: 'Un juego imaginado en el recinto del castillo: eres una vaca con mucha hambre. Cómete todas las matas de hierba mientras cuatro labradores salen del establo para atraparte. Al comer se llena tu mugido: cuando esté lleno, pulsa Espacio y un gran ¡MUUU! deja aturdidos un rato a los labradores cercanos. Y si comes un trébol de cuatro hojas de las esquinas te conviertes en toro durante unos segundos: los labradores huyen y puedes llevártelos por delante.',
       keys: 'Flechas o W A S D para moverte · Espacio para mugir · en el móvil, desliza el dedo o usa los botones',
       start: 'Empezar', score: n => `Puntos: ${n}`, lives: 'Vacas', level: n => `Prado ${n}`, moo: 'Mugido',
-      caught: '¡Te han atrapado!', clear: '¡Prado limpio! Al siguiente…', over: 'Fin: los labradores te llevan al establo.', mooing: '¡MUUUU!',
+      caught: '¡Te han atrapado!', clear: '¡Prado limpio! Al siguiente…', over: 'Fin: los labradores te llevan al establo.', mooing: '¡MUUUU!', bull: '¡Toro bravo!',
       again: 'Jugar otra vez', close: 'Cerrar', mooB: 'Mugir' },
     gl: { title: 'A vaca lambona', sub: 'Cómete toda a herba sen que te collan',
-      intro: 'Un xogo imaxinado no recinto do castelo: es unha vaca con moita fame. Cómete todas as matas de herba mentres catro labregos saen da corte para collerte. Ao comer énchese o teu mungido: cando estea cheo, preme Espazo e un gran MUUU! deixa atordados un anaco aos labregos próximos. Os trevos de catro follas énchenno dunha vez.',
+      intro: 'Un xogo imaxinado no recinto do castelo: es unha vaca con moita fame. Cómete todas as matas de herba mentres catro labregos saen da corte para collerte. Ao comer énchese o teu mungido: cando estea cheo, preme Espazo e un gran MUUU! deixa atordados un anaco aos labregos próximos. E se comes un trevo de catro follas das esquinas convérteste en touro durante uns segundos: os labregos foxen e podes levalos por diante.',
       keys: 'Frechas ou W A S D para moverte · Espazo para mungir · no móbil, esvara o dedo ou usa os botóns',
       start: 'Comezar', score: n => `Puntos: ${n}`, lives: 'Vacas', level: n => `Prado ${n}`, moo: 'Mungido',
-      caught: 'Collérante!', clear: 'Prado limpo! Ao seguinte…', over: 'Fin: os labregos lévante á corte.', mooing: 'MUUUU!',
+      caught: 'Collérante!', clear: 'Prado limpo! Ao seguinte…', over: 'Fin: os labregos lévante á corte.', mooing: 'MUUUU!', bull: 'Touro bravo!',
       again: 'Xogar outra vez', close: 'Pechar', mooB: 'Mungir' },
     en: { title: 'The greedy cow', sub: 'Eat all the grass without getting caught',
-      intro: 'An imagined game in the castle grounds: you are a very hungry cow. Eat every tuft of grass while four farmers come out of the barn to catch you. Eating fills your moo: when it is full, press Space and a great MOOO! leaves the farmers near you dazed for a while. Four-leaf clovers fill it at once.',
+      intro: 'An imagined game in the castle grounds: you are a very hungry cow. Eat every tuft of grass while four farmers come out of the barn to catch you. Eating fills your moo: when it is full, press Space and a great MOOO! leaves the farmers near you dazed for a while. And eat a four-leaf clover from a corner to turn into a bull for a few seconds: the farmers flee and you can bowl them over.',
       keys: 'Arrows or W A S D to move · Space to moo · on a phone, swipe or use the buttons',
       start: 'Start', score: n => `Score: ${n}`, lives: 'Cows', level: n => `Meadow ${n}`, moo: 'Moo',
-      caught: 'Caught!', clear: 'Meadow cleared! On to the next…', over: 'Game over: the farmers lead you back to the barn.', mooing: 'MOOOO!',
+      caught: 'Caught!', clear: 'Meadow cleared! On to the next…', over: 'Game over: the farmers lead you back to the barn.', mooing: 'MOOOO!', bull: 'Raging bull!',
       again: 'Play again', close: 'Close', mooB: 'Moo' }
   };
   const css = `
@@ -61,7 +62,7 @@
 .vac button:focus-visible{outline:3px solid #1f9d55;outline-offset:2px}`;
 
   let root, cv, cx, el = {}, lang = 'es', onClose = null, raf = 0, lastT = 0, bg = null;
-  let st = 'intro', grid, left = 0, score = 0, lives = 3, lvl = 1, moo = 0, cow, farmers = [], pause = 0, banner = '', bannerT = 0, time = 0, apple = null, eaten = 0, mooFx = 0, want = null;
+  let st = 'intro', grid, left = 0, score = 0, lives = 3, lvl = 1, moo = 0, cow, farmers = [], pause = 0, banner = '', bannerT = 0, time = 0, apple = null, eaten = 0, mooFx = 0, want = null, bull = 0, combo = 0, pops = [];
   const DIRS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
   const cell = (c, r) => (r >= 0 && r < ROWS && c >= 0 && c < COLS) ? grid[r][c] : '#';
   const cowCan = (c, r) => !'#-B'.includes(cell(c, r));
@@ -137,7 +138,7 @@
     const sp = 2.7 + 0.3 * Math.min(5, lvl - 1);   // the cow runs at 4.6 squares a second
     farmers = BARN.map((b, i) => Object.assign(mover(...b), { i, sp: sp - (i === 3 ? 0.3 : 0), wait: 2.5 + i * 3, stun: 0, col: ['#c0392b', '#2e6fb5', '#d98e04', '#6b3fa0'][i] }));
     farmers[3].from = [11, 6 - 1]; farmers[3].to = farmers[3].from.slice();
-    want = null; time = 0;
+    want = null; time = 0; bull = 0;
   }
   function start() { st = 'play'; score = 0; lives = 3; lvl = 1; moo = 0; newMeadow(); pause = 1.2; banner = TX[lang].level(1); bannerT = 1.2; el['.go'].hidden = true; cv.focus(); }
   function doMoo() {
@@ -180,6 +181,7 @@
     if (st !== 'play') return;
     if (pause > 0) { pause -= dt; return; }
     time += dt;
+    if (bull > 0) { bull -= dt; if (bull <= 0) { bull = 0; for (const f of farmers) f.fear = false; } }
     // the cow: turn back at once; otherwise take the wanted way at the next square, or keep going
     if (want && cow.t < 1 && want[0] === -cow.dir[0] && want[1] === -cow.dir[1] && (cow.dir[0] || cow.dir[1])) { const f = cow.from; cow.from = cow.to; cow.to = f; cow.t = 1 - cow.t; cow.dir = want; }
     if (cow.t >= 1 && cow.from[0] === cow.to[0] && cow.from[1] === cow.to[1]) cow.t = 1;
@@ -195,15 +197,15 @@
     for (const f of farmers) {
       if (f.wait > 0) { f.wait -= dt; continue; }
       if (f.stun > 0) { f.stun -= dt; continue; }
-      stepMover(f, f.sp, dt, m => {
-        const [c, r] = m.from, tg = farmerTarget(f), D = field(tg[0], tg[1]);
+      stepMover(f, f.fear ? f.sp * 0.55 : f.sp, dt, m => {
+        const [c, r] = m.from, tg = f.fear ? cow.to : farmerTarget(f), D = field(tg[0], tg[1]), sg = f.fear ? -1 : 1;
         let best = null, bd = 1e9;
         for (const d of [[0, -1], [-1, 0], [0, 1], [1, 0]]) {
           const n = c + d[0], k = r + d[1];
           if (cell(n, k) === '#') continue;
           if (inBarn(n, k) && !inBarn(c, r)) continue;                                   // once out, they stay out
           if (d[0] === -m.dir[0] && d[1] === -m.dir[1] && (m.dir[0] || m.dir[1])) continue;   // no turning back
-          const v = D[k][n] + (f.i === 3 ? Math.random() * 3 : 0);
+          const v = sg * D[k][n] + (f.i === 3 || f.fear ? Math.random() * 3 : 0);
           if (v < bd) { bd = v; best = d; }
         }
         if (!best) for (const d of [[0, -1], [-1, 0], [0, 1], [1, 0]]) if (cell(c + d[0], r + d[1]) !== '#' && !(inBarn(c + d[0], r + d[1]) && !inBarn(c, r))) { best = d; break; }
@@ -213,24 +215,52 @@
     // caught?
     const [x0, y0] = pos(cow);
     for (const f of farmers) {
-      if (f.stun > 0 || f.wait > 0) continue; const [fx, fy] = pos(f);
+      if (f.wait > 0) continue; const [fx, fy] = pos(f);
+      if (f.fear && Math.hypot(fx - x0, fy - y0) < 0.75) {   // the bull bowls him over: back to the barn
+        const pts = 200 * 2 ** Math.min(3, combo++); score += pts; pops.push({ x: fx, y: fy, t: 1.2, txt: '+' + pts });
+        Object.assign(f, mover(...BARN[f.i]), { wait: 2.5, fear: false, stun: 0 }); continue;
+      }
+      if (f.stun > 0) continue;
       if (Math.hypot(fx - x0, fy - y0) < 0.62) {
         lives--; if (lives <= 0) { st = 'over'; el['.go'].hidden = false; el['.go'].textContent = TX[lang].again; el['.go'].focus(); return; }
         banner = TX[lang].caught; bannerT = 1.6; pause = 1.6; place(); return;
       }
     }
     if (apple) { apple.t -= dt; if (apple.t <= 0) apple = null; }
+    for (const q of pops) q.t -= dt; pops = pops.filter(q => q.t > 0);
+  }
+  function toBull() {
+    bull = Math.max(3.5, 8 - 0.8 * (lvl - 1)); combo = 0; banner = TX[lang].bull; bannerT = 1.2;
+    for (const f of farmers) if (f.wait <= 0 && !inBarn(...f.to)) {
+      f.fear = true;
+      if (f.t < 1 && (f.dir[0] || f.dir[1])) { const a = f.from; f.from = f.to; f.to = a; f.t = 1 - f.t; f.dir = [-f.dir[0], -f.dir[1]]; }   // turn and run
+    }
   }
   function graze(c, r) {
     const ch = grid[r][c];
     if (ch === '.') { grid[r][c] = ' '; score += 10; left--; eaten++; moo = Math.min(1, moo + 1 / 28); }
-    else if (ch === 'o') { grid[r][c] = ' '; score += 50; left--; moo = 1; }
+    else if (ch === 'o') { grid[r][c] = ' '; score += 50; left--; toBull(); }
     if (eaten === 70 && !apple) apple = { c: START[0], r: START[1], t: 9 }, eaten++;
     if (apple && apple.c === c && apple.r === r) { score += 200; apple = null; }
     if (!left) { lvl++; banner = TX[lang].clear; bannerT = 1.8; pause = 1.8; newMeadow(); }
   }
   // ---------- drawing ----------
+  function drawBull(g, x, y, face) {
+    g.save(); g.translate(x, y); g.scale(face < 0 ? -1.2 : 1.2, 1.2);
+    const bob = Math.sin(time * 18) * 1.5;
+    g.fillStyle = '#2b1d14'; g.beginPath(); g.ellipse(-3, 2 + bob, 16, 10, 0, 0, 7); g.fill();
+    g.beginPath(); g.ellipse(4, -2 + bob, 9, 9, 0, 0, 7); g.fill();                                   // the hump
+    g.fillStyle = '#3a2618'; g.beginPath(); g.ellipse(12, -3, 8, 7, 0, 0, 7); g.fill();               // head, lowered
+    g.fillStyle = '#5a3b2a'; g.beginPath(); g.ellipse(17, 0, 5, 4, 0, 0, 7); g.fill();
+    g.fillStyle = '#ff3b2a'; g.beginPath(); g.arc(13, -6, 1.8, 0, 7); g.fill();                       // angry eye
+    g.strokeStyle = '#f1e6c8'; g.lineWidth = 3; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(8, -9); g.quadraticCurveTo(4, -18, 12, -20); g.moveTo(14, -9); g.quadraticCurveTo(22, -14, 24, -20); g.stroke();   // long horns
+    g.strokeStyle = '#c9a24a'; g.lineWidth = 1.5; g.beginPath(); g.arc(19, 1, 2.5, 0, 7); g.stroke();   // nose ring
+    g.fillStyle = 'rgba(255,255,255,.6)'; for (let k = 0; k < 2; k++) { const a = (time * 3 + k * 0.5) % 1; g.beginPath(); g.arc(24 + a * 10, 2 - a * 4, 2 + a * 3, 0, 7); g.fill(); }   // snorts
+    g.restore();
+  }
   function drawCow(g, x, y, face) {
+    if (bull > 0 && (bull > 1.5 || Math.floor(time * 8) % 2)) return drawBull(g, x, y, face);
     g.save(); g.translate(x, y); g.scale(face < 0 ? -1 : 1, 1);
     const bob = st === 'play' && pause <= 0 ? Math.sin(time * 14) * 1.2 : 0;
     g.fillStyle = '#f4f1ea'; g.beginPath(); g.ellipse(-3, 2 + bob, 15, 10, 0, 0, 7); g.fill();
@@ -243,11 +273,12 @@
     g.restore();
   }
   function drawFarmer(g, f, x, y) {
-    const stun = f.stun > 0;
-    g.fillStyle = f.col; g.fillRect(x - 8, y - 6, 16, 16);                                            // shirt
+    const stun = f.stun > 0, fear = f.fear && bull > 0;
+    g.fillStyle = fear ? (bull < 1.5 && Math.floor(time * 8) % 2 ? '#f3efe6' : '#7fa7c9') : f.col; g.fillRect(x - 8, y - 6, 16, 16);                                            // shirt
     g.fillStyle = '#e2b48c'; g.beginPath(); g.arc(x, y - 10, 7, 0, 7); g.fill();
     g.fillStyle = '#d9bf6a'; g.beginPath(); g.ellipse(x, y - 14, 12, 4, 0, 0, 7); g.fill(); g.fillRect(x - 6, y - 21, 12, 7);   // straw hat
     g.fillStyle = '#3b2a17'; g.fillRect(x - 6, y + 10, 4, 6); g.fillRect(x + 2, y + 10, 4, 6);
+    if (fear) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x - 3, y - 10, 2.6, 0, 7); g.arc(x + 3, y - 10, 2.6, 0, 7); g.fill(); g.fillStyle = '#7fb8ff'; g.beginPath(); g.arc(x + 9, y - 6 + Math.sin(time * 9) * 2, 2, 0, 7); g.fill(); }   // wide eyes and a sweat drop
     if (stun) { g.fillStyle = '#f1d24a'; for (let k = 0; k < 3; k++) { const a = time * 5 + k * 2.1; g.beginPath(); g.arc(x + Math.cos(a) * 12, y - 24 + Math.sin(a) * 4, 2.5, 0, 7); g.fill(); } }
   }
   function draw() {
@@ -265,6 +296,8 @@
       const [x, y] = pos(cow), X = OX + x * TS + TS / 2, Y = OY + y * TS + TS / 2;
       if (mooFx > 0) { g.strokeStyle = `rgba(255,255,255,${mooFx})`; g.lineWidth = 4; for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(X, Y, (1 - mooFx) * 160 + k * 18, 0, 7); g.stroke(); } }
       drawCow(g, X, Y, cow.face);
+      g.font = '700 20px "Alegreya Sans",sans-serif'; g.fillStyle = '#ffe27a';
+      for (const q of pops) g.fillText(q.txt, OX + q.x * TS + 2, OY + q.y * TS - (1.2 - q.t) * 30);
     } else drawCow(g, OX + START[0] * TS + TS / 2, OY + START[1] * TS + TS / 2, 1);
     // the panel over the top wall
     g.fillStyle = 'rgba(29,40,42,.78)'; g.fillRect(OX, OY, COLS * TS, TS); g.fillStyle = '#f3efe6'; g.font = '700 19px "Alegreya Sans",sans-serif';
@@ -285,5 +318,5 @@
   }
   function close() { if (!root || root.hidden) return; cancelAnimationFrame(raf); root.hidden = true; if (onClose) onClose(); }
   function setLang(l) { if (TX[l]) { lang = l; if (root && !root.hidden) texts(); } }
-  window.Vaca = { open, close, setLang, get isOpen() { return !!root && !root.hidden; }, _t: { state: () => ({ farmers: farmers.map(f => [f.to, +f.wait.toFixed(1), +f.stun.toFixed(1)]), cow: cow && cow.to, time: +time.toFixed(1), score, lives, moo: +moo.toFixed(2) }), MAP, field: (c, r) => { grid = MAP.map(x => x.slice()); return field(c, r); } } };
+  window.Vaca = { open, close, setLang, get isOpen() { return !!root && !root.hidden; }, _t: { state: () => ({ farmers: farmers.map(f => [f.to, +f.wait.toFixed(1), +f.stun.toFixed(1)]), cow: cow && cow.to, time: +time.toFixed(1), score, lives, moo: +moo.toFixed(2), bull: +bull.toFixed(1), fear: farmers.map(f => !!f.fear) }), bull: () => toBull(), MAP, field: (c, r) => { grid = MAP.map(x => x.slice()); return field(c, r); } } };
 })();
