@@ -16,7 +16,7 @@
   const at = (r, c) => (r >= 0 && r < N && c >= 0 && c < N && OK[r * N + c]) ? r * N + c : -1;
   const EMPTY = 0, REB = 1, OFF = 2, LIMIT = 40;          // LIMIT: moves the irmandiños have to take the fortress
 
-  let START = [2 * N + 2, 2 * N + 4];
+  let START = [1 * N + 2, 1 * N + 4];   // the captains start inside, leaving the fortress's front row free: many first moves
   function initial() {
     const b = new Int8Array(N * N);
     for (let i = 0; i < N * N; i++) if (OK[i] && !inFort[i]) b[i] = REB;
@@ -127,6 +127,9 @@
         'Ganan los irmandiños si ocupan los 9 puntos de la fortaleza o si encierran a los dos capitanes sin movimiento.',
         'Ganan los capitanes si capturan tantos irmandiños que quedan menos de 9, si los irmandiños ya no pueden moverse o si pasan 40 movimientos de los irmandiños sin que tomen la fortaleza: llegan refuerzos y se levanta el asedio.',
         'Las diagonales solo valen donde están dibujadas.'],
+      goalR: 'Tu objetivo: llena los 9 puntos del castillo (el cuadro de arriba) en 40 movimientos. Aro verde: pieza que puedes mover. Aro rojo: pieza que un capitán puede capturar.',
+      goalO: 'Tu objetivo: captura irmandiños saltando sobre ellos y aguanta 40 movimientos sin que llenen el castillo. Aro verde: capitán que puedes mover.',
+      stuck: 'Esa pieza no puede moverse ahora: elige una con aro verde.',
       reb: 'Jugar con los irmandiños', off: 'Jugar con los capitanes', choose: '¿Con quién juegas?',
       you: 'Tu turno: elige una pieza y luego su destino', think: 'El rival piensa…', must: 'Tienes que capturar', cont: 'Sigue saltando',
       rebWin: 'Los irmandiños toman la fortaleza.', offWin: 'Los capitanes resisten el asalto.', won: '¡Has ganado!', lost: 'Has perdido.',
@@ -139,6 +142,9 @@
         'Gañan os irmandiños se ocupan os 9 puntos da fortaleza ou se encerran os dous capitáns sen movemento.',
         'Gañan os capitáns se capturan tantos irmandiños que quedan menos de 9, se os irmandiños xa non poden moverse ou se pasan 40 movementos dos irmandiños sen que tomen a fortaleza: chegan reforzos e levántase o asedio.',
         'As diagonais só valen onde están debuxadas.'],
+      goalR: 'O teu obxectivo: enche os 9 puntos do castelo (o cadro de arriba) en 40 movementos. Aro verde: peza que podes mover. Aro vermello: peza que un capitán pode capturar.',
+      goalO: 'O teu obxectivo: captura irmandiños saltando sobre eles e aguanta 40 movementos sen que enchan o castelo. Aro verde: capitán que podes mover.',
+      stuck: 'Esa peza non pode moverse agora: escolle unha con aro verde.',
       reb: 'Xogar cos irmandiños', off: 'Xogar cos capitáns', choose: 'Con quen xogas?',
       you: 'A túa quenda: escolle unha peza e logo o seu destino', think: 'O rival pensa…', must: 'Tes que capturar', cont: 'Segue saltando',
       rebWin: 'Os irmandiños toman a fortaleza.', offWin: 'Os capitáns resisten o asalto.', won: 'Gañaches!', lost: 'Perdiches.',
@@ -151,6 +157,9 @@
         'The irmandiños win if they fill all 9 points of the fortress, or if they trap both captains so they cannot move.',
         'The captains win if they capture so many irmandiños that fewer than 9 are left, if the irmandiños can no longer move, or if 40 irmandiño moves go by without the fortress falling: help arrives and the siege is lifted.',
         'Diagonals only count where they are drawn.'],
+      goalR: 'Your goal: fill the 9 points of the castle (the square at the top) within 40 moves. Green ring: a piece you can move. Red ring: a piece a captain can capture.',
+      goalO: 'Your goal: capture irmandiños by jumping over them, and hold out for 40 moves without them filling the castle. Green ring: a captain you can move.',
+      stuck: 'That piece cannot move now: pick one with a green ring.',
       reb: 'Play the irmandiños', off: 'Play the captains', choose: 'Which side do you play?',
       you: 'Your turn: pick a piece, then where it goes', think: 'Your opponent is thinking…', must: 'You must capture', cont: 'Keep jumping',
       rebWin: 'The irmandiños take the fortress.', offWin: 'The captains hold out against the assault.', won: 'You win!', lost: 'You lose.',
@@ -172,6 +181,7 @@
 .asg button.pri{background:#b5573a;border-color:#b5573a;color:#fff}
 .asg button:focus-visible{outline:3px solid #1f9d55;outline-offset:2px}
 .asg svg{display:block;width:100%;max-height:max(240px,calc(96vh - 290px));margin:4px auto;touch-action:manipulation;user-select:none}
+.asg .goal{margin:0 0 4px;padding:6px 10px;border-radius:8px;background:#fff8;border-left:4px solid #1f9d55;font-size:14.5px;line-height:1.35}
 .asg .st{text-align:center;font-weight:700;min-height:1.45em;margin:2px 0}
 .asg .cnt{text-align:center;font-size:14px;color:#4a4a44}
 .asg .pt{cursor:pointer}`;
@@ -183,15 +193,15 @@
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     root = document.createElement('div'); root.className = 'asg'; root.hidden = true;
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'asgT');
-    root.innerHTML = `<div class="card"><h2 id="asgT"></h2><p class="sub"></p><p class="intro"></p><ul hidden></ul>
+    root.innerHTML = `<div class="card"><h2 id="asgT"></h2><p class="sub"></p><p class="intro"></p><ul></ul><p class="goal" hidden></p>
       <div class="row pick"><span class="ch"></span><button class="pri" data-side="1"></button><button data-side="2"></button></div>
       <svg viewBox="0 0 700 700" role="img"></svg><p class="st" aria-live="polite"></p><p class="cnt"></p>
       <div class="row"><button data-a="new"></button><button data-a="rules" aria-expanded="false"></button><button data-a="close"></button></div></div>`;
     document.body.appendChild(root);
     svg = root.querySelector('svg');
-    ['h2', '.sub', '.intro', 'ul', '.pick', '.ch', '.st', '.cnt'].forEach(q => (el[q] = root.querySelector(q)));
+    ['h2', '.sub', '.intro', 'ul', '.goal', '.pick', '.ch', '.st', '.cnt'].forEach(q => (el[q] = root.querySelector(q)));
     root.querySelectorAll('[data-side]').forEach(b => b.addEventListener('click', () => start(+b.dataset.side)));
-    root.querySelector('[data-a=new]').addEventListener('click', () => { el['.pick'].hidden = false; reset(); });
+    root.querySelector('[data-a=new]').addEventListener('click', () => { el['.pick'].hidden = false; el.ul.hidden = false; el['.goal'].hidden = true; reset(); });
     root.querySelector('[data-a=rules]').addEventListener('click', e => { const u = el.ul; u.hidden = !u.hidden; e.currentTarget.setAttribute('aria-expanded', !u.hidden); });
     root.querySelector('[data-a=close]').addEventListener('click', close);
     root.addEventListener('click', e => { if (e.target === root) close(); });
@@ -207,11 +217,12 @@
     el['.ch'].textContent = t.choose;
     root.querySelector('[data-side="1"]').textContent = t.reb; root.querySelector('[data-side="2"]').textContent = t.off;
     root.querySelector('[data-a=new]').textContent = t.again; root.querySelector('[data-a=rules]').textContent = t.rulesB; root.querySelector('[data-a=close]').textContent = t.close;
-    svg.setAttribute('aria-label', t.title + ' — ' + t.sub);
+    svg.setAttribute('aria-label', t.title + ' — ' + t.sub); goal();
     status();
   }
+  function goal() { el['.goal'].textContent = TX[lang][human === REB ? 'goalR' : 'goalO']; }
   function reset() { clearTimeout(timer); S = initial(); sel = -1; part = null; busy = false; last = null; over = 0; draw(); status(); }
-  function start(side) { human = side; el['.pick'].hidden = true; reset(); if (human !== S.turn) ai(); }
+  function start(side) { human = side; el['.pick'].hidden = true; el.ul.hidden = true; el['.goal'].hidden = false; goal(); reset(); if (human !== S.turn) ai(); }
 
   function legalFor(i) {          // the moves the human may make with the piece at i (inside a chain: only its rest)
     if (part) return moves({ b: part.base, turn: OFF }).filter(m => m.from === part.from && part.path.every((p, k) => m.path[k] === p) && m.path.length > part.path.length);
@@ -237,7 +248,7 @@
       if (part) return;                                         // in the middle of a chain: only its next jump
     }
     const mine = S.b[i] === human && moves(S).some(m => m.from === i);
-    sel = mine ? i : -1; draw(); status();
+    sel = mine ? i : -1; draw(); status(S.b[i] === human && !mine ? TX[lang].stuck : undefined);
   }
   function after() {
     draw();
@@ -285,7 +296,9 @@
     }
     // the last move
     if (last) { let p = last.from; for (const q of last.path) { mk('line', { x1: X(p % N), y1: Y(p / N | 0), x2: X(q % N), y2: Y(q / N | 0), stroke: '#e8b33a', 'stroke-width': 9, 'stroke-linecap': 'round', opacity: 0.8 }, svg); p = q; } }
-    const cur = part ? part.at : sel, targets = new Set();
+    const cur = part ? part.at : sel, targets = new Set(), can = new Set(), risk = new Set();
+    if (S && !over && !busy && S.turn === human && el['.pick'].hidden && !part) moves(S).forEach(m => can.add(m.from));
+    if (S && !over && human === REB) for (const m of moves({ b: S.b, turn: OFF })) m.caps.forEach(k => risk.add(k));   // the captains' threats
     if (cur >= 0) { const k = part ? part.path.length : 0; legalFor(cur).forEach(m => targets.add(m.path[k])); }
     for (let i = 0; i < N * N; i++) if (OK[i]) {
       const r = i / N | 0, c = i % N, v = S ? S.b[i] : 0, g = mk('g', { 'data-i': i, class: 'pt' }, svg);
@@ -299,6 +312,8 @@
         mk('circle', { cx: X(c), cy: Y(r), r: 34, fill: '#8a2418', stroke: '#e7c66a', 'stroke-width': 6 }, g);
         mk('path', { d: `M${X(c) - 5} ${Y(r) - 20}h10v15h15v10h-15v15h-10v-15h-15v-10h15z`, fill: '#e7c66a' }, g);
       }
+      if (risk.has(i)) mk('circle', { cx: X(c), cy: Y(r), r: 41, fill: 'none', stroke: '#d62828', 'stroke-width': 6 }, g);
+      else if (can.has(i) && i !== cur) mk('circle', { cx: X(c), cy: Y(r), r: 41, fill: 'none', stroke: '#1f9d55', 'stroke-width': 4, 'stroke-dasharray': '10 6' }, g);
       if (i === cur) mk('circle', { cx: X(c), cy: Y(r), r: 40, fill: 'none', stroke: '#1f9d55', 'stroke-width': 7 }, g);
       if (targets.has(i)) mk('circle', { cx: X(c), cy: Y(r), r: 17, fill: '#1f9d55', opacity: 0.85 }, g);
       const lab = v === REB ? t.lRebs : v === OFF ? t.lOff : t.lPt; g.setAttribute('aria-label', `${lab} ${r + 1}-${c + 1}`);
@@ -307,7 +322,7 @@
   function open(o = {}) {
     if (!root) build();
     lang = TX[o.lang] ? o.lang : 'es'; onClose = o.onClose || null;
-    root.hidden = false; el['.pick'].hidden = false; texts(); reset();
+    root.hidden = false; el['.pick'].hidden = false; el.ul.hidden = false; el['.goal'].hidden = true; texts(); reset();
     root.querySelector('[data-side="1"]').focus();
   }
   function close() { if (!root || root.hidden) return; clearTimeout(timer); busy = false; root.hidden = true; if (onClose) onClose(); }
