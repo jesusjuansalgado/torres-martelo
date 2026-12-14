@@ -1434,6 +1434,14 @@
       for (let i = 0; i < 3; i++) { const [px, pz] = at(-(gw / 2 + pw) - 0.05, oc + 0.2 - i * 0.2); box('leaf1', 0.1, 0.9 - i * 0.2, 0.3, px, yb + gH - 0.8 + i * 0.2, pz, ry); }   // ivy spilling down one side
       { const [gx, gz] = at(gw / 2 - 0.06, oc - gd / 2 - 0.45); bars(gx, yb, gz, ry + Math.PI / 2, 0.9, 2.0); }   // grille swung open, back against the inside
       // (the low walls either side of the gatehouse are the parapet of the terrace wall, built with it)
+      // a yellow arrow painted on the curtain wall facing the gateway, as on the Way of St James, pointing the way
+      // round to the left, to the castle's door
+      {
+        const s0 = new THREE.Shape(), P = [[-0.34, 0.01], [-0.13, 0.15], [-0.15, 0.05], [0.30, 0.06], [0.33, 0.02], [0.31, -0.05], [-0.15, -0.045], [-0.12, -0.14]];
+        s0.moveTo(...P[0]); P.slice(1).forEach(q => s0.lineTo(...q)); s0.closePath();
+        const [ax, az] = along(se, se.L - 2.5, 0.025);
+        add('camino', new THREE.ShapeGeometry(s0), ax, yb + 1.45, az, ry);
+      }
       { const [bx, bz] = at(-1.75, oc - gd / 2 - 0.23), by = ground(bx, bz); box('white', 0.5, 0.82, 0.42, bx, by - 0.05, bz, ry); box('green', 0.54, 0.08, 0.46, bx, by + 0.77, bz, ry); POI.bin = [bx, by, bz]; }   // litter bin, back against the inner face of the parapet
       // bridge out along the path until clear of the moat
       let L = 2; while (L < 14 && (inside(G[0] + ux * L, G[1] + uz * L, DATA.moat) || ground(G[0] + ux * L, G[1] + uz * L) < groundL(G[0] + ux * L, G[1] + uz * L) - 0.15)) L += 0.25; L += 0.8;   // over the drop to the far bank
@@ -1573,7 +1581,7 @@
 
   const COLORS = {
     stone: '#a9a49a', stone2: '#8a857b', stone3: '#b8b2a5', moat: '#8a857b', moatC: '#b8b2a5', cobble: '#8f897c', ground: '#6f8f4a',
-    road: '#55575a', path: '#a89a7c', paving: '#a7a196', wood: '#6b5a44', roof: '#b4603f', roof2: '#9c5a45', glassT: '#d6e6ea', dressed: '#cdc6b6', rubble: '#8f897f', vistaDoor: '#ffffff', lightC: '#ffffff', doorG: '#3e7d6f', doorGi: '#4b8c7d', vista: '#ffffff', rail: '#b39a78', rust: '#7b4a2e', steel: '#3c3f41',
+    road: '#55575a', path: '#a89a7c', paving: '#a7a196', wood: '#6b5a44', roof: '#b4603f', roof2: '#9c5a45', glassT: '#d6e6ea', dressed: '#cdc6b6', rubble: '#8f897f', vistaDoor: '#ffffff', lightC: '#ffffff', doorG: '#3e7d6f', doorGi: '#4b8c7d', camino: '#f3c40f', vista: '#ffffff', rail: '#b39a78', rust: '#7b4a2e', steel: '#3c3f41',
     // interiors
     tile: '#b8673f', intwall: '#dcd8ce', intwallY: '#cbb873', intstone: '#bdb3a2', woodfloor: '#8c6a47', beam: '#4b3b2c', loomwood: '#b0602c',
     thread: '#ece6da', clay: '#7c3a1b', panelY: '#e3c42a', scarfR: '#b4223a', scarfP: '#d65a9c', scarfV: '#6c2c70', scarfK: '#26262a',
