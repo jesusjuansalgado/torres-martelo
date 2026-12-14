@@ -548,8 +548,23 @@
           quad(key, P(B, o0, tb), P(A, o0, ta), P(B, o0, bb), P(A, o0, ba));            // inner face
         }
       };
-      band('stone2', 0, T, top0, null, true);   // granite, like the castle's walls
-      band('stone3', -0.06, T + 0.06, top0 + 0.12, top0, true);
+      band('moat', 0, T, top0, null, true);   // granite, like the castle's walls (its own material: moss on it, photos)
+      // a rounded coping (photos): a flattened half-round cap over the wall's whole width, a little proud of both faces
+      const K = 8, CH = 0.26, prof = [];
+      for (let k = 0; k <= K; k++) { const a = Math.PI * (1 - k / K); prof.push([T / 2 + (T / 2 + 0.05) * Math.cos(a), CH * Math.pow(Math.sin(a), 0.7)]); }
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n; if (R[i] === PLAT.gate[0] && R[j] === PLAT.gate[1] || R[i] === PLAT.gate[1] && R[j] === PLAT.gate[0]) continue;
+        const A = V[i], B = V[j], P = (v, o, y) => [v.p[0] + v.m[0] * o, y, v.p[1] + v.m[1] * o];
+        const pr = isN(R[i]) && isN(R[j]), ta = pr ? parTop : A.lv + top0, tb = pr ? parTop : B.lv + top0;
+        for (let k = 0; k < K; k++) { const [o0, y0] = prof[k], [o1, y1] = prof[k + 1];
+          quad('moatC', P(A, o0, ta + y0), P(B, o0, tb + y0), P(A, o1, ta + y1), P(B, o1, tb + y1)); }
+        // ends of a run (at the gate and at the ends of the parapet): close the profile
+        const cap = (v, y, flip) => { const L = []; for (let k = 0; k < K; k++) { const a = P(v, prof[k][0], y + prof[k][1]), b = P(v, prof[k + 1][0], y + prof[k + 1][1]), c = P(v, T / 2, y);
+          L.push(...(flip ? [a, b, c] : [b, a, c])); } tris('moatC', L); };
+        const ip = R[(i + n - 1) % n], jn = R[(j + 1) % n];
+        if (pr && !isN(ip) || !pr && ip === PLAT.gate[0] && R[i] === PLAT.gate[1] || !pr && ip === PLAT.gate[1] && R[i] === PLAT.gate[0] || ip === PLAT.gate[0] && R[i] === PLAT.gate[1] || ip === PLAT.gate[1] && R[i] === PLAT.gate[0]) { cap(A, ta, false); cap(A, ta, true); }
+        if (pr && !isN(jn) || jn === PLAT.gate[0] && R[j] === PLAT.gate[1] || jn === PLAT.gate[1] && R[j] === PLAT.gate[0]) { cap(B, tb, false); cap(B, tb, true); }
+      }
     }
 
     // ---------- castle ----------
@@ -1547,7 +1562,7 @@
   }
 
   const COLORS = {
-    stone: '#a9a49a', stone2: '#8a857b', stone3: '#b8b2a5', cobble: '#8f897c', ground: '#6f8f4a',
+    stone: '#a9a49a', stone2: '#8a857b', stone3: '#b8b2a5', moat: '#8a857b', moatC: '#b8b2a5', cobble: '#8f897c', ground: '#6f8f4a',
     road: '#55575a', path: '#a89a7c', paving: '#a7a196', wood: '#6b5a44', roof: '#b4603f', roof2: '#9c5a45', glassT: '#d6e6ea', dressed: '#cdc6b6', rubble: '#8f897f', vistaDoor: '#ffffff', lightC: '#ffffff', doorG: '#3e7d6f', doorGi: '#4b8c7d', vista: '#ffffff', rail: '#b39a78', rust: '#7b4a2e', steel: '#3c3f41',
     // interiors
     tile: '#b8673f', intwall: '#dcd8ce', intwallY: '#cbb873', intstone: '#bdb3a2', woodfloor: '#8c6a47', beam: '#4b3b2c', loomwood: '#b0602c',
