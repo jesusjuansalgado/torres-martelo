@@ -240,11 +240,14 @@
   }
   function drawRider(g, x, y) {
     const up = Math.max(0, Math.sin(gal)) * 7, Y = y - up;
-    g.fillStyle = '#5a3b20'; g.fillRect(x - 22, Y - 34, 40, 9);                                                     // saddle
-    g.strokeStyle = '#3b3a36'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 4, Y - 30); g.lineTo(x + 6, Y - 6); g.lineTo(x - 2, Y + 6); g.stroke();   // leg
-    g.fillStyle = '#222'; g.beginPath(); g.ellipse(x, Y + 8, 7, 4, 0, 0, 7); g.fill();
+    // saddle on the horse's back (Y is the seat), thigh forward over the caparison, shin down to the stirrup
+    g.fillStyle = '#5a3b20'; g.beginPath(); g.moveTo(x - 24, Y - 8); g.quadraticCurveTo(x - 2, Y + 2, x + 18, Y - 8); g.lineTo(x + 16, Y + 4); g.lineTo(x - 22, Y + 4); g.closePath(); g.fill();
+    g.strokeStyle = '#3b3a36'; g.lineWidth = 8; g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(x - 4, Y - 4); g.lineTo(x + 12, Y + 12); g.lineTo(x + 6, Y + 30); g.stroke();
+    g.strokeStyle = '#8a8f92'; g.lineWidth = 2; g.beginPath(); g.moveTo(x + 2, Y + 2); g.lineTo(x + 6, Y + 32); g.stroke();   // stirrup leather
+    g.fillStyle = '#222'; g.beginPath(); g.ellipse(x + 9, Y + 33, 7, 4, 0, 0, 7); g.fill();
     // surcoat: blue with a gold cross, leaning forward
-    g.save(); g.translate(x - 4, Y - 34); g.rotate(0.18);
+    g.save(); g.translate(x - 4, Y - 4); g.rotate(0.18);
     const sg = g.createLinearGradient(-14, 0, 14, 0); sg.addColorStop(0, '#2a5e9c'); sg.addColorStop(1, '#1d4677'); g.fillStyle = sg;
     g.beginPath(); g.moveTo(-14, 0); g.lineTo(14, 0); g.lineTo(11, -44); g.lineTo(-11, -44); g.closePath(); g.fill();
     g.fillStyle = '#e7c66a'; g.fillRect(-2.5, -38, 5, 28); g.fillRect(-9, -30, 18, 5);
@@ -255,6 +258,8 @@
     g.beginPath(); g.arc(0, -59, 10, Math.PI, 0); g.fill(); g.fillRect(-13, -60, 26, 3);
     g.strokeStyle = '#c0392b'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -68); g.quadraticCurveTo(-14, -78 + Math.sin(gal) * 3, -26, -70 + Math.sin(gal * 1.3) * 3); g.stroke();
     g.restore();
+    g.strokeStyle = '#1d4677'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + 4, Y - 40); g.lineTo(x + 8, Y - 22); g.lineTo(x + 18, Y - 26); g.stroke();
+    g.fillStyle = '#b9bec1'; g.beginPath(); g.arc(x + 19, Y - 26, 4.5, 0, 7); g.fill();   // gauntlet
   }
   function drawLance(g, hand, tip) {
     const dx = tip[0] - hand[0], dy = tip[1] - hand[1], L = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
@@ -313,9 +318,9 @@
     for (const q of fx) if (q.dust) { g.globalAlpha = Math.max(0, q.life); g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); }
     g.globalAlpha = 1;
     drawHorse(g, HX, hy);
-    const up = Math.max(0, Math.sin(gal)) * 7, hand = [HX + 14, hy - 70 - up], tip = [HX + REACH, tipY()];
+    const up = Math.max(0, Math.sin(gal)) * 7, hand = [HX + 14, hy - 56 - up], tip = [HX + REACH, tipY()];
     drawLance(g, hand, tip);
-    drawRider(g, HX - 4, hy - 28);
+    drawRider(g, HX - 4, hy - 30);
     speared.forEach((_, i) => { const k = (REACH - 40 - i * 14) / REACH, ax = hand[0] + (tip[0] - hand[0]) * k, ay = hand[1] + (tip[1] - hand[1]) * k; g.strokeStyle = '#e0a82e'; g.lineWidth = 3; g.beginPath(); g.ellipse(ax, ay, 4, 9, 0, 0, 7); g.stroke(); });
     for (const q of fx) if (!q.dust) { g.globalAlpha = Math.max(0, q.life); g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); }
     g.globalAlpha = 1;
