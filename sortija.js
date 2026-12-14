@@ -1,41 +1,34 @@
 // "The ring tilt" (corrida de sortija): the traditional horseback game, adapted and written from scratch for the model.
 // You gallop across the esplanade below the castle with a lance and must thread its tip through the rings hanging
 // from cords on wooden frames. The gallop rocks the lance and the wind swings the rings: raise and lower the lance
-// to meet them. Five runs, each faster, with smaller rings. Opened from a door in Explore: Sortija.open({ lang, onClose }).
+// to meet them. One endless ride that keeps getting faster, with show-jumping fences to clear on the way: knock one
+// down and the ride is over. Opened from a door in Explore: Sortija.open({ lang, onClose }).
 (function () {
   'use strict';
   const W = 960, H = 540, GY = 452, HX = 230, REACH = 175;          // canvas, ground line, the horse's place on screen, lance reach ahead
-  const RUNS = [
-    { speed: 260, r: 17, sway: 0.10, n: 3 },
-    { speed: 300, r: 15, sway: 0.16, n: 3 },
-    { speed: 340, r: 13, sway: 0.22, n: 3 },
-    { speed: 380, r: 11.5, sway: 0.28, n: 3 },
-    { speed: 420, r: 10, sway: 0.34, n: 3 }
-  ];
+  const V0 = 250, VMAX = 640, ACC = 8;                                // gallop speed (px/s): start, top, gain a second
+  const FH = 56;                                                       // a fence's height above the hooves
   const TX = {
-    es: { title: 'La sortija', sub: 'Ensarta las anillas al galope',
-      intro: 'Un juego medieval que aún se corre en fiestas: a caballo y al galope, hay que ensartar con la punta de la lanza una anilla que cuelga de una cuerda. Aquí corres por la explanada al pie del castillo. El galope mueve la lanza y el viento balancea las anillas: súbela y bájala para acertar. Cinco carreras, cada vez más rápidas y con anillas más pequeñas.',
-      keys: '↑ ↓ o W S para subir y bajar la lanza (o arrastra arriba y abajo sobre el dibujo) · Espacio para salir al galope',
-      go: 'Salir al galope', run: (n, m) => `Carrera ${n}/${m}`, rings: n => `Anillas: ${n}`, score: n => `Puntos: ${n}`,
-      got: '¡Ensartada!', perfect: '¡En el centro!', near: '¡Por poco!', miss: 'Fallada',
-      done: (n, m) => `Fin de la carrera: ${n} de ${m}`, end: (n, s) => `Fin: ${n} anillas, ${s} puntos.`,
-      medal: n => n >= 13 ? '¡Campeona/campeón de la sortija! 🥇' : n >= 9 ? 'Muy buena carrera 🥈' : n >= 5 ? 'Bien, sigue practicando 🥉' : 'El caballo necesita práctica…',
+    es: { title: 'La sortija', sub: 'Ensarta anillas y salta vallas al galope',
+      intro: 'Un juego medieval que aún se corre en fiestas: a caballo y al galope, hay que ensartar con la punta de la lanza las anillas que cuelgan de una cuerda. Aquí la carrera no acaba: el caballo va cada vez más rápido, las anillas son más pequeñas y de vez en cuando hay una valla que saltar. Si derribas una valla, se acabó la carrera. Encadenar anillas multiplica los puntos.',
+      keys: '↑ ↓ o W S para subir y bajar la lanza (o arrastra sobre el dibujo) · Espacio, el botón o un toque en el dibujo para saltar',
+      go: 'Salir al galope', jump: '⤴ Saltar', dist: n => `${n} m`, rings: n => `Anillas: ${n}`, score: n => `Puntos: ${n}`, best: n => `Récord: ${n}`,
+      got: '¡Ensartada!', perfect: '¡En el centro!', near: '¡Por poco!', miss: 'Fallada', combo: n => `¡Racha ×${n}!`, fence: '¡Valla! Espacio para saltar', clear: '¡Buen salto!',
+      fall: '¡Derribo!', end: (d, n, s) => `${d} m, ${n} anillas, ${s} puntos`, record: '¡Nuevo récord!',
       again: 'Volver a correr', close: 'Cerrar', up: 'Subir la lanza', down: 'Bajar la lanza' },
-    gl: { title: 'A sortella', sub: 'Enfía as argolas ao galope',
-      intro: 'Un xogo medieval que aínda se corre en festas: a cabalo e ao galope, hai que enfiar coa punta da lanza unha argola que colga dunha corda. Aquí corres pola explanada ao pé do castelo. O galope move a lanza e o vento abanea as argolas: súbea e báixaa para acertar. Cinco carreiras, cada vez máis rápidas e con argolas máis pequenas.',
-      keys: '↑ ↓ ou W S para subir e baixar a lanza (ou arrastra arriba e abaixo sobre o debuxo) · Espazo para saír ao galope',
-      go: 'Saír ao galope', run: (n, m) => `Carreira ${n}/${m}`, rings: n => `Argolas: ${n}`, score: n => `Puntos: ${n}`,
-      got: 'Enfiada!', perfect: 'No centro!', near: 'Por pouco!', miss: 'Fallada',
-      done: (n, m) => `Fin da carreira: ${n} de ${m}`, end: (n, s) => `Fin: ${n} argolas, ${s} puntos.`,
-      medal: n => n >= 13 ? 'Campioa/campión da sortella! 🥇' : n >= 9 ? 'Moi boa carreira 🥈' : n >= 5 ? 'Ben, segue practicando 🥉' : 'O cabalo precisa práctica…',
+    gl: { title: 'A sortella', sub: 'Enfía argolas e salta valos ao galope',
+      intro: 'Un xogo medieval que aínda se corre en festas: a cabalo e ao galope, hai que enfiar coa punta da lanza as argolas que colgan dunha corda. Aquí a carreira non acaba: o cabalo vai cada vez máis rápido, as argolas son máis pequenas e de cando en vez hai un valo que saltar. Se derrubas un valo, acabouse a carreira. Encadear argolas multiplica os puntos.',
+      keys: '↑ ↓ ou W S para subir e baixar a lanza (ou arrastra sobre o debuxo) · Espazo, o botón ou un toque no debuxo para saltar',
+      go: 'Saír ao galope', jump: '⤴ Saltar', dist: n => `${n} m`, rings: n => `Argolas: ${n}`, score: n => `Puntos: ${n}`, best: n => `Récord: ${n}`,
+      got: 'Enfiada!', perfect: 'No centro!', near: 'Por pouco!', miss: 'Fallada', combo: n => `Racha ×${n}!`, fence: 'Valo! Espazo para saltar', clear: 'Bo salto!',
+      fall: 'Derrubado!', end: (d, n, s) => `${d} m, ${n} argolas, ${s} puntos`, record: 'Novo récord!',
       again: 'Correr outra vez', close: 'Pechar', up: 'Subir a lanza', down: 'Baixar a lanza' },
-    en: { title: 'The ring tilt', sub: 'Spear the rings at a gallop',
-      intro: 'A medieval game still run at fiestas: on horseback, at a gallop, you must thread the tip of your lance through a ring hanging from a cord. Here you ride across the esplanade below the castle. The gallop rocks the lance and the wind swings the rings: raise and lower the lance to meet them. Five runs, each faster, with smaller rings.',
-      keys: '↑ ↓ or W S to raise and lower the lance (or drag up and down on the picture) · Space to set off',
-      go: 'Set off', run: (n, m) => `Run ${n}/${m}`, rings: n => `Rings: ${n}`, score: n => `Score: ${n}`,
-      got: 'Speared!', perfect: 'Dead centre!', near: 'So close!', miss: 'Missed',
-      done: (n, m) => `End of the run: ${n} of ${m}`, end: (n, s) => `Done: ${n} rings, ${s} points.`,
-      medal: n => n >= 13 ? 'Champion of the ring tilt! 🥇' : n >= 9 ? 'A very good ride 🥈' : n >= 5 ? 'Good, keep practising 🥉' : 'The horse needs practice…',
+    en: { title: 'The ring tilt', sub: 'Spear rings and jump fences at a gallop',
+      intro: 'A medieval game still run at fiestas: on horseback, at a gallop, you thread the tip of your lance through rings hanging from cords. Here the ride never ends: the horse goes faster and faster, the rings get smaller, and now and then there is a fence to jump. Knock a fence down and the ride is over. Spearing rings in a row multiplies the points.',
+      keys: '↑ ↓ or W S to raise and lower the lance (or drag on the picture) · Space, the button or a tap on the picture to jump',
+      go: 'Set off', jump: '⤴ Jump', dist: n => `${n} m`, rings: n => `Rings: ${n}`, score: n => `Score: ${n}`, best: n => `Best: ${n}`,
+      got: 'Speared!', perfect: 'Dead centre!', near: 'So close!', miss: 'Missed', combo: n => `Streak ×${n}!`, fence: 'A fence! Space to jump', clear: 'Nice jump!',
+      fall: 'Down you go!', end: (d, n, s) => `${d} m, ${n} rings, ${s} points`, record: 'New best!',
       again: 'Ride again', close: 'Close', up: 'Raise the lance', down: 'Lower the lance' }
   };
   const css = `
@@ -54,7 +47,9 @@
 .srt button:focus-visible{outline:3px solid #1f9d55;outline-offset:2px}`;
 
   let root, cv, cx, el = {}, lang = 'es', onClose = null, raf = 0, lastT = 0, scenery = null, fx = [], lastStep = 0;
-  let st = 'intro', run = 0, total = 0, inRun = 0, score = 0, wx = 0, speed = 0, lance = 300, lv = 0, gal = 0, frames = [], speared = [], msg = '', msgT = 0, time = 0, wind = 0;
+  let st = 'intro', total = 0, score = 0, wx = 0, speed = 0, lance = 300, lv = 0, gal = 0, frames = [], speared = [], msg = '', msgT = 0, time = 0, wind = 0;
+  let rideT = 0, jy = 0, jv = 0, combo = 0, nextX = 0, fenceN = 0, fallT = 0, best = 0, newBest = false;
+  try { best = +localStorage.getItem('vimianzo.sortija.best') || 0; } catch (e) {}
   const keys = new Set(), hold = { u: false, d: false };
   let drag = null;
 
@@ -64,13 +59,14 @@
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'srtT');
     root.innerHTML = `<div class="card"><h2 id="srtT"></h2><p class="sub"></p><p class="intro"></p>
       <canvas width="${W}" height="${H}" role="img"></canvas>
-      <div class="row"><button class="pad bu">▲</button><button class="pri go"></button><button class="pad bd">▼</button></div>
+      <div class="row"><button class="pad bu">▲</button><button class="pri go"></button><button class="pri jb" hidden></button><button class="pad bd">▼</button></div>
       <p class="keys"></p>
       <div class="row"><button class="close"></button></div></div>`;
     document.body.appendChild(root);
     cv = root.querySelector('canvas'); cx = cv.getContext('2d');
-    ['h2', '.sub', '.intro', '.keys', '.go', '.close', '.bu', '.bd'].forEach(q => (el[q] = root.querySelector(q)));
+    ['h2', '.sub', '.intro', '.keys', '.go', '.close', '.bu', '.bd', '.jb'].forEach(q => (el[q] = root.querySelector(q)));
     el['.go'].addEventListener('click', go);
+    el['.jb'].addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
     el['.close'].addEventListener('click', close);
     root.addEventListener('click', e => { if (e.target === root) close(); });
     const pad = (b, k) => { b.addEventListener('pointerdown', e => { e.preventDefault(); hold[k] = true; });
@@ -78,15 +74,16 @@
     pad(el['.bu'], 'u'); pad(el['.bd'], 'd');
     // drag on the picture: the lance's tip follows the finger up and down
     const yOf = e => { const r = cv.getBoundingClientRect(); return (e.clientY - r.top) / r.height * H; };
-    cv.addEventListener('pointerdown', e => { drag = { y0: yOf(e), l0: lance }; cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointermove', e => { if (drag) lance = clampL(drag.l0 + (yOf(e) - drag.y0)); });
-    ['pointerup', 'pointercancel'].forEach(t => cv.addEventListener(t, () => (drag = null)));
+    cv.addEventListener('pointerdown', e => { drag = { y0: yOf(e), l0: lance, t: performance.now(), moved: 0 }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (drag) { drag.moved = Math.max(drag.moved, Math.abs(yOf(e) - drag.y0)); lance = clampL(drag.l0 + (yOf(e) - drag.y0)); } });
+    cv.addEventListener('pointerup', () => { if (drag && drag.moved < 8 && performance.now() - drag.t < 300) jump(); drag = null; });   // a tap jumps
+    cv.addEventListener('pointercancel', () => (drag = null));
     addEventListener('keydown', e => {
       if (root.hidden) return; e.stopPropagation();
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (k === 'Escape') { e.preventDefault(); close(); return; }
       if (['ArrowUp', 'ArrowDown', 'w', 's'].includes(k)) { keys.add(k); e.preventDefault(); }
-      if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (!e.repeat) go(); }
+      if (k === ' ' || k === 'Enter' && st !== 'ride') { if (e.target.tagName === 'BUTTON' && st !== 'ride') return; e.preventDefault(); if (!e.repeat) { if (st === 'ride') jump(); else go(); } }
     }, true);
     addEventListener('keyup', e => { if (root.hidden) return; e.stopPropagation(); keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); }, true);
     scenery = makeScenery();
@@ -146,66 +143,115 @@
   function texts() {
     const t = TX[lang]; root.setAttribute('lang', lang);
     el.h2.textContent = t.title; el['.sub'].textContent = t.sub; el['.intro'].textContent = t.intro; el['.keys'].textContent = t.keys;
-    el['.go'].textContent = st === 'end' ? t.again : t.go; el['.close'].textContent = t.close;
+    el['.go'].textContent = st === 'end' ? t.again : t.go; el['.jb'].textContent = t.jump; el['.close'].textContent = t.close;
     el['.bu'].setAttribute('aria-label', t.up); el['.bd'].setAttribute('aria-label', t.down);
     cv.setAttribute('aria-label', t.title + ' — ' + t.sub);
   }
   function go() {
-    if (st === 'ride') return;
-    if (st === 'end' || st === 'intro') { run = 0; total = 0; score = 0; } else run++;
-    const R = RUNS[run]; st = 'ride'; wx = 0; speed = R.speed; inRun = 0; speared = []; msg = ''; wind = (Math.random() - 0.5) * 2;
-    frames = []; fx = [];
-    for (let i = 0; i < R.n; i++) frames.push({ x: 700 + i * 620 + Math.random() * 120, L: 120 + Math.random() * 90, ph: Math.random() * 6, w: 1.6 + Math.random() * 0.9, done: false, got: false });
-    el['.go'].hidden = true;
+    if (st === 'ride' || st === 'fall') return;
+    st = 'ride'; total = 0; score = 0; wx = 0; speed = V0; rideT = 0; jy = 0; jv = 0; combo = 0; fenceN = 0; newBest = false;
+    speared = []; msg = ''; msgT = 0; wind = (Math.random() - 0.5) * 2; frames = []; fx = []; nextX = 650;
+    el['.go'].hidden = true; el['.jb'].hidden = false; cv.focus && cv.focus();
   }
+  // what lies ahead: ring frames and fences, each placed a stride after the last; fences come more often as the ride goes on
+  function spawn() {
+    while (nextX - wx < W + 500) {
+      const lastFence = frames.length && frames[frames.length - 1].fence;
+      const pF = Math.min(0.5, 0.22 + rideT / 150);
+      const fence = rideT > 4 && !lastFence && Math.random() < pF || (fenceN === 0 && rideT > 9);
+      if (fence) { frames.push({ fence: true, x: nextX, done: false, hit: false }); fenceN++; }
+      else frames.push({ x: nextX, L: 120 + Math.random() * 90, ph: Math.random() * 6, w: 1.6 + Math.random() * 0.9, r: Math.max(10, 17 - (speed - V0) / 55), done: false, got: false });
+      nextX += (440 + Math.random() * 420) * (0.8 + speed / 1500);
+    }
+    frames = frames.filter(f => f.x - wx > -400);
+  }
+  const sway = () => Math.min(0.34, 0.1 + (speed - V0) / 1100);
   // a ring's place: hanging from a crossbar at y 96 on its cord, swinging in the wind
   function ring(f) {
-    const R = RUNS[run], a = R.sway * Math.sin(time * f.w + f.ph) + wind * 0.05;
+    const a = sway() * Math.sin(time * f.w + f.ph) + wind * 0.05;
     return [f.x - wx + Math.sin(a) * f.L, 96 + Math.cos(a) * f.L];
   }
-  const tipY = () => lance + Math.sin(gal) * (6 + run * 1.5);     // the gallop rocks the lance's tip
+  const tipY = () => lance - jy + (jy > 0 ? 0 : (bob() - 3.5) * (1.2 + (speed - V0) / 300));     // the gallop rocks the lance's tip; in the air it is steady
+  function jump() { if (st === 'ride' && jy <= 0) { jv = 560; jy = 0.01; } }
   function step(dt) {
     time += dt; msgT -= dt;
-    for (const q of fx) { q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; if (q.dust) q.r += 14 * dt; }
+    for (const q of fx) { q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; if (q.dust) q.r += 14 * dt; if (q.rot != null) q.rot += q.vr * dt; }
     fx = fx.filter(q => q.life > 0);
+    if (st === 'fall') {   // the horse pulls up, the rider tumbles off
+      fallT -= dt; speed = Math.max(0, speed - 700 * dt); wx += speed * dt; gal += dt * speed / 26;
+      if (fallT <= 0) { st = 'end'; el['.jb'].hidden = true; el['.go'].hidden = false; el['.go'].textContent = TX[lang].again; el['.go'].focus(); }
+      return;
+    }
     if (st !== 'ride') return;
+    rideT += dt; speed = Math.min(VMAX, V0 + ACC * rideT);
     const mv = (keys.has('ArrowDown') || keys.has('s') || hold.d ? 1 : 0) - (keys.has('ArrowUp') || keys.has('w') || hold.u ? 1 : 0);
     lv = mv ? lv + mv * 1100 * dt : lv * Math.exp(-dt * 12); lv = Math.max(-260, Math.min(260, lv)); lance = clampL(lance + lv * dt);
     if (lance === 170 || lance === 360) lv = 0;
-    wx += speed * dt; gal += dt * speed / 26;
-    if (Math.floor(gal / Math.PI) !== lastStep) { lastStep = Math.floor(gal / Math.PI); for (let k = 0; k < 5; k++) fx.push({ x: HX - 30 + Math.random() * 70, y: GY + 18, vx: -speed * (0.4 + Math.random() * 0.4), vy: -20 - Math.random() * 40, life: 0.8, c: 'rgba(200,175,130,.55)', r: 5 + Math.random() * 7, g: -10, dust: true }); }
-    const tx = HX + REACH, R = RUNS[run];
+    wx += speed * dt;
+    if (jy > 0) { jv -= 1500 * dt; jy += jv * dt; if (jy <= 0) { jy = 0; jv = 0; for (let k = 0; k < 10; k++) fx.push({ x: HX - 40 + Math.random() * 90, y: GY + 18, vx: -speed * (0.3 + Math.random() * 0.4), vy: -30 - Math.random() * 50, life: 0.8, c: 'rgba(200,175,130,.6)', r: 6 + Math.random() * 8, g: -10, dust: true }); } }
+    else gal += dt * speed / 26;
+    if (jy <= 0 && Math.floor(gal / Math.PI) !== lastStep) { lastStep = Math.floor(gal / Math.PI); for (let k = 0; k < 5; k++) fx.push({ x: HX - 30 + Math.random() * 70, y: GY + 18, vx: -speed * (0.4 + Math.random() * 0.4), vy: -20 - Math.random() * 40, life: 0.8, c: 'rgba(200,175,130,.55)', r: 5 + Math.random() * 7, g: -10, dust: true }); }
+    spawn();
+    const tx = HX + REACH;
     for (const f of frames) {
       if (f.done) continue;
+      if (f.fence) {
+        const fx0 = f.x - wx;
+        if (!f.warned && fx0 < W - 60 && fenceN <= 2) { f.warned = true; msg = TX[lang].fence; msgT = 1.2; }
+        if (fx0 + 17 < HX + 44 && fx0 + 17 > HX - 40) {   // the poles pass under the legs: are the hooves above the top pole?
+          if (jy < FH) { f.done = true; f.hit = true; crash(f); return; }
+        } else if (fx0 + 17 <= HX - 40) { f.done = true; score += 50; if (fenceN <= 3) { msg = TX[lang].clear; msgT = 0.9; } }
+        continue;
+      }
       const [rx, ry] = ring(f);
       if (rx <= tx) {                                              // the tip reaches the ring's line
         f.done = true; const d = Math.abs(tipY() - ry);
-        if (d < R.r - 3) { f.got = true; inRun++; total++; const p = 100 + Math.round((R.r - 3 - d) * 12); score += p; msg = d < 3 ? TX[lang].perfect : TX[lang].got; speared.push(1); }
+        if (d < f.r - 3) { f.got = true; total++; combo++; const p = (100 + Math.round((f.r - 3 - d) * 12)) * Math.min(5, combo); score += p; msg = combo >= 2 ? TX[lang].combo(Math.min(5, combo)) : d < 3 ? TX[lang].perfect : TX[lang].got; speared.push(1); if (speared.length > 6) speared.shift(); }
         if (f.got) for (let k = 0; k < 22; k++) { const an = Math.random() * 6.3, v = 60 + Math.random() * 160; fx.push({ x: rx, y: ry, vx: Math.cos(an) * v - speed * 0.3, vy: Math.sin(an) * v, life: 0.9, c: k % 3 ? '#ffd75e' : '#fff6d0', r: 2 + Math.random() * 2, g: 120 }); }
-        else msg = d < R.r + 6 ? TX[lang].near : TX[lang].miss;
+        else { combo = 0; msg = d < f.r + 6 ? TX[lang].near : TX[lang].miss; }
         msgT = 1.1;
       }
     }
-    if (frames.every(f => f.done) && frames[frames.length - 1].x - wx < -200) {
-      if (run === RUNS.length - 1) { st = 'end'; msg = TX[lang].end(total, score) + ' ' + TX[lang].medal(total); msgT = 1e9; }
-      else { st = 'between'; msg = TX[lang].done(inRun, RUNS[run].n); msgT = 1e9; }
-      el['.go'].hidden = false; el['.go'].textContent = st === 'end' ? TX[lang].again : TX[lang].go; el['.go'].focus();
-    }
+  }
+  const meters = () => Math.floor(wx / 40);
+  function crash(f) {
+    st = 'fall'; fallT = 1.8; combo = 0; jy = 0; jv = 0;
+    // the poles fly, the rider is thrown
+    for (let k = 0; k < 3; k++) fx.push({ pole: true, x: f.x - wx + 16, y: GY + 22 - 22 - k * 20, vx: 120 + Math.random() * 120, vy: -200 - Math.random() * 150, g: 900, life: 99, rot: 0, vr: (Math.random() - 0.5) * 12, c: '#c0392b' });
+    fx.push({ rider: true, x: HX, y: GY - 68, vx: 260, vy: -260, g: 900, life: 99, rot: 0, vr: 7 });
+    score += meters();
+    if (score > best) { best = score; newBest = true; try { localStorage.setItem('vimianzo.sortija.best', best); } catch (e) {} }
+    msg = TX[lang].fall; msgT = 1.8;
   }
   // ---------- drawing ----------
   // the horse in profile, galloping: each leg an upper and a lower segment swinging on its own phase
+  // the gallop, one stride per turn of `gal`: a four-beat footfall (near hind, far hind, near fore, far fore) and then a
+  // moment with all four hooves off the ground. Each hoof is planted and stays put while the body passes over it, then
+  // lifts in an arc and reaches forward; the knee or hock is found from the hoof's place (forelegs bend forward,
+  // hind legs back). The body rises in the moment of suspension and dips as the forelegs land.
+  const phase = () => ((gal / (Math.PI * 2)) % 1 + 1) % 1;
+  const bob = () => jy > 0 ? 0 : 3.5 + 3.5 * Math.cos(Math.PI * 2 * (phase() - 0.9));
+  const STANCE = 0.36, STRIDE = 58, GROUND = 60;
+  function legIK(g, hx, hy, ph, front, up) {
+    const L1 = front ? 27 : 29, L2 = front ? 31 : 30;
+    let tx, ty;
+    if (jy > 0) { tx = hx + (front ? 10 : -22); ty = hy + (front ? 30 : 44); }   // over the fence: forelegs folded, hind legs back
+    else if (ph < STANCE) { tx = hx + STRIDE * (0.5 - ph / STANCE); ty = GROUND + up; }
+    else { const u = (ph - STANCE) / (1 - STANCE), e = u * u * (3 - 2 * u); tx = hx + STRIDE * (-0.5 + e); ty = GROUND + up - (front ? 30 : 20) * Math.sin(Math.PI * u) - (front ? 6 : 0) * Math.sin(Math.PI * Math.min(1, u * 1.6)); }
+    const dx = tx - hx, dy = ty - hy, d = Math.min(L1 + L2 - 0.5, Math.max(Math.abs(L1 - L2) + 1, Math.hypot(dx, dy)));
+    const a = Math.atan2(dy, dx), b = Math.acos((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)), side = front ? -1 : 1;   // which way the joint bends
+    const kx = hx + Math.cos(a + side * b) * L1, ky = hy + Math.sin(a + side * b) * L1;
+    const fx2 = hx + Math.cos(a) * d, fy2 = hy + Math.sin(a) * d;
+    g.strokeStyle = '#5b3518'; g.lineCap = 'round'; g.lineWidth = front ? 10 : 13; g.beginPath(); g.moveTo(hx, hy - 4); g.lineTo(kx, ky); g.stroke();
+    g.lineWidth = 6; g.beginPath(); g.moveTo(kx, ky); g.lineTo(fx2, fy2); g.stroke();
+    g.fillStyle = '#2a1a0e'; g.beginPath(); g.ellipse(fx2 + 2, fy2 + 1, 5.5, 4, 0, 0, 7); g.fill();
+  }
   function drawHorse(g, x, y) {
-    const p = gal, up = Math.max(0, Math.sin(p)) * 7;
-    g.save(); g.translate(x, y - up);
-    const leg = (lx, ly, ph, front) => {
-      const a1 = (front ? 0.55 : 0.45) * Math.sin(ph), a2 = front ? Math.max(0, -Math.sin(ph + 0.6)) * 1.5 : -Math.max(0, Math.sin(ph + 0.4)) * 1.2;
-      const kx = lx + Math.sin(a1) * 26, ky = ly + Math.cos(a1) * 26, fx2 = kx + Math.sin(a1 + a2) * 28, fy2 = ky + Math.cos(a1 + a2) * 28;
-      g.strokeStyle = '#5b3518'; g.lineWidth = front ? 9 : 11; g.lineCap = 'round'; g.beginPath(); g.moveTo(lx, ly); g.lineTo(kx, ky); g.stroke();
-      g.lineWidth = 6; g.beginPath(); g.moveTo(kx, ky); g.lineTo(fx2, fy2); g.stroke();
-      g.fillStyle = '#2a1a0e'; g.beginPath(); g.ellipse(fx2 + 2, fy2 + 2, 5, 4, a1 + a2, 0, 7); g.fill();
-    };
+    const p = gal, air = jy > 0, ph = phase(), up = bob(), tilt = air ? Math.max(-0.22, Math.min(0.22, -jv / 2400)) : 0.035 * Math.sin(Math.PI * 2 * (ph - 0.15));
+    g.save(); g.translate(x, y - up); g.rotate(tilt);
+    const leg = (lx, ly, off, front) => legIK(g, lx, ly, ((ph - off) % 1 + 1) % 1, front, up);
     // far legs, darker, behind the body
-    g.globalAlpha = 0.75; leg(-36, 6, p + 1.1, false); leg(38, 4, p + 2.6, true); g.globalAlpha = 1;
+    g.globalAlpha = 0.75; leg(-36, 6, 0.1, false); leg(38, 4, 0.45, true); g.globalAlpha = 1;
     // tail
     g.strokeStyle = '#24150a'; g.lineWidth = 9; g.lineCap = 'round';
     g.beginPath(); g.moveTo(-58, -14); g.quadraticCurveTo(-86, -10 + Math.sin(p) * 8, -96, 14 + Math.sin(p * 0.5) * 6); g.stroke();
@@ -235,11 +281,11 @@
     g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(-60, 6, 110, 30); g.restore();
     g.strokeStyle = '#e7c66a'; g.lineWidth = 2; g.beginPath(); g.moveTo(-52, -26); g.lineTo(40, -28); g.stroke();
     // near legs, in front
-    leg(-30, 8, p, false); leg(44, 6, p + 1.5, true);
+    leg(-30, 8, 0, false); leg(44, 6, 0.35, true);
     g.restore();
   }
   function drawRider(g, x, y) {
-    const up = Math.max(0, Math.sin(gal)) * 7, Y = y - up;
+    const up = bob(), Y = y - up;
     // saddle on the horse's back (Y is the seat), thigh forward over the caparison, shin down to the stirrup
     g.fillStyle = '#5a3b20'; g.beginPath(); g.moveTo(x - 24, Y - 8); g.quadraticCurveTo(x - 2, Y + 2, x + 18, Y - 8); g.lineTo(x + 16, Y + 4); g.lineTo(x - 22, Y + 4); g.closePath(); g.fill();
     g.strokeStyle = '#3b3a36'; g.lineWidth = 8; g.lineCap = 'round'; g.lineJoin = 'round';
@@ -271,7 +317,8 @@
     g.fillStyle = '#9aa0a3'; g.beginPath(); g.moveTo(L + 12, 0); g.lineTo(L - 8, -5); g.lineTo(L - 8, 5); g.fill();                           // steel tip
     g.restore();
   }
-  function drawFrame(g, f, R) {
+  function drawFrame(g, f) {
+    const R = { r: f.r };
     const fx0 = f.x - wx; if (fx0 < -300 || fx0 > W + 300) return;
     const post = x => { g.fillStyle = '#efe6d2'; g.fillRect(x, 92, 10, GY - 82); g.fillStyle = '#b5302a'; for (let y = 96; y < GY + 4; y += 22) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 10, y + 8); g.lineTo(x + 10, y + 16); g.lineTo(x, y + 8); g.fill(); } };
     post(fx0 - 100); post(fx0 + 90);
@@ -289,6 +336,26 @@
       g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 1.5; g.beginPath(); g.arc(rx, ry, R.r, 3.7, 4.6); g.stroke();
     } else { g.strokeStyle = '#3b2a17'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(fx0, 98); g.lineTo(fx0 + Math.sin(time * 3 + f.ph) * 6, 98 + f.L * 0.7); g.stroke(); }
   }
+  // a show-jumping fence across the track: two striped wings, three poles, a box of flowers at its foot
+  function drawFence(g, f) {
+    const x = f.x - wx; if (x < -120 || x > W + 120 || f.hit && st !== 'fall') return;
+    const base = GY + 22, wing = (wx0, dy, dark) => {
+      g.fillStyle = dark ? '#c9c2b2' : '#f3efe6'; g.fillRect(wx0, base - 96 + dy, 12, 96);
+      g.fillStyle = dark ? '#8e2a20' : '#c0392b'; for (let y = base - 92 + dy; y < base + dy - 4; y += 18) g.fillRect(wx0, y, 12, 8);
+      g.fillStyle = '#5a3b20'; g.fillRect(wx0 - 4, base - 101 + dy, 20, 6); };
+    g.fillStyle = 'rgba(40,30,15,.22)'; g.beginPath(); g.ellipse(x + 20, base + 4, 40, 6, 0, 0, 7); g.fill();
+    wing(x + 30, -10, true);                                                  // the far wing, across the track
+    if (!f.hit) for (let k = 0; k < 3; k++) {                                // the poles, slanting away
+      const y0 = base - 20 - k * 22;
+      g.save(); g.translate(x + 4, y0); g.rotate(-0.28);
+      g.fillStyle = '#f3efe6'; g.fillRect(0, -5, 44, 10); g.fillStyle = k === 2 ? '#2e6fb5' : '#c0392b'; for (let s0 = 3; s0 < 42; s0 += 13) g.fillRect(s0, -5, 7, 10);
+      g.restore();
+    }
+    wing(x, 0, false);                                                        // the near wing
+    g.fillStyle = '#5a3b20'; g.fillRect(x - 8, base - 10, 56, 10);              // flower box
+    for (let k = 0; k < 7; k++) { g.fillStyle = ['#e74c3c', '#f1c40f', '#f3efe6', '#e67e22'][k % 4]; g.beginPath(); g.arc(x - 4 + k * 8, base - 12 - (k % 2) * 3, 4, 0, 7); g.fill(); }
+    g.fillStyle = '#3f6b2c'; for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(x + k * 8, base - 9, 4, 2.5, 0.5, 0, 7); g.fill(); }
+  }
   // spectators behind the barrier: a row of people, scrolled with the near ground
   function drawCrowd(g, off) {
     const cols = ['#c0392b', '#2e6fb5', '#e7c66a', '#1f7a4a', '#7b3fa0', '#d9822b', '#f3efe6'];
@@ -300,7 +367,7 @@
     }
   }
   function draw() {
-    const g = cx, t = TX[lang], R = RUNS[Math.min(run, RUNS.length - 1)];
+    const g = cx, t = TX[lang];
     const lay = (img, k) => { const o = -((wx * k) % WW); g.drawImage(img, o, 0); g.drawImage(img, o + WW, 0); };
     lay(scenery.far, 0.05); lay(scenery.mid, 0.3);
     // the lists: grass, the crowd behind a barrier, the sandy track, foreground grass
@@ -312,25 +379,30 @@
     g.fillStyle = '#5f8a3e'; g.fillRect(0, GY + 50, W, H);
     g.strokeStyle = '#4f7a32'; g.lineWidth = 2; for (let x = -((wx * 1.3) % 34); x < W; x += 34) { g.beginPath(); g.moveTo(x, H); g.lineTo(x + 4, H - 16); g.moveTo(x + 8, H); g.lineTo(x + 6, H - 12); g.stroke(); }
     // frames, then the horse's shadow, dust, horse, rider and lance
-    for (const f of frames) drawFrame(g, f, R);
-    const hy = GY - 38;
-    g.fillStyle = 'rgba(40,30,15,.25)'; g.beginPath(); g.ellipse(HX + 10, GY + 22, 80, 9, 0, 0, 7); g.fill();
+    for (const f of frames) if (!f.fence) drawFrame(g, f);
+    for (const f of frames) if (f.fence) drawFence(g, f);
+    const hy = GY - 38 - jy;
+    const sh = Math.max(0.3, 1 - jy / 160); g.fillStyle = `rgba(40,30,15,${0.25 * sh})`; g.beginPath(); g.ellipse(HX + 10, GY + 22, 80 * sh, 9 * sh, 0, 0, 7); g.fill();
     for (const q of fx) if (q.dust) { g.globalAlpha = Math.max(0, q.life); g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); }
     g.globalAlpha = 1;
     drawHorse(g, HX, hy);
-    const up = Math.max(0, Math.sin(gal)) * 7, hand = [HX + 14, hy - 56 - up], tip = [HX + REACH, tipY()];
-    drawLance(g, hand, tip);
-    drawRider(g, HX - 4, hy - 30);
+    const thrown = fx.some(q => q.rider);
+    const up = bob(), hand = [HX + 14, hy - 56 - up], tip = [HX + REACH, tipY()];
+    if (!thrown) { drawLance(g, hand, tip); drawRider(g, HX - 4, hy - 30); }
+    for (const q of fx) if (q.rider) { g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.translate(-HX, -(GY - 68)); drawRider(g, HX - 4, GY - 68); g.restore(); if (q.y > GY) { q.y = GY; q.vy = 0; q.vx *= 0.9; q.vr *= 0.8; } }
+    for (const q of fx) if (q.pole) { g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.fillStyle = '#f3efe6'; g.fillRect(-19, -4, 38, 8); g.fillStyle = q.c; for (let s0 = -17; s0 < 17; s0 += 12) g.fillRect(s0, -4, 6, 8); g.restore(); if (q.y > GY + 16) { q.y = GY + 16; q.vy *= -0.3; q.vx *= 0.7; q.vr *= 0.6; } }
     speared.forEach((_, i) => { const k = (REACH - 40 - i * 14) / REACH, ax = hand[0] + (tip[0] - hand[0]) * k, ay = hand[1] + (tip[1] - hand[1]) * k; g.strokeStyle = '#e0a82e'; g.lineWidth = 3; g.beginPath(); g.ellipse(ax, ay, 4, 9, 0, 0, 7); g.stroke(); });
-    for (const q of fx) if (!q.dust) { g.globalAlpha = Math.max(0, q.life); g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); }
+    for (const q of fx) if (!q.dust && !q.rider && !q.pole) { g.globalAlpha = Math.max(0, q.life); g.fillStyle = q.c; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); }
     g.globalAlpha = 1;
-    if (st === 'ride') { g.strokeStyle = 'rgba(255,255,255,.4)'; g.setLineDash([6, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(tip[0] + 14, tip[1]); g.lineTo(W, tip[1]); g.stroke(); g.setLineDash([]); }
+    if (st === 'ride' && jy <= 0) { g.strokeStyle = 'rgba(255,255,255,.4)'; g.setLineDash([6, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(tip[0] + 14, tip[1]); g.lineTo(W, tip[1]); g.stroke(); g.setLineDash([]); }
     // the panel: a parchment strip
     const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-    g.fillStyle = 'rgba(239,232,218,.92)'; rr(12, 12, 440, 36, 10); g.fill(); g.strokeStyle = '#8a6a3a'; g.lineWidth = 2; g.stroke();
+    g.fillStyle = 'rgba(239,232,218,.92)'; rr(12, 12, 600, 36, 10); g.fill(); g.strokeStyle = '#8a6a3a'; g.lineWidth = 2; g.stroke();
     g.fillStyle = '#3b2a17'; g.font = '700 19px "Alegreya Sans",sans-serif';
-    g.fillText(t.run(Math.min(run + 1, RUNS.length), RUNS.length) + '   ' + t.rings(total) + '   ' + t.score(score), 26, 37);
-    let m = msgT > 0 ? msg : ''; if (st === 'intro') m = t.title;
+    g.fillText(t.dist(meters()) + '   ' + t.rings(total) + '   ' + t.score(score + (st === 'ride' ? meters() : 0)) + '   ' + t.best(best), 26, 37);
+    if (st === 'ride') { const k = (speed - V0) / (VMAX - V0); g.fillStyle = 'rgba(239,232,218,.92)'; rr(W - 150, 12, 136, 36, 10); g.fill(); g.strokeStyle = '#8a6a3a'; g.stroke();   // the pace
+      for (let i = 0; i < 8; i++) { g.fillStyle = i / 8 < k ? `hsl(${45 - i * 6},85%,${48 - i * 2}%)` : 'rgba(90,70,40,.2)'; g.fillRect(W - 140 + i * 15, 38 - 4 - i * 2.4, 11, 4 + i * 2.4); } }
+    let m = msgT > 0 ? msg : ''; if (st === 'intro') m = t.title; if (st === 'end') m = t.end(meters(), total, score) + (newBest ? ' · ' + t.record : '');
     if (m) { g.font = '700 26px "Alegreya SC","Alegreya Sans",serif'; const w = g.measureText(m).width;
       g.fillStyle = 'rgba(139,36,24,.92)'; rr(W / 2 - w / 2 - 26, 200, w + 52, 50, 12); g.fill(); g.strokeStyle = '#e7c66a'; g.lineWidth = 3; g.stroke();
       g.fillStyle = '#fff6e0'; g.fillText(m, W / 2 - w / 2, 234); }
@@ -339,12 +411,13 @@
   function open(o = {}) {
     if (!root) build();
     lang = TX[o.lang] ? o.lang : 'es'; onClose = o.onClose || null;
-    st = 'intro'; run = 0; total = 0; score = 0; wx = 0; frames = []; speared = []; lance = 300; msg = ''; msgT = 0;
-    root.hidden = false; el['.go'].hidden = false; texts();
+    st = 'intro'; total = 0; score = 0; wx = 0; frames = []; speared = []; lance = 300; msg = ''; msgT = 0; jy = 0; jv = 0; fx = []; speed = V0;
+    root.hidden = false; el['.go'].hidden = false; el['.jb'].hidden = true; texts();
     lastT = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     el['.go'].focus();
   }
   function close() { if (!root || root.hidden) return; cancelAnimationFrame(raf); keys.clear(); root.hidden = true; if (onClose) onClose(); }
   function setLang(l) { if (TX[l]) { lang = l; if (root && !root.hidden) texts(); } }
-  window.Sortija = { open, close, setLang, get isOpen() { return !!root && !root.hidden; }, _t: { state: () => ({ st, run, total, score, lance: Math.round(lance), frames: frames.map(f => [f.done, f.got]) }), aim: v => (lance = v), ring: () => frames.filter(f => !f.done).map(ring)[0] } };
+  window.Sortija = { open, close, setLang, get isOpen() { return !!root && !root.hidden; }, _t: { state: () => ({ st, total, score, m: meters(), speed: Math.round(speed), jy: Math.round(jy), lance: Math.round(lance), next: (frames.find(f => !f.done) || {}).fence ? 'fence' : 'ring' }), aim: v => (lance = v), jump: () => jump(), gal: v => (gal = v),
+      next: () => { const f = frames.find(f => !f.done); return f && (f.fence ? { fence: true, x: f.x - wx } : { x: ring(f)[0], y: ring(f)[1], r: f.r }); } } };
 })();
