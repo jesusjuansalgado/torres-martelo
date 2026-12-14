@@ -186,9 +186,7 @@
     if (bull > 0) { bull -= dt; if (bull <= 0) { bull = 0; for (const f of farmers) f.fear = false; } }
     // the cow: turn back at once; otherwise take the wanted way at the next square, or keep going
     if (want && cow.t < 1 && want[0] === -cow.dir[0] && want[1] === -cow.dir[1] && (cow.dir[0] || cow.dir[1])) { const f = cow.from; cow.from = cow.to; cow.to = f; cow.t = 1 - cow.t; cow.dir = want; }
-    // a turn that could not be taken is kept a short while (or as long as its key is held), then forgotten, so the
-    // cow never turns on her own several squares later
-    if (want && !(want[0] === cow.dir[0] && want[1] === cow.dir[1]) && performance.now() - wantAt > 450 && ![...held].some(k => DIRS[k] === want)) want = null;
+    // a turn pressed ahead of time waits for the first junction that allows it
     // a turn pressed just after passing a junction still counts: she steps back onto it and turns
     if (want && cow.t < 0.35 && (cow.dir[0] || cow.dir[1]) && want[0] !== cow.dir[0] && want[1] !== cow.dir[1] && cowCan(cow.from[0] + want[0], cow.from[1] + want[1])) {
       cow.to = [cow.from[0] + want[0], cow.from[1] + want[1]]; cow.dir = want;
