@@ -774,6 +774,20 @@ function footstep(surf, side, soft) {
     for (let i = 0; i < (surf === 3 ? 6 : 3); i++) burst(t + r() * 0.12, 0.012, 'bandpass', 3000 + r() * 3000, 1.5, 0.05 * k, pan);
   }
 }
+const EYE = 1.76;                                   // eye height over the floor in the walk-through and Explore (a tall adult: you see over the parapets)
+// walk-through eye: the full height, lower a little ahead of a low lintel or arch (as if stooping), from the ceilings over the route
+function walkEye(s) {
+  if (!grid) grid = buildGrid();
+  const H = route.head || (route.head = []), P = route.pts;
+  let t = EYE;
+  for (let i = Math.max(0, Math.floor(s) - 3); i <= Math.min(P.length - 1, Math.floor(s) + 4); i++) {
+    if (H[i] === undefined) { const c = ceilAt(P[i][0], P[i][2], P[i][1] + 0.6); H[i] = c === null ? 9 : c - P[i][1]; }
+    t = Math.min(t, H[i] - 0.2);
+  }
+  t = Math.max(1.12, t);
+  walk.eye = walk.eye === undefined ? t : walk.eye + (t - walk.eye) * 0.15;
+  return walk.eye;
+}
 function sample(s) {
   const P = route.pts, i = Math.max(0, Math.min(P.length - 2, Math.floor(s))), f = Math.max(0, Math.min(1, s - i)), a = P[i], b = P[i + 1];
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f, f < 0.5 ? a[3] : b[3]];
@@ -828,7 +842,7 @@ async function startWalk() {
   ctl.enabled = false; cam.fov = 66; cam.near = 0.1; cam.updateProjectionMatrix();
   if (innerWidth < 700) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
   const p0 = sample(0), p1 = sample(12);
-  cam.position.set(p0[0], p0[1] + 1.62, p0[2]); cam.lookAt(p1[0], p1[1] + 1.55, p1[2]);
+  cam.position.set(p0[0], p0[1] + EYE, p0[2]); cam.lookAt(p1[0], p1[1] + EYE - 0.07, p1[2]);
   walk = { s: 0, next: 0, dwell: 0, dist: 0, side: 1, paused: false, narr: walk ? walk.narr : true, base: cam.quaternion.clone(), yaw: 0, pitch: 0, drag: null, last: performance.now(), done: false };
   stage.classList.add('walking'); hud.hidden = false; wEnd.hidden = true; wCap.hidden = true; fade.style.opacity = 0;
   wPause.textContent = UIT[tourLang].pause; wPause.setAttribute('aria-pressed', 'false');
@@ -899,12 +913,12 @@ function stepWalk() {
     }
   }
   if (walk.dwell <= 0 && !walk.done) { walk.look = null; if (walk.cap !== undefined && !(synth && synth.speaking) && !walk.paused) { wCap.hidden = true; walk.cap = undefined; } }
-  // camera: eye 1.62 m over the floor, a small head bob while walking
+  // camera: eye EYE over the floor (lower under a low lintel), a small head bob while walking
   const p = sample(walk.s), moving = !walk.paused && !walk.done && walk.dwell <= 0;
   walk.bob = (walk.bob || 0) * 0.9 + (moving && !reduce ? 0.1 : 0);
   const bob = walk.bob * 0.028 * Math.abs(Math.sin(Math.PI * walk.dist / 0.72));
-  cam.position.set(p[0], p[1] + 1.62 + bob, p[2]);
-  const ahead = walk.look ? walk.look : (() => { const q = sample(Math.min(n - 1, walk.s + 14)); return [q[0], q[1] + 1.45, q[2]]; })();
+  cam.position.set(p[0], p[1] + walkEye(walk.s) + bob, p[2]);
+  const ahead = walk.look ? walk.look : (() => { const q = sample(Math.min(n - 1, walk.s + 14)); return [q[0], q[1] + EYE - 0.17, q[2]]; })();
   vA.set(...ahead); if (vA.distanceTo(cam.position) < 0.5) vA.set(cam.position.x + 0.1, cam.position.y, cam.position.z + 0.1);
   mLook.lookAt(cam.position, vA, cam.up); qT.setFromRotationMatrix(mLook);
   walk.base.slerp(qT, 1 - Math.exp(-dt * (walk.look ? 1.6 : 2.4)));
@@ -1108,7 +1122,7 @@ function balToggle() {
       if (q && q.y > bal.y - 0.6) { f.x = nx; f.z = nz; f.y = q.y; break; }
       if (i === 7) { f.x = bal.x; f.z = bal.z; f.y = bal.y; }
     }
-    f.bal = false; f.vy = 0; f.fallFrom = null; f.eye = f.y + 1.62; f.burnBtn = f.ventBtn = false; f.cool = null;
+    f.bal = false; f.vy = 0; f.fallFrom = null; f.eye = f.y + EYE; f.burnBtn = f.ventBtn = false; f.cool = null;
     bal.flame.visible = false; fVent.hidden = true; fJumpB.hidden = joy.hidden; fJumpB.classList.remove('up'); fPanel.hidden = true; hint(''); fHelp.textContent = UIT[tourLang].fhelp;
     if (aud && aud.burnG) aud.burnG.gain.setTargetAtTime(0, ac.currentTime, 0.1);
   }
@@ -1140,7 +1154,7 @@ function stepBal(f, dt, now) {
   bal.g.position.set(bal.x, bal.y, bal.z);
   bal.g.rotation.set(Math.sin(now / 1900) * 0.012 * hang, 0, Math.sin(now / 2300) * 0.012 * hang);
   bal.flame.visible = up; if (up) bal.flame.scale.set(1, 0.85 + Math.random() * 0.3, 1);
-  f.x = bal.x; f.z = bal.z; f.y = bal.y + 0.08; f.eye = f.y + 1.58;
+  f.x = bal.x; f.z = bal.z; f.y = bal.y + 0.08; f.eye = f.y + EYE - 0.04;
   const landed = !hang && bal.y - fl < 0.06;
   fBal.hidden = !landed;
   { const a = document.getElementById('fAlt');
@@ -1169,7 +1183,7 @@ async function startFree() {
   ctl.enabled = false; cam.fov = 66; cam.near = 0.1; cam.updateProjectionMatrix();
   if (innerWidth < 700) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
   const p0 = route.pts[0], p1 = route.pts[12];
-  free = { x: p0[0], y: p0[1], z: p0[2], eye: p0[1] + 1.62, vy: 0, yaw: Math.atan2(-(p1[0] - p0[0]), -(p1[2] - p0[2])), pitch: 0, dist: 0, side: 1,
+  free = { x: p0[0], y: p0[1], z: p0[2], eye: p0[1] + EYE, vy: 0, yaw: Math.atan2(-(p1[0] - p0[0]), -(p1[2] - p0[2])), pitch: 0, dist: 0, side: 1,
     last: performance.now(), drag: null, joy: null, jv: [0, 0], cool: null, busy: false, P: portals(), fallFrom: null, hurt: 0, stun: 0, bal: false };
   if (bal.home) { const q = floorAt(BAL_HOME[0], BAL_HOME[2], 99); if (q) { bal.y = q.y; bal.g.position.y = q.y; } }
   stage.classList.add('walking'); fhud.hidden = false; fade.style.opacity = 0;
@@ -1242,7 +1256,7 @@ function stepFree() {
         f.busy = true; fade.style.opacity = 1;
         setTimeout(() => {
           const fl = floorAt(p.b[0], p.b[1], p.yb + 0.5);
-          f.x = p.b[0]; f.z = p.b[1]; f.y = fl ? fl.y : p.yb; f.eye = f.y + 1.62; f.vy = 0;
+          f.x = p.b[0]; f.z = p.b[1]; f.y = fl ? fl.y : p.yb; f.eye = f.y + EYE; f.vy = 0;
           f.yaw = Math.atan2(-(p.face[0] - p.b[0]), -(p.face[1] - p.b[1])); f.pitch = 0; f.cool = p.b;
           fade.style.opacity = 0; f.busy = false;
         }, 450);
@@ -1259,7 +1273,7 @@ function stepFree() {
       for (const a of [0.6, -0.6, 1.2, -1.2]) { const c = Math.cos(a), s = Math.sin(a); tries.push([(mx * c - mz * s) * c, (mx * s + mz * c) * c]); }
       const ok = tries.find(([x, z]) => Math.hypot(x, z) > 1e-6 && !blocked(x, z)); if (ok) [mx, mz] = ok; else mx = mz = 0;
     }
-    if ((mx || mz) && hit(mx, mz, [1.45, 1.62])) f.duck = 0.6;          // head would knock: stoop
+    if ((mx || mz) && hit(mx, mz, [1.45, EYE])) f.duck = 0.6;          // head would knock: stoop
     if (mx || mz) {
       const fl = floorAt(f.x + mx, f.z + mz, f.y + 0.48);
       if (fl) {                                           // no floor at all is the edge of the model; any drop is allowed (mind the edges!)
@@ -1290,7 +1304,7 @@ function stepFree() {
   // never let the eye come closer to a wall than its radius, whichever way you face (else the near plane cuts into it)
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4, ux = Math.sin(a), uz = Math.cos(a);
-    const d = Math.min(...(f.duck > 0 ? [0.97, 1.1] : [0.97, 1.45, 1.62]).map(h => wallDist(f.x, f.y + h, f.z, ux, uz, 0.3)));
+    const d = Math.min(...(f.duck > 0 ? [0.97, 1.1] : [0.97, 1.45, EYE]).map(h => wallDist(f.x, f.y + h, f.z, ux, uz, 0.3)));
     if (d < 0.3) { const nx = f.x - ux * (0.3 - d), nz = f.z - uz * (0.3 - d), fl = floorAt(nx, nz, f.y + 0.48); if (fl && fl.y > f.y - 0.5) { f.x = nx; f.z = nz; } }
   }
   // what is ahead: a doorway or stair (green arrows), or a door painted shut (red sign)
@@ -1318,7 +1332,7 @@ function stepFree() {
   if (under && (f.vy > 0 || f.fallFrom !== null || under.y < f.y - 0.02)) {
     if (f.fallFrom === null) f.fallFrom = f.y;
     f.vy -= 9.8 * dt; f.y += f.vy * dt;
-    if (f.vy > 0) { const c = ceilAt(f.x, f.z, f.y + 1.0); if (c !== null && f.y + 1.78 > c) { f.y = c - 1.78; f.vy = 0; } }   // head against a ceiling
+    if (f.vy > 0) { const c = ceilAt(f.x, f.z, f.y + 1.0); if (c !== null && f.y + EYE + 0.16 > c) { f.y = c - EYE - 0.16; f.vy = 0; } }   // head against a ceiling
     f.fallFrom = Math.max(f.fallFrom, f.y);
     if (f.y <= under.y) {
       const h = f.fallFrom - under.y; f.y = under.y; f.vy = 0; f.fallFrom = null;
@@ -1326,9 +1340,9 @@ function stepFree() {
     }
   } else { f.fallFrom = null; f.vy = 0; }
   // stooping: stay down while anything is just over the head, then straighten up
-  if (f.duck > 0) { const over = [0, Math.PI / 2, Math.PI, -Math.PI / 2].some(a => wallDist(f.x, f.y + 1.62, f.z, Math.sin(a), Math.cos(a), 0.35) < 0.35) || (ceilAt(f.x, f.z, f.y + 0.5) ?? 9e9) < f.y + 1.8;
+  if (f.duck > 0) { const over = [0, Math.PI / 2, Math.PI, -Math.PI / 2].some(a => wallDist(f.x, f.y + EYE, f.z, Math.sin(a), Math.cos(a), 0.35) < 0.35) || (ceilAt(f.x, f.z, f.y + 0.5) ?? 9e9) < f.y + EYE + 0.18;
     f.duck = over ? 0.6 : f.duck - dt; }
-  const stand = f.duck > 0 ? 1.12 : 1.62;
+  const stand = f.duck > 0 ? 1.12 : EYE;
   if (f.hurt > 0) f.eye += (f.y + stand - 0.85 * Math.min(1, f.hurt * 1.6) - f.eye) * Math.min(1, dt * 6);
   else f.eye += (f.y + stand - f.eye) * Math.min(1, dt * (f.duck > 0 ? 9 : 14));
   const moving = ml > 1e-5 && !reduce, bob = moving ? 0.025 * Math.abs(Math.sin(Math.PI * f.dist / 0.72)) : 0;
