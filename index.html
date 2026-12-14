@@ -458,10 +458,10 @@ function weather(m, amt) {
     float foot = 1.0 - smoothstep(0.0, 2.2, wPos.y + wn(hp * 0.8) * 1.2);   // damp foot of the walls (courtyard and moat)
     float north = smoothstep(0.2, 0.9, -wNrm.z) * side;
     float lichen = smoothstep(0.66, 0.74, wf(hp * 4.2 + 11.0) * 0.65 + wf(hp * 0.4 + 3.0) * 0.45) * side;   // white crustose lichen: small spots, in clusters
-    vec3 c = diffuseColor.rgb;
-    c *= 1.0 - wAmt * (0.38 * blot + 0.45 * streak * side + 0.2 * north);
-    c = mix(c, c * vec3(0.72, 0.6, 0.52), wAmt * foot * side);                 // reddish-brown stained foot
-    c = mix(c, c * vec3(0.62, 0.68, 0.55), wAmt * 0.5 * north * blot);
+    vec3 c = diffuseColor.rgb; float wD = wAmt * 0.5;               // the dirt at half strength: the walls are fairly clean (photos)
+    c *= 1.0 - wD * (0.38 * blot + 0.45 * streak * side + 0.2 * north);
+    c = mix(c, c * vec3(0.72, 0.6, 0.52), wD * foot * side);                 // reddish-brown stained foot
+    c = mix(c, c * vec3(0.62, 0.68, 0.55), wD * 0.5 * north * blot);
     c = mix(c, vec3(0.86, 0.86, 0.82) * (0.8 + 0.2 * wn(hp * 9.0)), wAmt * 0.6 * lichen * (1.0 - 0.6 * foot));
     diffuseColor.rgb = c;
   }`);
