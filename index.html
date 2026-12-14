@@ -1595,7 +1595,9 @@ function size() {
 }
 new MutationObserver(size).observe(document.getElementById('guide'), { attributes: true, attributeFilter: ['hidden'] });
 const ro = new ResizeObserver(size); ro.observe(cv); size();
+const gameOpen = () => Object.values(GAMES).some(g => { const m = g.mod(); return m && m.isOpen; });
 function loop() {
+  if (free && gameOpen()) { free.last = performance.now(); requestAnimationFrame(loop); return; }   // a mini-game covers the view: leave it the whole machine
   if (anim) {
     anim.k = Math.max(anim.k, Math.min(1, (performance.now() - anim.s) / 1400));
     const e = anim.k < 0.5 ? 2 * anim.k * anim.k : 1 - (-2 * anim.k + 2) ** 2 / 2;
