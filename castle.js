@@ -992,13 +992,12 @@
     DATA.houseWings.forEach(w => hipRoof('roof', w, Hs.house, 0.45, 0.4));
     extrude('stone3', DATA.shed, 0, Hs.shed);
     hipRoof('roof', DATA.shed, Hs.shed, 0.4, 0.3);
-    // the shed's front to the courtyard has a broad dark doorway a quarter of the way along from the house, and the
+    // (the shed's doorway, with its stone step, is drawn further on) the
     // house has its only chimney, a small square stone stack, on its roof just in from the eave over the shed (photos
     // from the east tower's terrace and from the keep)
     {
       const e = edgesOf(DATA.shed).find(e => e.kind === 'court' && e.L > 5);
       const fromHouse = Math.hypot(e.a[0] - 0.4, e.a[1] + 2.8) < 0.5, t = fromHouse ? 2.6 : e.L - 2.6;
-      opening(e, t, 0, 1.3, 2.15, 'rect');
       const h2 = edgesOf(DATA.house).find(q => q.b[0] === 0.4 && q.b[1] === -2.8), h3 = h2;   // the house's eave over the shed, ending at that corner
       const [x, z] = along(h2, h2.L - 2.8, -0.6);                                                 // a third of the way along from the corner, just in from the eave
       box('stone3', 0.55, 1.45, 0.55, x, Hs.house - 0.4, z, h3.ry);
@@ -1104,9 +1103,9 @@
       const T = u => fromHouse ? u : se.L - u;
       opening(se, T(3.6), 0.15, 1.15, 2.0, 'rect');
       (POI.games || (POI.games = [])).push({ id: 'vaca', at: along(se, T(3.6), 0), front: along(se, T(3.6), 1.3) });   // the cow game opens at this door (Explore)
-      { const [x, z] = along(se, T(3.6), 0.45); box('stone3', 1.8, 0.15, 0.9, x, 0, z, se.ry); }
-      { const [x, z] = along(se, T(1.9), 0.4); box('wood', 1.6, 0.1, 0.45, x, 0.4, z, se.ry); box('stone3', 0.25, 0.4, 0.4, ...along(se, T(1.3), 0.4).slice(0, 1), 0, along(se, T(1.3), 0.4)[1], se.ry); box('stone3', 0.25, 0.4, 0.4, ...along(se, T(2.5), 0.4).slice(0, 1), 0, along(se, T(2.5), 0.4)[1], se.ry); }
-      { const [x, z] = along(se, T(4.6), 0.5); box('rust', 0.13, 0.85, 0.13, x, 0, z, se.ry); }
+      { const [x, z] = along(se, T(3.6), 0.45); box('stone3', 1.4, 0.15, 0.9, x, 0, z, se.ry); }
+      for (const u of [1.0, 2.2]) { const [x, z] = along(se, T(u), 0.4); box('stone3', 0.25, 0.4, 0.4, x, 0, z, se.ry); }   // the bench, clear of the door
+      { const [x, z] = along(se, T(1.6), 0.4); box('wood', 1.6, 0.1, 0.45, x, 0.4, z, se.ry); }
     }
 
     // inner arched gateway (courtyard photos): a low wall, ≈4.4 m, between the keep and the turret, with an open
