@@ -422,7 +422,14 @@ for (const k in Vimianzo.COLORS) {
   mats[k] = new THREE.MeshStandardMaterial(opt);
 }
 // photographic granite (from a CC BY-SA 4.0 photo of the keep, Wikimedia Commons)
-new THREE.TextureLoader().load('stone_cc.jpg', t => {
+new THREE.TextureLoader().load('stone_cc.jpg', t0 => {
+  // the photo is shot in shade: lift its darks and mid-tones so the granite reads as the pale grey of the real walls,
+  // keeping the pattern of blocks, joints and lichen
+  const img = t0.image, cv2 = document.createElement('canvas'); cv2.width = img.width; cv2.height = img.height;
+  const g2 = cv2.getContext('2d'); g2.drawImage(img, 0, 0); const id = g2.getImageData(0, 0, cv2.width, cv2.height), px = id.data;
+  for (let i = 0; i < px.length; i += 4) for (let c = 0; c < 3; c++) px[i + c] = 255 * (0.16 + 0.84 * Math.pow(px[i + c] / 255, 0.72));
+  g2.putImageData(id, 0, 0);
+  const t = new THREE.CanvasTexture(cv2);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 2); t.anisotropy = 8; t.encoding = THREE.sRGBEncoding;
   const tint = { stone: '#ffffff', stone2: '#c9c4ba', stone3: '#f2ead8', cobble: null, intstone: '#c9bda8' };
   for (const k in tint) if (tint[k] && mats[k]) { mats[k].map = t; mats[k].color.set(tint[k]); if (k === 'intstone') { mats[k].emissiveMap = t; mats[k].emissiveIntensity = 0.18; } mats[k].needsUpdate = true; }
