@@ -681,7 +681,7 @@
       const e = edgesOf(DATA.towerW).find(e => Math.abs(e.b[0] + 14.5) < 0.05 && Math.abs(e.a[0] + 11.9) < 0.05);   // the stretch the wall walk abuts
       const t = (-13.6 - e.a[0]) / e.dx;
       opening(e, t, Hs.walk, 0.95, Hs.towerW - 0.3 - Hs.walk - 0.05, 'rect');
-      (POI.games || (POI.games = [])).push({ id: 'emisario', y: Hs.walk, at: along(e, t, 0), front: along(e, t, 0.9) });   // the messenger game opens at this door, off the wall walk (Explore)
+      (POI.games || (POI.games = [])).push({ id: 'sortija', y: Hs.walk, at: along(e, t, 0), front: along(e, t, 0.9) });   // the ring-tilt game opens at this door, off the wall walk (Explore)
     }
 
     // keep (torre da homenaxe): three-tier corbels, projecting parapet, diamond merlons
@@ -1283,7 +1283,7 @@
         framedWindow(ef, T(0.33), Hs.east - 1.6, 0.5, 0.6);
         // upper door from the walkway into the tower: an open, dark doorway with no leaf to be seen (courtyard photo)
         opening(ef, T(0.62), TH, 0.85, 1.95, 'rect');
-        (POI.games || (POI.games = [])).push({ id: 'sortija', y: TH, at: along(ef, T(0.62), 0), front: along(ef, T(0.62), 0.75) });   // the ring-tilt game opens at this door (Explore)
+        (POI.games || (POI.games = [])).push({ id: 'emisario', y: TH, at: along(ef, T(0.62), 0), front: along(ef, T(0.62), 0.75) });   // the messenger game opens at this door (Explore)
         // low door at courtyard level in the face of the walkway, a round-headed stone over it, open and dark, no leaf (courtyard photo)
         const fe = Object.assign({}, ef, { a: [ef.a[0] + ef.ox * ww, ef.a[1] + ef.oz * ww] });
         opening(fe, T(0.74), 0, 0.85, 1.7, 'arch');
