@@ -230,7 +230,7 @@
     for (const q of pops) q.t -= dt; pops = pops.filter(q => q.t > 0);
   }
   function toBull() {
-    bull = Math.max(3.5, 8 - 0.8 * (lvl - 1)); combo = 0; banner = TX[lang].bull; bannerT = 1.2;
+    bull = 0.7 * Math.max(3.5, 8 - 0.8 * (lvl - 1));   // 5.6 s on the first meadow, down to 2.45 s combo = 0; banner = TX[lang].bull; bannerT = 1.2;
     for (const f of farmers) if (f.wait <= 0 && !inBarn(...f.to)) {
       f.fear = true;
       if (f.t < 1 && (f.dir[0] || f.dir[1])) { const a = f.from; f.from = f.to; f.to = a; f.t = 1 - f.t; f.dir = [-f.dir[0], -f.dir[1]]; }   // turn and run
