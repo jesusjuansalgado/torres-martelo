@@ -681,6 +681,7 @@
       const e = edgesOf(DATA.towerW).find(e => Math.abs(e.b[0] + 14.5) < 0.05 && Math.abs(e.a[0] + 11.9) < 0.05);   // the stretch the wall walk abuts
       const t = (-13.6 - e.a[0]) / e.dx;
       opening(e, t, Hs.walk, 0.95, Hs.towerW - 0.3 - Hs.walk - 0.05, 'rect');
+      (POI.games || (POI.games = [])).push({ id: 'trabuquete', y: Hs.walk, at: along(e, t, 0), front: along(e, t, 0.9) });   // the trebuchet game opens at this door, off the wall walk over the western fields (Explore)
     }
 
     // keep (torre da homenaxe): three-tier corbels, projecting parapet, diamond merlons
@@ -994,7 +995,6 @@
       const e = edgesOf(DATA.shed).find(e => e.kind === 'court' && e.L > 5);
       const fromHouse = Math.hypot(e.a[0] - 0.4, e.a[1] + 2.8) < 0.5, t = fromHouse ? 2.6 : e.L - 2.6;
       opening(e, t, 0, 1.3, 2.15, 'rect');
-      (POI.games || (POI.games = [])).push({ id: 'trabuquete', at: along(e, t, 0), front: along(e, t, 1.2) });   // the trebuchet game opens at this doorway (Explore)
       const h2 = edgesOf(DATA.house).find(q => q.b[0] === 0.4 && q.b[1] === -2.8), h3 = h2;   // the house's eave over the shed, ending at that corner
       const [x, z] = along(h2, h2.L - 2.8, -0.6);                                                 // a third of the way along from the corner, just in from the eave
       box('stone3', 0.55, 1.45, 0.55, x, Hs.house - 0.4, z, h3.ry);
@@ -1099,6 +1099,7 @@
       const fromHouse = Math.hypot(se.a[0] - DATA.shed[2][0], se.a[1] - DATA.shed[2][1]) < 1;
       const T = u => fromHouse ? u : se.L - u;
       opening(se, T(3.6), 0.15, 1.15, 2.0, 'rect');
+      (POI.games || (POI.games = [])).push({ id: 'vaca', at: along(se, T(3.6), 0), front: along(se, T(3.6), 1.3) });   // the cow game opens at this door (Explore)
       { const [x, z] = along(se, T(3.6), 0.45); box('stone3', 1.8, 0.15, 0.9, x, 0, z, se.ry); }
       { const [x, z] = along(se, T(1.9), 0.4); box('wood', 1.6, 0.1, 0.45, x, 0.4, z, se.ry); box('stone3', 0.25, 0.4, 0.4, ...along(se, T(1.3), 0.4).slice(0, 1), 0, along(se, T(1.3), 0.4)[1], se.ry); box('stone3', 0.25, 0.4, 0.4, ...along(se, T(2.5), 0.4).slice(0, 1), 0, along(se, T(2.5), 0.4)[1], se.ry); }
       { const [x, z] = along(se, T(4.6), 0.5); box('rust', 0.13, 0.85, 0.13, x, 0, z, se.ry); }
