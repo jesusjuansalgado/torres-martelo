@@ -1421,26 +1421,29 @@
       // a compact gatehouse of granite ashlar (photo from the path): a block ≈2.6 × 1.6 m and 2.9 m high, its
       // lintelled passage 1.1 m wide with an iron grille gate standing open inside, ivy over the top; low rubble
       // walls with flat copings run off along the edge of the ledge, and a litter bin stands beside it
-      const gw = 1.1, gh = 2.1, gd = 1.6, gH = 2.9;
-      for (const sd of [-1, 1]) { const [px, pz] = at(sd * (gw / 2 + 0.4), 0); box('stone3', 0.8, gH + 0.3 + PLAT.DROP + 0.6, gd, px, yb - 0.3 - PLAT.DROP - 0.6, pz, ry); }   // down to the foot of the terrace wall
-      { const [px, pz] = at(0, 0); box('stone3', gw + 0.1, gH - gh, gd, px, yb + gh, pz, ry); box('dressed', gw + 0.04, 0.3, gd + 0.04, px, yb + gh - 0.02, pz, ry); }
-      { const [px, pz] = at(0, 0); box('stone2', gw + 1.7, 0.08, gd + 0.1, px, yb + gH, pz, ry); }
-      for (let i = 0; i < 7; i++) { const [px, pz] = at(-1.1 + (i * 0.43) % 2.2, -0.7 + (i * 0.61) % 1.4); box(i % 2 ? 'leaf1' : 'leaf2', 0.6, 0.18 + (i % 3) * 0.08, 0.5, px, yb + gH + 0.05, pz, ry + i); }   // ivy
-      for (let i = 0; i < 4; i++) { const [px, pz] = at(-1.32, -0.2 - i * 0.35); box('leaf1', 0.12, 0.9 - i * 0.15, 0.4, px, yb + gH - 0.8 + i * 0.15, pz, ry); }   // ivy spilling down one side
-      { const [gx, gz] = at(gw / 2 - 0.06, -gd / 2 + 0.55); bars(gx, yb, gz, ry + Math.PI / 2, 1.0, 2.0); }   // grille folded back against the side
+      // it stands in the line of the terrace wall, no deeper than the wall itself (photos): its centre where the wall's is
+      const gw = 1.1, gh = 2.1, gd = 0.72, gH = 2.9, pw = 0.65, oc = 0.85 + 0.3;
+      for (const sd of [-1, 1]) { const [px, pz] = at(sd * (gw / 2 + pw / 2), oc); box('stone3', pw, gH + 0.3 + PLAT.DROP + 0.6, gd, px, yb - 0.3 - PLAT.DROP - 0.6, pz, ry); }   // down to the foot of the terrace wall
+      { const [px, pz] = at(0, oc); box('stone3', gw + 0.1, gH - gh, gd, px, yb + gh, pz, ry); box('dressed', gw + 0.04, 0.3, gd + 0.04, px, yb + gh - 0.02, pz, ry); }
+      { const [px, pz] = at(0, oc); box('stone2', gw + 2 * pw + 0.1, 0.08, gd + 0.1, px, yb + gH, pz, ry); }
+      { const [px, pz] = at(0, oc - 0.2); box('stone3', gw + 0.04, 0.5, gd + 0.45, px, yb - 0.5, pz, ry); }   // the threshold: a granite slab through the passage, flush with the deck
+      for (let i = 0; i < 6; i++) { const [px, pz] = at(-1.0 + (i * 0.43) % 2.0, oc - 0.25 + (i * 0.23) % 0.5); box(i % 2 ? 'leaf1' : 'leaf2', 0.5, 0.18 + (i % 3) * 0.08, 0.36, px, yb + gH + 0.05, pz, ry + i * 0.3); }   // ivy
+      for (let i = 0; i < 3; i++) { const [px, pz] = at(-(gw / 2 + pw) - 0.05, oc + 0.2 - i * 0.2); box('leaf1', 0.1, 0.9 - i * 0.2, 0.3, px, yb + gH - 0.8 + i * 0.2, pz, ry); }   // ivy spilling down one side
+      { const [gx, gz] = at(gw / 2 - 0.06, oc - gd / 2 - 0.45); bars(gx, yb, gz, ry + Math.PI / 2, 0.9, 2.0); }   // grille swung open, back against the inside
       // (the low walls either side of the gatehouse are the parapet of the terrace wall, built with it)
       { const [bx, bz] = at(-1.75, -0.75); box('white', 0.5, 0.82, 0.42, bx, yb, bz, ry); box('green', 0.54, 0.08, 0.46, bx, yb + 0.82, bz, ry); }   // litter bin
       // bridge out along the path until clear of the moat
       let L = 2; while (L < 14 && (inside(G[0] + ux * L, G[1] + uz * L, DATA.moat) || ground(G[0] + ux * L, G[1] + uz * L) < groundL(G[0] + ux * L, G[1] + uz * L) - 0.15)) L += 0.25; L += 0.8;   // over the drop to the far bank
-      const endY = ground(G[0] + ux * L, G[1] + uz * L), w = 2.4, mid = [G[0] + ux * (0.4 + L / 2), G[1] + uz * (0.4 + L / 2)];
-      { const g = new THREE.BoxGeometry(w, 1, L).toNonIndexed(), P = g.attributes.position;   // local z: -L/2 gate .. +L/2 far bank
-        for (let i = 0; i < P.count; i++) { const f = (P.getZ(i) + L / 2) / L, yd = yb + (endY - yb) * f; P.setY(i, P.getY(i) > 0 ? yd + 0.02 : yd - 0.4); }
+      const B0 = oc + gd / 2, LL = L + 0.4 - B0;                       // the deck: from the gate's outer face to the far bank
+      const endY = ground(G[0] + ux * L, G[1] + uz * L), w = 2.4, mid = [G[0] + ux * (B0 + LL / 2), G[1] + uz * (B0 + LL / 2)];
+      { const g = new THREE.BoxGeometry(w, 1, LL).toNonIndexed(), P = g.attributes.position;   // local z: -LL/2 gate .. +LL/2 far bank
+        for (let i = 0; i < P.count; i++) { const f = (P.getZ(i) + LL / 2) / LL, yd = yb + (endY - yb) * f; P.setY(i, P.getY(i) > 0 ? yd + 0.02 : yd - 0.4); }
         g.computeVertexNormals(); add('stone3', g, mid[0], 0, mid[1], ry); }
-      box('rubble', w - 0.2, 4, L * 0.6, mid[0], Math.min(yb, endY) - 4.3, mid[1], ry);   // masonry pier under the deck
+      box('rubble', w - 0.2, 4, LL * 0.6, mid[0], Math.min(yb, endY) - 4.3, mid[1], ry);   // masonry pier under the deck
       for (const sd of [-1, 1]) {                                       // wooden rails, both sides
         const pts = [];
-        for (let k = 0; k <= Math.ceil(L / 1.3); k++) {
-          const f = k / Math.ceil(L / 1.3), o = 0.4 + L * f, yd = yb + (endY - yb) * f;
+        for (let k = 0; k <= Math.ceil(LL / 1.3); k++) {
+          const f = k / Math.ceil(LL / 1.3), o = B0 + LL * f, yd = yb + (endY - yb) * f;
           const [px, pz] = at(sd * (w / 2 - 0.08), o); box('rail', 0.1, 1.05, 0.1, px, yd, pz, ry); pts.push([px, yd, pz]);
         }
         for (const hh of [1.0, 0.5]) for (let k = 1; k < pts.length; k++) {
