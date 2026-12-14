@@ -259,9 +259,9 @@
   function ai() {
     busy = true; status();
     timer = setTimeout(() => {
-      const m = best(S, S.turn === REB ? 150 : 450), from = m.from; let k = 0;   // the rebels, who have the easier game, think less
+      const m = best(S, S.turn === REB ? 150 : 450), from = m.from, who = S.b[from]; let k = 0;   // the rebels, who have the easier game, think less; who: the moving piece, read once (after the first jump its square is empty)
       const step = () => {                                      // show a chain of jumps one at a time
-        const b = S.b, who = b[from], prev = k ? m.path[k - 1] : from;
+        const b = S.b, prev = k ? m.path[k - 1] : from;
         b[prev] = EMPTY; if (m.caps[k] !== undefined) b[m.caps[k]] = EMPTY; b[m.path[k]] = who; k++;
         last = { from, path: m.path.slice(0, k) }; draw();
         if (k < m.path.length) { timer = setTimeout(step, 420); return; }
@@ -327,5 +327,5 @@
   }
   function close() { if (!root || root.hidden) return; clearTimeout(timer); busy = false; root.hidden = true; if (onClose) onClose(); }
   function setLang(l) { if (TX[l]) { lang = l; if (root && !root.hidden) { texts(); draw(); } } }
-  window.Asalto = { open, close, setLang, get isOpen() { return !!root && !root.hidden; }, _t: { setStart: v => (START = v), setState: (v, h) => { S = v; human = h; el['.pick'].hidden = true; over = 0; part = null; sel = -1; draw(); status(); }, initial, moves, apply, outcome, best } };
+  window.Asalto = { open, close, setLang, get isOpen() { return !!root && !root.hidden; }, _t: { setStart: v => (START = v), setState: (v, h) => { S = v; human = h; el['.pick'].hidden = true; over = 0; part = null; sel = -1; draw(); status(); if (S.turn !== human) ai(); }, initial, moves, apply, outcome, best } };
 })();
