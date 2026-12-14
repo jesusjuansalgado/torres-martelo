@@ -188,7 +188,7 @@
     if (want && cow.t < 1 && want[0] === -cow.dir[0] && want[1] === -cow.dir[1] && (cow.dir[0] || cow.dir[1])) { const f = cow.from; cow.from = cow.to; cow.to = f; cow.t = 1 - cow.t; cow.dir = want; }
     // a turn pressed ahead of time waits for the first junction that allows it
     // a turn pressed just after passing a junction still counts: she steps back onto it and turns
-    if (want && cow.t < 0.35 && (cow.dir[0] || cow.dir[1]) && want[0] !== cow.dir[0] && want[1] !== cow.dir[1] && cowCan(cow.from[0] + want[0], cow.from[1] + want[1])) {
+    if (want && cow.t < 0.5 && (cow.dir[0] || cow.dir[1]) && want[0] !== cow.dir[0] && want[1] !== cow.dir[1] && cowCan(cow.from[0] + want[0], cow.from[1] + want[1])) {
       cow.to = [cow.from[0] + want[0], cow.from[1] + want[1]]; cow.dir = want;
     }
     if (cow.t >= 1 && cow.from[0] === cow.to[0] && cow.from[1] === cow.to[1]) cow.t = 1;
