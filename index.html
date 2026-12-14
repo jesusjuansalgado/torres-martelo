@@ -104,9 +104,8 @@ a{color:var(--acc)}
   <div class="fpanel" id="fPanel" role="region" hidden></div>
   <div class="fhurt" id="fHurt" aria-hidden="true"></div>
   <div class="bar">
-    <button id="walk" data-t="walk">Paseo a pie</button>
     <button id="free" data-t="free">Explorar</button>
-    <button id="infoBtn" aria-haspopup="dialog" data-t="info">Información</button>
+    <button id="walk" data-t="walk">Paseo a pie</button>
     <button data-v="history" data-t="history">Historia</button>
     <button data-v="gate" data-t="gate">Entrada y puente</button>
     <button data-v="keep" data-t="keep">Torre del homenaje</button>
@@ -116,8 +115,9 @@ a{color:var(--acc)}
     <button id="ortho" aria-pressed="false" data-t="ortho">Ortofoto en el suelo</button>
     <button id="solo" aria-pressed="false" data-t="solo">Solo ortofoto</button>
     <button id="spin" aria-pressed="false" data-t="spin">Girar</button>
+    <button id="infoBtn" aria-haspopup="dialog" data-t="info">Información</button>
     <label><span data-t="sun">Sol</span> <input type="range" id="sun" min="0" max="100" value="38"></label>
-    <label class="lsel"><span data-t="lang">Idioma</span> <select id="langSel"><option value="es">Español</option><option value="gl">Galego</option><option value="en">English</option></select></label>
+    <label class="lsel"><span data-t="lang">Idioma</span> <select id="langSel"><option value="gl">Galego</option><option value="es">Español</option><option value="en">English</option></select></label>
   </div>
   <div class="info" id="info" hidden role="dialog" aria-modal="true" aria-labelledby="iTitle">
     <div class="itop"><h2 id="iTitle" data-t="info">Información</h2><button class="x" id="iClose" aria-label="Cerrar información">×</button></div>
