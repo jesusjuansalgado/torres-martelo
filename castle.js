@@ -994,6 +994,7 @@
       const e = edgesOf(DATA.shed).find(e => e.kind === 'court' && e.L > 5);
       const fromHouse = Math.hypot(e.a[0] - 0.4, e.a[1] + 2.8) < 0.5, t = fromHouse ? 2.6 : e.L - 2.6;
       opening(e, t, 0, 1.3, 2.15, 'rect');
+      (POI.games || (POI.games = [])).push({ id: 'trabuquete', at: along(e, t, 0), front: along(e, t, 1.2) });   // the trebuchet game opens at this doorway (Explore)
       const h2 = edgesOf(DATA.house).find(q => q.b[0] === 0.4 && q.b[1] === -2.8), h3 = h2;   // the house's eave over the shed, ending at that corner
       const [x, z] = along(h2, h2.L - 2.8, -0.6);                                                 // a third of the way along from the corner, just in from the eave
       box('stone3', 0.55, 1.45, 0.55, x, Hs.house - 0.4, z, h3.ry);
@@ -1284,7 +1285,7 @@
         // low door at courtyard level in the face of the walkway, a round-headed stone over it, open and dark, no leaf (courtyard photo)
         const fe = Object.assign({}, ef, { a: [ef.a[0] + ef.ox * ww, ef.a[1] + ef.oz * ww] });
         opening(fe, T(0.74), 0, 0.85, 1.7, 'arch');
-        POI.games = [{ id: 'asalto', at: along(fe, T(0.74), 0), front: along(fe, T(0.74), 1.1) }];   // the Asalto board game opens at this door (Explore)
+        (POI.games || (POI.games = [])).push({ id: 'asalto', at: along(fe, T(0.74), 0), front: along(fe, T(0.74), 1.1) });   // the Asalto board game opens at this door (Explore)
         { const [lx, lz] = along(fe, T(0.4), 0.05); box('dark', 0.42, 0.3, 0.06, lx, 1.2, lz, ef.ry); }    // small box on the wall
         { const [lx, lz] = along(fe, T(0.65), 0.6); box('rust', 0.13, 0.85, 0.13, lx, 0, lz, ef.ry); const [mx, mz] = along(fe, T(0.86), 0.6); box('rust', 0.13, 0.85, 0.13, mx, 0, mz, ef.ry); }
         // the old stone trough lying in the courtyard in front of it (photos): one long, rough granite block with rounded
