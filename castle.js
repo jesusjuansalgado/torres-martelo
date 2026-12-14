@@ -146,7 +146,11 @@
       });
       tris(key, out);
       const s = [], c = centroid(h);
-      for (let i = 0; i < h.length; i++) { const a = h[i], b = h[(i + 1) % h.length]; s.push([a[0], eave, a[1]], [c[0], eave, c[1]], [b[0], eave, b[1]]); }
+      for (let i = 0; i < h.length; i++) {   // the soffit under the eaves: it must face down, to be seen from below
+        const A = [h[i][0], eave, h[i][1]], C = [c[0], eave, c[1]], B = [h[(i + 1) % h.length][0], eave, h[(i + 1) % h.length][1]];
+        const ny = (C[2] - A[2]) * (B[0] - A[0]) - (C[0] - A[0]) * (B[2] - A[2]);
+        s.push(...(ny >= 0 ? [A, B, C] : [A, C, B]));
+      }
       tris('stone2', s);
     }
 
