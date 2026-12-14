@@ -1287,7 +1287,7 @@
         // low door at courtyard level in the face of the walkway, a round-headed stone over it, open and dark, no leaf (courtyard photo)
         const fe = Object.assign({}, ef, { a: [ef.a[0] + ef.ox * ww, ef.a[1] + ef.oz * ww] });
         opening(fe, T(0.74), 0, 0.85, 1.7, 'arch');
-        (POI.games || (POI.games = [])).push({ id: 'asalto', at: along(fe, T(0.74), 0), front: along(fe, T(0.74), 1.1) });   // the Asalto board game opens at this door (Explore)
+        (POI.games || (POI.games = [])).push({ id: 'sortija', at: along(fe, T(0.74), 0), front: along(fe, T(0.74), 1.1) });   // the ring-tilt game opens at this door (Explore)
         { const [lx, lz] = along(fe, T(0.4), 0.05); box('dark', 0.42, 0.3, 0.06, lx, 1.2, lz, ef.ry); }    // small box on the wall
         { const [lx, lz] = along(fe, T(0.65), 0.6); box('rust', 0.13, 0.85, 0.13, lx, 0, lz, ef.ry); const [mx, mz] = along(fe, T(0.86), 0.6); box('rust', 0.13, 0.85, 0.13, mx, 0, mz, ef.ry); }
         // the old stone trough lying in the courtyard in front of it (photos): one long, rough granite block with rounded
