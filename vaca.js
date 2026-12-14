@@ -62,7 +62,9 @@
 .vac button:focus-visible{outline:3px solid #1f9d55;outline-offset:2px}`;
 
   let root, cv, cx, el = {}, lang = 'es', onClose = null, raf = 0, lastT = 0, bg = null;
-  let st = 'intro', grid, left = 0, score = 0, lives = 3, lvl = 1, moo = 0, cow, farmers = [], pause = 0, banner = '', bannerT = 0, time = 0, apple = null, eaten = 0, mooFx = 0, want = null, bull = 0, combo = 0, pops = [];
+  let st = 'intro', grid, left = 0, score = 0, lives = 3, lvl = 1, moo = 0, cow, farmers = [], pause = 0, banner = '', bannerT = 0, time = 0, apple = null, eaten = 0, mooFx = 0, want = null, wantAt = 0, bull = 0, combo = 0, pops = [];
+  const held = new Set();
+  const press = d => { want = d; wantAt = performance.now(); };
   const DIRS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
   const cell = (c, r) => (r >= 0 && r < ROWS && c >= 0 && c < COLS) ? grid[r][c] : '#';
   const cowCan = (c, r) => !'#-B'.includes(cell(c, r));
@@ -83,21 +85,21 @@
     el['.go'].addEventListener('click', start);
     el['.close'].addEventListener('click', close);
     el['.moob'].addEventListener('pointerdown', e => { e.preventDefault(); doMoo(); });
-    root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); want = DIRS[b.dataset.d]; }));
+    root.querySelectorAll('[data-d]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); press(DIRS[b.dataset.d]); }));
     root.addEventListener('click', e => { if (e.target === root) close(); });
     // swipe on the maze
     let sw = null;
     cv.addEventListener('pointerdown', e => { sw = [e.clientX, e.clientY]; });
     cv.addEventListener('pointerup', e => { if (!sw) return; const dx = e.clientX - sw[0], dy = e.clientY - sw[1]; sw = null;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return; want = Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]; });
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return; press(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]); });
     addEventListener('keydown', e => {
       if (root.hidden) return; e.stopPropagation();
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       if (k === 'Escape') { e.preventDefault(); close(); return; }
-      if (DIRS[k]) { want = DIRS[k]; e.preventDefault(); }
+      if (DIRS[k]) { if (!e.repeat || want !== DIRS[k]) press(DIRS[k]); held.add(k); e.preventDefault(); }
       if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (st === 'play') doMoo(); else if (!e.repeat && st !== 'play') start(); }
     }, true);
-    addEventListener('keyup', e => { if (!root.hidden) e.stopPropagation(); }, true);
+    addEventListener('keyup', e => { if (root.hidden) return; e.stopPropagation(); held.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); }, true);
     bg = makeBg();
   }
   // the ground and walls, drawn once
@@ -184,6 +186,13 @@
     if (bull > 0) { bull -= dt; if (bull <= 0) { bull = 0; for (const f of farmers) f.fear = false; } }
     // the cow: turn back at once; otherwise take the wanted way at the next square, or keep going
     if (want && cow.t < 1 && want[0] === -cow.dir[0] && want[1] === -cow.dir[1] && (cow.dir[0] || cow.dir[1])) { const f = cow.from; cow.from = cow.to; cow.to = f; cow.t = 1 - cow.t; cow.dir = want; }
+    // a turn that could not be taken is kept a short while (or as long as its key is held), then forgotten, so the
+    // cow never turns on her own several squares later
+    if (want && !(want[0] === cow.dir[0] && want[1] === cow.dir[1]) && performance.now() - wantAt > 450 && ![...held].some(k => DIRS[k] === want)) want = null;
+    // a turn pressed just after passing a junction still counts: she steps back onto it and turns
+    if (want && cow.t < 0.35 && (cow.dir[0] || cow.dir[1]) && want[0] !== cow.dir[0] && want[1] !== cow.dir[1] && cowCan(cow.from[0] + want[0], cow.from[1] + want[1])) {
+      cow.to = [cow.from[0] + want[0], cow.from[1] + want[1]]; cow.dir = want;
+    }
     if (cow.t >= 1 && cow.from[0] === cow.to[0] && cow.from[1] === cow.to[1]) cow.t = 1;
     stepMover(cow, 4.6, dt, m => {
       const [c, r] = m.from;
@@ -316,7 +325,7 @@
     lastT = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     el['.go'].focus();
   }
-  function close() { if (!root || root.hidden) return; cancelAnimationFrame(raf); root.hidden = true; if (onClose) onClose(); }
+  function close() { held.clear(); if (!root || root.hidden) return; cancelAnimationFrame(raf); root.hidden = true; if (onClose) onClose(); }
   function setLang(l) { if (TX[l]) { lang = l; if (root && !root.hidden) texts(); } }
-  window.Vaca = { open, close, setLang, get isOpen() { return !!root && !root.hidden; }, _t: { state: () => ({ farmers: farmers.map(f => [f.to, +f.wait.toFixed(1), +f.stun.toFixed(1)]), cow: cow && cow.to, time: +time.toFixed(1), score, lives, moo: +moo.toFixed(2), bull: +bull.toFixed(1), fear: farmers.map(f => !!f.fear) }), bull: () => toBull(), MAP, field: (c, r) => { grid = MAP.map(x => x.slice()); return field(c, r); } } };
+  window.Vaca = { open, close, setLang, get isOpen() { return !!root && !root.hidden; }, _t: { cow: () => cow && { from: cow.from, to: cow.to, t: cow.t, dir: cow.dir }, state: () => ({ farmers: farmers.map(f => [f.to, +f.wait.toFixed(1), +f.stun.toFixed(1)]), cow: cow && cow.to, time: +time.toFixed(1), score, lives, moo: +moo.toFixed(2), bull: +bull.toFixed(1), fear: farmers.map(f => !!f.fear) }), bull: () => toBull(), MAP, field: (c, r) => { grid = MAP.map(x => x.slice()); return field(c, r); } } };
 })();
