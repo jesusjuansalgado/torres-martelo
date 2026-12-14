@@ -755,6 +755,77 @@ function audioInit() {
   const stepsG = ac.createGain(); stepsG.gain.value = 0.85; stepsG.connect(master);
   aud = { master, nb, birdsG, windG, stepsG };
 }
+// ---------- music for the mini-games: an original, soft tune in D Dorian, made live with Web Audio (no recordings):
+// a plucked lute, a recorder for the tune, a low drone and a frame drum, all through a little room echo
+const Music = (() => {
+  let out = null, timer = 0, next = 0, step = 0, on = false;
+  const BEAT = 0.8, mf = m => 440 * 2 ** ((m - 69) / 12);
+  const CH = { Dm: [50, 57, 62, 65], C: [48, 55, 60, 64], Am: [45, 52, 57, 60], F: [41, 48, 53, 57], G: [43, 50, 55, 59] };
+  const BARS = ['Dm', 'C', 'Dm', 'Am', 'F', 'C', 'G', 'Dm'];
+  const A = [[69, 1], [74, 1], [72, .5], [71, .5], [72, 2], [67, 1], [69, 1], [65, 1], [67, .5], [69, .5], [64, 2], [0, 1],
+    [65, 1], [69, 1], [72, 1], [67, 1.5], [65, .5], [64, 1], [62, 1], [65, 1], [64, 1], [62, 3]];
+  const B = [[74, 1.5], [76, .5], [77, 1], [76, 1], [74, 1], [72, 1], [74, 1], [69, 2], [69, 1], [71, 1], [72, 1],
+    [69, 1.5], [67, .5], [65, 1], [67, 1], [64, 2], [65, .5], [64, .5], [62, 1], [64, 1], [62, 3]];
+  const FORM = [A, B, null, A];   // the third time round, the lute alone
+  function setup() {
+    out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination);
+    const ir = ac.createBuffer(2, ac.sampleRate * 2.2, ac.sampleRate);   // a small stone room
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3; }
+    const rv = ac.createConvolver(); rv.buffer = ir; const wet = ac.createGain(); wet.gain.value = 0.35; out.send = ac.createGain();
+    out.send.connect(rv); rv.connect(wet); wet.connect(out);
+  }
+  function lute(t, m, g) {
+    const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), e = ac.createGain();
+    o.type = 'triangle'; o2.type = 'sawtooth'; o.frequency.value = mf(m); o2.frequency.value = mf(m) * 1.003;
+    const g2 = ac.createGain(); g2.gain.value = 0.25; o2.connect(g2); g2.connect(f); o.connect(f);
+    f.type = 'lowpass'; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(500, t + 0.6);
+    e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(g, t + 0.005); e.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+    f.connect(e); e.connect(out); e.connect(out.send); o.start(t); o2.start(t); o.stop(t + 1.7); o2.stop(t + 1.7);
+  }
+  function recorder(t, m, d) {
+    const o = ac.createOscillator(), h = ac.createOscillator(), hg = ac.createGain(), e = ac.createGain(), v = ac.createOscillator(), vg = ac.createGain();
+    o.frequency.value = mf(m); h.frequency.value = mf(m) * 2; hg.gain.value = 0.12;
+    v.frequency.value = 4.8; vg.gain.value = mf(m) * 0.006; v.connect(vg); vg.connect(o.frequency);
+    const L = d * BEAT; e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(0.07, t + 0.07); e.gain.setTargetAtTime(0.05, t + 0.1, 0.3);
+    e.gain.setValueAtTime(0.05, t + Math.max(0.12, L - 0.1)); e.gain.exponentialRampToValueAtTime(0.0001, t + L + 0.05);
+    o.connect(e); h.connect(hg); hg.connect(e); e.connect(out); e.connect(out.send);
+    for (const x of [o, h, v]) { x.start(t); x.stop(t + L + 0.1); }
+  }
+  function drum(t, g) {
+    const s = ac.createBufferSource(); s.buffer = aud.nb; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180;
+    const e = ac.createGain(); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(g, t + 0.004); e.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+    s.connect(f); f.connect(e); e.connect(out); s.start(t, Math.random()); s.stop(t + 0.3);
+  }
+  // one bar of three beats: the lute's broken chord in quavers, the drum, the tune's notes falling in this bar
+  function bar(t, k) {
+    const rep = Math.floor(k / 8) % FORM.length, b = k % 8, c = CH[BARS[b]];
+    [0, 2, 1, 3, 2, 1].forEach((i, q) => lute(t + q * BEAT / 2, c[i], q === 0 ? 0.09 : 0.05));
+    if (b === 7) lute(t + BEAT * 2.5, c[2] + 7, 0.035);
+    drum(t, 0.22); drum(t + BEAT * 2, 0.1);
+    const tune = FORM[rep]; if (!tune) return;
+    let at = 0; for (const [m, d] of tune) { if (at >= b * 3 && at < b * 3 + 3 && m) recorder(t + (at - b * 3) * BEAT, m, d); at += d; }
+  }
+  function tick() { while (next < ac.currentTime + 0.4) { bar(next, step++); next += 3 * BEAT; } }
+  function drone() {
+    const g = ac.createGain(); g.gain.value = 0.018; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 300;
+    out.drone = [38, 45].map(m => { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mf(m); o.connect(f); o.start(); return o; });
+    f.connect(g); g.connect(out); g.connect(out.send);
+  }
+  return {
+    start() {
+      if (!ac || !aud || on) return; if (!out) setup(); on = true;
+      if (!out.drone) drone();
+      out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(0.8, ac.currentTime, 0.8);
+      next = ac.currentTime + 0.15; step = 0; clearInterval(timer); timer = setInterval(tick, 100); tick();
+    },
+    stop() {
+      if (!on) return; on = false; clearInterval(timer);
+      out.gain.cancelScheduledValues(ac.currentTime); out.gain.setTargetAtTime(0, ac.currentTime, 0.35);
+      const d = out.drone; out.drone = null; setTimeout(() => { if (!on && d) d.forEach(o => o.stop()); }, 2500);
+    },
+    get on() { return on; }
+  };
+})();
 // one footstep: a heel thud plus surface texture (grit grains for gravel and sand, a sharp click for stone)
 function burst(t, dur, type, f, q, g, pan) {
   const s = ac.createBufferSource(); s.buffer = aud.nb;
@@ -1163,7 +1234,10 @@ function playGame() {
   const g = GAMES[gameId].mod();
   if (!free || !g || g.isOpen) return;
   keys.clear(); free.jv = [0, 0]; fGame.hidden = true;
-  g.open({ lang: tourLang, onClose: () => { keys.clear(); document.getElementById('fExit').focus(); } });
+  audioInit();   // a key press or a tap: sound may start
+  if (aud) { aud.birdsG.gain.setTargetAtTime(0, ac.currentTime, 0.5); aud.windG.gain.setTargetAtTime(0, ac.currentTime, 0.5); }
+  Music.start();
+  g.open({ lang: tourLang, onClose: () => { Music.stop(); keys.clear(); document.getElementById('fExit').focus(); } });
 }
 fGame.addEventListener('click', playGame);
 // the balloon's controls, shown in a card while you are in the basket
@@ -1388,7 +1462,7 @@ function stepFree() {
   const moving = ml > 1e-5 && !reduce, bob = moving ? 0.025 * Math.abs(Math.sin(Math.PI * f.dist / 0.72)) : 0;
   cam.position.set(f.x, f.eye + bob, f.z);
   eul.set(-f.pitch, f.yaw, 0); cam.quaternion.setFromEuler(eul);
-  if (aud) {
+  if (aud && !Music.on) {   // while a game is open, its music instead
     const up = f.y > 3.2;
     aud.birdsG.gain.setTargetAtTime(up ? 0.55 : f.y > -0.4 ? 0.35 : 0.6, ac.currentTime, 1.2);
     aud.windG.gain.setTargetAtTime(up ? 0.16 : 0.025, ac.currentTime, 1.5);
