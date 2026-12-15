@@ -907,14 +907,34 @@ function silentWav() {
   return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
 }
 function unlockAudio() {
+  if (sleeping && !document.hidden) { onScreen = true; sleepAudio(false); }   // a tap means the page is in view again
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   if (!silentEl) { silentEl = new Audio(silentWav()); silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.volume = 0.01; }
-  if (silentEl.paused) silentEl.play().catch(() => {});
-  if (ac && ac.state !== 'running') ac.resume().catch(() => {});
+  if (silentEl.paused && !sleeping) silentEl.play().catch(() => {});
+  if (ac && ac.state !== 'running' && !sleeping) ac.resume().catch(() => {});
   if (!speechOk && synth) { speechOk = true; const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); }
 }
 ['touchend', 'click', 'keydown'].forEach(t => addEventListener(t, unlockAudio, true));
-document.addEventListener('visibilitychange', () => { if (document.hidden && silentEl) silentEl.pause(); });
+// all sound sleeps while the page cannot be seen: another tab or app, the phone locked, or the artifact's window closed
+let sleeping = false;
+function sleepAudio(off) {
+  if (off === sleeping) return; sleeping = off;
+  if (off) {
+    if (silentEl) silentEl.pause();
+    if (ac && ac.state === 'running') ac.suspend().catch(() => {});
+    if (synth && synth.speaking) synth.pause();
+  } else {
+    if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+    if (silentEl && ac) silentEl.play().catch(() => {});
+    if (synth && synth.paused) synth.resume();
+  }
+}
+let onScreen = true;
+const awake = () => sleepAudio(document.hidden || !onScreen);
+document.addEventListener('visibilitychange', awake);
+addEventListener('pagehide', () => sleepAudio(true));
+addEventListener('pageshow', awake);
+if (window.IntersectionObserver) new IntersectionObserver(es => { onScreen = es[es.length - 1].isIntersecting; awake(); }).observe(document.querySelector('.stage'));
 if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', () => {});   // Safari fills the voice list late
 const saved = {};
 async function startWalk() {
