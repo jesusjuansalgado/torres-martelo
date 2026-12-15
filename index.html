@@ -57,6 +57,8 @@ input[type=range]{width:140px;accent-color:var(--acc)}
 .fbal{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);min-height:52px;padding:0 20px;font-size:18px;z-index:3;background:var(--acc);color:#1d282a;border-color:var(--acc)}.fbal[hidden]{display:none}
 .fjump.fvent{bottom:96px}.fjump.up{bottom:180px}
 .fpanel{position:absolute;left:16px;top:16px;padding:8px 14px;border-radius:12px;background:#1d282ae6;border:1px solid #ffffff44;color:#f3efe6;z-index:3;font-size:20px;font-variant-numeric:tabular-nums}.fpanel[hidden]{display:none}
+.fwind{display:inline-flex;align-items:center;gap:6px;margin-inline-start:14px;padding-inline-start:12px;border-inline-start:1px solid #ffffff44;font-size:17px}.fwind i{display:inline-block;font-style:normal;font-weight:700;color:#8fd3ff;font-size:26px;line-height:1;transition:transform .2s}
+@media (max-width:620px){.fpanel{top:58px}.symmsg{top:116px}.symhud img{width:24px;height:24px}.symhud{gap:4px 8px;padding:3px 10px}}
 .fhurt{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,#b0000000 35%,#b00000 100%);z-index:2}
 .wfade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .45s;pointer-events:none}
 .whud{position:absolute;left:0;right:0;bottom:0;padding:12px clamp(16px,3vw,32px) 14px;background:linear-gradient(#1d282a00,#1d282ae0 45%)}
@@ -1292,7 +1294,7 @@ fGame.addEventListener('click', playGame);
 // the balloon's controls, shown in a card while you are in the basket
 const fPanel = document.getElementById('fPanel');
 function balPanel() {                                         // just the height above the ground
-  fPanel.setAttribute('aria-label', UIT[tourLang].bp.title); fPanel.innerHTML = '🎈 <span id="fAlt"></span>';
+  fPanel.setAttribute('aria-label', UIT[tourLang].bp.title); fPanel.innerHTML = '🎈 <span id="fAlt"></span><span class="fwind" id="fWindB"><i id="fWind">↑</i><span id="fWs"></span></span>';
 }
 function stepBal(f, dt, now) {
   let fw = (keys.has('w') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('s') || keys.has('ArrowDown') ? 1 : 0) + f.jv[1];
@@ -1306,16 +1308,29 @@ function stepBal(f, dt, now) {
   // where nothing is modelled underneath (the edges of the map) the last ground known stands in, so the balloon still flies there
   const bfl = (x, z) => { const v = balFloor(x, z); if (v !== null) bal.lastFl = v; return v ?? Math.min(bal.y, bal.lastFl ?? bal.y); };
   const fl0 = bfl(bal.x, bal.z), air = bal.y - fl0 > 0.05;
-  if (air && l > 0.01) {
-    const sp = keys.has('Shift') || f.jrun ? 9 : 3.5, sy = Math.sin(f.yaw), cy = Math.cos(f.yaw);
-    const mx = (-sy * fw + cy * st) * sp * dt, mz = (-cy * fw - sy * st) * sp * dt;
+  // the wind: it turns and grows with the height over the ground (a different breeze at each level, so climbing or
+  // sinking is a way to steer) and veers slowly with time, with a little gusting; on the ground there is none
+  const hAg = Math.max(0, bal.y - fl0), wa = 0.9 + hAg * 0.035 + Math.sin(now / 47000) * 0.8 + Math.sin(now / 13000 + hAg * 0.05) * 0.25;
+  const ws = air ? Math.min(3.2, 0.3 + hAg * 0.05) * (1 + 0.25 * Math.sin(now / 3100 + hAg * 0.2)) : 0;
+  bal.wa = wa; bal.ws = ws;
+  // inertia: the balloon's drift eases towards what you steer plus the wind, over a couple of seconds, and coasts on
+  // when you let go; landed, it stands still
+  const sy = Math.sin(f.yaw), cy = Math.cos(f.yaw);
+  let tx = Math.cos(wa) * ws, tz = Math.sin(wa) * ws;
+  if (air && l > 0.01) { const sp = keys.has('Shift') || f.jrun ? 9 : 3.5; tx += (-sy * fw + cy * st) * sp; tz += (-cy * fw - sy * st) * sp; }
+  if (!bal.hv) bal.hv = [0, 0];
+  if (!air) bal.hv = [0, 0];
+  else { const k = Math.min(1, dt * 0.55); bal.hv[0] += (tx - bal.hv[0]) * k; bal.hv[1] += (tz - bal.hv[1]) * k; }
+  const mx = bal.hv[0] * dt, mz = bal.hv[1] * dt;
+  if (Math.abs(mx) + Math.abs(mz) > 1e-6) {
     // a move may go where nothing is modelled underneath (the edges of the map), may ride up a gentle rise of the
-    // ground under the basket, and, when a tower or a roof is in the way, slides along it instead of stopping dead
+    // ground under the basket, and, when a tower or a roof is in the way, slides along it (losing the speed into it)
     const can = (nx, nz) => { if (Math.hypot(nx - 5, nz) >= 95) return false; const fl = balFloor(nx, nz);
       if (fl === null || fl <= bal.y + 0.02) return true; if (fl - bal.y < 0.35) { bal.y = fl; return true; } return false; };
     if (can(bal.x + mx, bal.z + mz)) { bal.x += mx; bal.z += mz; }
-    else if (Math.abs(mx) > 1e-4 && can(bal.x + mx, bal.z)) bal.x += mx;
-    else if (Math.abs(mz) > 1e-4 && can(bal.x, bal.z + mz)) bal.z += mz;
+    else if (Math.abs(mx) > 1e-5 && can(bal.x + mx, bal.z)) { bal.x += mx; bal.hv[1] = 0; }
+    else if (Math.abs(mz) > 1e-5 && can(bal.x, bal.z + mz)) { bal.z += mz; bal.hv[0] = 0; }
+    else bal.hv = [0, 0];
   }
   bal.y = Math.min(125, bal.y + bal.vy * dt);
   const fl = bfl(bal.x, bal.z);
@@ -1328,7 +1343,13 @@ function stepBal(f, dt, now) {
   const landed = !hang && bal.y - fl < 0.06;
   fBal.hidden = !landed;
   { const a = document.getElementById('fAlt');
-    if (a) a.textContent = Math.round(bal.y - (floorAt(bal.x, bal.z, 9e9)?.y ?? bal.y)) + ' m'; }
+    if (a) a.textContent = Math.round(bal.y - (floorAt(bal.x, bal.z, 9e9)?.y ?? bal.y)) + ' m';
+    // the wind as you see it: the arrow points where it blows, up being straight ahead of you
+    const wi = document.getElementById('fWind'), wsE = document.getElementById('fWs'), wb = document.getElementById('fWindB');
+    if (wi) { const wx = Math.cos(bal.wa) * bal.ws, wz = Math.sin(bal.wa) * bal.ws, fwd = -wx * sy - wz * cy, rt = wx * cy - wz * sy;
+      wi.style.transform = `rotate(${Math.atan2(rt, fwd)}rad)`; wb.style.opacity = bal.ws > 0.05 ? 1 : 0.35;
+      const kmh = Math.round(bal.ws * 3.6); wsE.textContent = kmh + ' km/h';
+      wb.setAttribute('aria-label', (UIT[tourLang].wind || 'Viento') + ' ' + kmh + ' km/h'); } }
   // looking down, you lean out over the rim
   const lean = Math.max(0, Math.min(1, (f.pitch - 0.15) / 0.6)) * 0.62;
   cam.position.set(f.x - Math.sin(f.yaw) * lean, f.eye + lean * 0.12, f.z - Math.cos(f.yaw) * lean); eul.set(-f.pitch, f.yaw, 0); cam.quaternion.setFromEuler(eul);
@@ -1813,17 +1834,17 @@ const UIT = {
   es: { sub: 'Planta del Catastro, alturas y terreno del LiDAR del IGN, detalles según fotografías. Arrastra para girar, usa la rueda o pellizca para acercar.',
     history: 'Historia', court: 'Patio de armas', top: 'Planta', sun: 'Sol',
     walk: 'Paseo a pie', info: 'Información', gate: 'Entrada y puente', keep: 'Torre del homenaje', east: 'Torre este', ortho: 'Ortofoto en el suelo', solo: 'Solo ortofoto', spin: 'Girar', lang: 'Idioma',
-    hear: '🔊 Toca para oír la narración', free: 'Explorar', fexit: 'Salir', fhelp: 'W A S D o flechas para andar · Q E o ← → para girar · Mayús para correr · Espacio para saltar · arrastra para mirar · las flechas verdes marcan puertas y escaleras · ¡cuidado con los bordes!', fdoor: 'Puerta: camina hacia ella para entrar', fstair: 'Escalera', fno: 'Por esta puerta no se puede pasar', fboard: 'Subir al globo', fleave: 'Bajar del globo', fbaln: 'Globo: pulsa B o el botón para subir', fgame: 'pulsa G o el botón para jugar', bp: { title: 'Globo', space: 'Espacio', shift: 'Mayús', up: 'Subir: el quemador calienta el aire (mantén pulsado)', down: 'Bajar: abre la válvula (mantén pulsado)', move: 'Avanzar, retroceder, de lado', turn: 'Girar', fast: 'Más rápido', look: 'Arrastra para mirar; mira abajo para asomarte', air: 'Para bajar del globo, primero posa la barquilla en el suelo (F o ⤓).', landed: 'Posado: pulsa B o «Bajar del globo».' }, fbal: 'Espacio o ⤒: quemador, sube · F o ⤓: abre la válvula, baja · W A S D: avanza · Q E: gira · posado en el suelo, B para bajar', narr: 'Narración', exit: 'Salir del paseo', look: 'Arrastra para mirar alrededor', end: 'Fin del paseo', back: 'Volver al modelo', pause: 'Pausa', resume: 'Seguir',
+    hear: '🔊 Toca para oír la narración', free: 'Explorar', fexit: 'Salir', wind: 'Viento', fhelp: 'W A S D o flechas para andar · Q E o ← → para girar · Mayús para correr · Espacio para saltar · arrastra para mirar · las flechas verdes marcan puertas y escaleras · ¡cuidado con los bordes!', fdoor: 'Puerta: camina hacia ella para entrar', fstair: 'Escalera', fno: 'Por esta puerta no se puede pasar', fboard: 'Subir al globo', fleave: 'Bajar del globo', fbaln: 'Globo: pulsa B o el botón para subir', fgame: 'pulsa G o el botón para jugar', bp: { title: 'Globo', space: 'Espacio', shift: 'Mayús', up: 'Subir: el quemador calienta el aire (mantén pulsado)', down: 'Bajar: abre la válvula (mantén pulsado)', move: 'Avanzar, retroceder, de lado', turn: 'Girar', fast: 'Más rápido', look: 'Arrastra para mirar; mira abajo para asomarte', air: 'Para bajar del globo, primero posa la barquilla en el suelo (F o ⤓).', landed: 'Posado: pulsa B o «Bajar del globo».' }, fbal: 'Espacio o ⤒: quemador, sube · F o ⤓: abre la válvula, baja · W A S D: avanza · Q E: gira · posado en el suelo, B para bajar', narr: 'Narración', exit: 'Salir del paseo', look: 'Arrastra para mirar alrededor', end: 'Fin del paseo', back: 'Volver al modelo', pause: 'Pausa', resume: 'Seguir',
     iclose: 'Cerrar información', canvas: 'Modelo 3D del Castelo de Vimianzo: arrastra para girar, rueda o pellizco para acercar' },
   gl: { sub: 'Planta do Catastro, alturas e terreo do LiDAR do IGN, detalles segundo fotografías. Arrastra para xirar, usa a roda ou belisca para achegar.',
     history: 'Historia', court: 'Patio de armas', top: 'Planta', sun: 'Sol',
     walk: 'Paseo a pé', info: 'Información', gate: 'Entrada e ponte', keep: 'Torre da homenaxe', east: 'Torre leste', ortho: 'Ortofoto no chan', solo: 'Só ortofoto', spin: 'Xirar', lang: 'Lingua',
-    hear: '🔊 Toca para escoitar a narración', free: 'Explorar', fexit: 'Saír', fhelp: 'W A S D ou frechas para andar · Q E ou ← → para xirar · Maiús para correr · Espazo para saltar · arrastra para mirar · as frechas verdes marcan portas e escaleiras · coidado cos bordos!', fdoor: 'Porta: camiña cara a ela para entrar', fstair: 'Escaleira', fno: 'Por esta porta non se pode pasar', fboard: 'Subir ao globo', fleave: 'Baixar do globo', fbaln: 'Globo: preme B ou o botón para subir', fgame: 'preme G ou o botón para xogar', bp: { title: 'Globo', space: 'Espazo', shift: 'Maiús', up: 'Subir: o queimador quenta o aire (mantén premido)', down: 'Baixar: abre a válvula (mantén premido)', move: 'Avanzar, recuar, de lado', turn: 'Xirar', fast: 'Máis rápido', look: 'Arrastra para mirar; mira abaixo para asomarte', air: 'Para baixar do globo, primeiro pousa a barquiña no chan (F ou ⤓).', landed: 'Pousado: preme B ou «Baixar do globo».' }, fbal: 'Espazo ou ⤒: queimador, sobe · F ou ⤓: abre a válvula, baixa · W A S D: avanza · Q E: xira · pousado no chan, B para baixar', narr: 'Narración', exit: 'Saír do paseo', look: 'Arrastra para mirar arredor', end: 'Fin do paseo', back: 'Volver ao modelo', pause: 'Pausa', resume: 'Seguir',
+    hear: '🔊 Toca para escoitar a narración', free: 'Explorar', fexit: 'Saír', wind: 'Vento', fhelp: 'W A S D ou frechas para andar · Q E ou ← → para xirar · Maiús para correr · Espazo para saltar · arrastra para mirar · as frechas verdes marcan portas e escaleiras · coidado cos bordos!', fdoor: 'Porta: camiña cara a ela para entrar', fstair: 'Escaleira', fno: 'Por esta porta non se pode pasar', fboard: 'Subir ao globo', fleave: 'Baixar do globo', fbaln: 'Globo: preme B ou o botón para subir', fgame: 'preme G ou o botón para xogar', bp: { title: 'Globo', space: 'Espazo', shift: 'Maiús', up: 'Subir: o queimador quenta o aire (mantén premido)', down: 'Baixar: abre a válvula (mantén premido)', move: 'Avanzar, recuar, de lado', turn: 'Xirar', fast: 'Máis rápido', look: 'Arrastra para mirar; mira abaixo para asomarte', air: 'Para baixar do globo, primeiro pousa a barquiña no chan (F ou ⤓).', landed: 'Pousado: preme B ou «Baixar do globo».' }, fbal: 'Espazo ou ⤒: queimador, sobe · F ou ⤓: abre a válvula, baixa · W A S D: avanza · Q E: xira · pousado no chan, B para baixar', narr: 'Narración', exit: 'Saír do paseo', look: 'Arrastra para mirar arredor', end: 'Fin do paseo', back: 'Volver ao modelo', pause: 'Pausa', resume: 'Seguir',
     iclose: 'Pechar información', canvas: 'Modelo 3D do Castelo de Vimianzo: arrastra para xirar, roda ou belisco para achegar' },
   en: { sub: 'Plan from the Spanish Land Registry, heights and terrain from IGN LiDAR, details from photographs. Drag to turn, use the wheel or pinch to zoom.',
     history: 'History', court: 'Parade ground', top: 'Plan', sun: 'Sun',
     walk: 'Walk-through', info: 'Information', gate: 'Entrance and bridge', keep: 'Keep', east: 'East tower', ortho: 'Orthophoto on the ground', solo: 'Orthophoto only', spin: 'Rotate', lang: 'Language',
-    hear: '🔊 Tap to hear the narration', free: 'Explore', fexit: 'Exit', fhelp: 'W A S D or arrow keys to walk · Q E or ← → to turn · Shift to run · Space to jump · drag to look · green arrows mark doors and stairs · mind the edges!', fdoor: 'Door: walk into it to go in', fstair: 'Stairs', fno: 'You cannot go through this door', fboard: 'Get in the balloon', fleave: 'Get out', fbaln: 'Balloon: press B or the button to get in', fgame: 'press G or the button to play', bp: { title: 'Balloon', space: 'Space', shift: 'Shift', up: 'Rise: the burner heats the air (hold)', down: 'Sink: open the vent (hold)', move: 'Forward, back, sideways', turn: 'Turn', fast: 'Faster', look: 'Drag to look; look down to lean over the rim', air: 'To get out, first set the basket down on the ground (F or ⤓).', landed: 'Down: press B or “Get out”.' }, fbal: 'Space or ⤒: burner, rise · F or ⤓: open the vent, sink · W A S D: drift · Q E: turn · once down on the ground, B to get out', narr: 'Narration', exit: 'Leave the walk', look: 'Drag to look around', end: 'End of the walk', back: 'Back to the model', pause: 'Pause', resume: 'Resume',
+    hear: '🔊 Tap to hear the narration', free: 'Explore', fexit: 'Exit', wind: 'Wind', fhelp: 'W A S D or arrow keys to walk · Q E or ← → to turn · Shift to run · Space to jump · drag to look · green arrows mark doors and stairs · mind the edges!', fdoor: 'Door: walk into it to go in', fstair: 'Stairs', fno: 'You cannot go through this door', fboard: 'Get in the balloon', fleave: 'Get out', fbaln: 'Balloon: press B or the button to get in', fgame: 'press G or the button to play', bp: { title: 'Balloon', space: 'Space', shift: 'Shift', up: 'Rise: the burner heats the air (hold)', down: 'Sink: open the vent (hold)', move: 'Forward, back, sideways', turn: 'Turn', fast: 'Faster', look: 'Drag to look; look down to lean over the rim', air: 'To get out, first set the basket down on the ground (F or ⤓).', landed: 'Down: press B or “Get out”.' }, fbal: 'Space or ⤒: burner, rise · F or ⤓: open the vent, sink · W A S D: drift · Q E: turn · once down on the ground, B to get out', narr: 'Narration', exit: 'Leave the walk', look: 'Drag to look around', end: 'End of the walk', back: 'Back to the model', pause: 'Pause', resume: 'Resume',
     iclose: 'Close information', canvas: '3D model of Vimianzo Castle: drag to turn, wheel or pinch to zoom' }
 };
 const langSel = document.getElementById('langSel');
