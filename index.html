@@ -34,10 +34,21 @@ input[type=range]{width:140px;accent-color:var(--acc)}
 .guide p{margin:0 0 6px;line-height:1.5;font-size:15.5px;color:#e9e3d6}.guide .gnote{font-size:13px;color:#bdb5a6}
 @media (max-width:640px){.guide{top:10px;max-height:calc(100% - 250px);}}
 .walking .bar,.walking .head,.whud [hidden],.whud[hidden]{display:none}
-.fjoy[hidden]{display:none}.fx{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:4;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;border:2px solid #fff8;background:#1d282ab3;color:#fff;font-size:22px;line-height:1}.fx[hidden]{display:none}.touch-x #fhud{display:none!important}.touch-x #joyz{bottom:0}#joyz{left:0;top:22%;bottom:86px;width:46%;z-index:2}#joyz .mbase:not(.on){opacity:.6}.fhud{z-index:3;pointer-events:none}.fhud button{pointer-events:auto}
+.fjoy[hidden]{display:none}#joyz{left:0;top:22%;bottom:86px;width:46%;z-index:2}#joyz .mbase:not(.on){opacity:.6}.fhud{z-index:3;pointer-events:none}.fhud button{pointer-events:auto}
 .fhud .wbtn span{margin-inline-start:12px}
 .fhint{position:absolute;left:50%;top:22px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:9px 16px;border-radius:12px;background:#1d282ae6;border:1px solid #ffffff44;font-size:17px;z-index:3;pointer-events:none}
 .fhint[hidden]{display:none}
+/* Explore on a touch screen: the exit becomes a round cross at the top right, out of reach of the
+   thumb-stick at the bottom left (the same control the mini-games use, .mhud .mx), and the whole
+   bottom bar goes with it: all it holds is that "Salir" button and the keyboard help (W A S D, Q E,
+   Shift, Space -- and the balloon's keys), none of which a phone can use. So: one way out, up where
+   the thumb never rests, and nothing else in the way. Hidden in CSS rather than with [hidden], so
+   fhud.hidden keeps working as the mode flag that startFree/endFree set. */
+.fx{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:4;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;font-size:22px;line-height:1;border:2px solid #ffffff88;background:#1d282ae6}
+.fx[hidden]{display:none}
+.ftouch .fhud{display:none}
+.ftouch .fhint{max-width:calc(100% - 124px)}
+.ftouch #joyz{bottom:0}   /* with the bottom bar gone, the thumb-stick may use the whole lower left */
 .fjump{position:absolute;right:22px;bottom:96px;width:72px;height:72px;border-radius:50%;font-size:30px;z-index:3;touch-action:none}.fjump[hidden]{display:none}
 .fbal{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);min-height:52px;padding:0 20px;font-size:18px;z-index:3;background:var(--acc);color:#1d282a;border-color:var(--acc)}.fbal[hidden]{display:none}
 .fjump.fvent{bottom:96px}.fjump.up{bottom:180px}
@@ -95,8 +106,8 @@ a{color:var(--acc)}
   <div class="whud fhud" id="fhud" hidden>
     <div class="wbtn"><button id="fExit" data-t="fexit">Salir</button><span data-t="fhelp">W A S D o flechas para andar · Q E o ← → para girar · Mayús para correr · arrastra para mirar · entra por las puertas caminando hacia ellas</span></div>
   </div>
-  <button class="fx" id="fX" hidden>✕</button>
   <div class="mhud fjoy" id="joy" hidden aria-hidden="true"><div class="mzone" id="joyz"></div></div>
+  <button class="fx" id="fX" hidden aria-label="Salir">✕</button>
   <div class="fhint" id="fHint" role="status" hidden></div>
   <button class="fjump" id="fJump" hidden aria-label="Saltar">⤒</button>
   <button class="fjump fvent" id="fVent" hidden aria-label="Bajar">⤓</button>
@@ -1131,12 +1142,17 @@ function portals() {
   }
   if (P.kit) pair(P.kit.step, P.kit.in1, P.kit.in2, P.kit.view);
   if (P.nw) { pair(P.nw.step, P.nw.in1, P.nw.in2, P.nw.view); pair(P.nw.upStep, P.nw.upIn1, P.nw.upIn2, P.nw.upView); }
-  if (P.ki) {
-    pair(P.doorSide, P.doorSideMid, P.ki.gIn, P.ki.mapView);
-    // the keep's side door opens off the entrance passage: its trigger and sign go right up against the door, out of
-    // the way of anyone walking on to the courtyard, and it takes a clear turn towards the door to go in
-    const s = L[L.length - 2]; s.a = [P.doorSideMid[0] - s.d[0] * 0.75, P.doorSideMid[1] - s.d[1] * 0.75]; s.tight = true;
-  }
+  if (P.ki) { const n0 = L.length; pair(P.doorSide, P.doorSideMid, P.ki.gIn, P.ki.mapView);
+    // the keep's door opens off the SIDE of the entrance vestibule, 2.4 m in -- and that vestibule, only
+    // 2.6 m wide, is the corridor you walk down to reach the courtyard. Its trigger strip (0.75 m behind
+    // the anchor, 0.85 m to each side) therefore lies across your path, and the green door sets you down
+    // at 1.0 m in, so the cooling-off ends with you already standing in it. At the usual 0.35 a step that
+    // drifts 69 degrees off straight counts as "walking into it", and you end up in the keep when you only
+    // meant to come in. Going in here must be a turn you mean: within about 40 degrees of the doorway.
+    L[n0].min = 0.76;
+    // and its trigger and its sign go right up against the door itself, off the middle of the vestibule, so the
+    // sign no longer floats in front of the arch to the courtyard and the strip no longer lies across the way there
+    { const s = L[n0]; s.a = [P.doorSideMid[0] - s.d[0] * 0.75, P.doorSideMid[1] - s.d[1] * 0.75]; s.tight = true; } }
   if (P.ki && P.ki.topOut) pair(P.ki.topOut, P.ki.topMid, P.ki.topIn, P.ki.topView, 6.2, 6.4);   // the keep's top door, from the wall walk
   // the floor height at each end, taken from the guided route, which passes through all of them
   const near = q => { let best = 1e9, y = 0; for (const p of route.pts) { const d = Math.hypot(p[0] - q[0], p[2] - q[1]); if (d < best) { best = d; y = p[1]; } } return y; };
@@ -1266,7 +1282,7 @@ function playGame() {
   audioInit();   // a key press or a tap: sound may start
   if (aud) { aud.birdsG.gain.setTargetAtTime(0, ac.currentTime, 0.5); aud.windG.gain.setTargetAtTime(0, ac.currentTime, 0.5); }
   Music.start();
-  g.open({ lang: tourLang, onClose: () => { Music.stop(); keys.clear(); document.getElementById('fExit').focus(); } });
+  g.open({ lang: tourLang, onClose: () => { Music.stop(); keys.clear(); fFocus(); } });
 }
 fGame.addEventListener('click', playGame);
 // the balloon's controls, shown in a card while you are in the basket
@@ -1328,9 +1344,10 @@ async function startFree() {
     last: performance.now(), drag: null, joy: null, jv: [0, 0], cool: null, busy: false, P: portals(), fallFrom: null, hurt: 0, stun: 0, bal: false };
   if (bal.home) { const q = floorAt(BAL_HOME[0], BAL_HOME[2], 99); if (q) { bal.y = q.y; bal.g.position.y = q.y; } }
   stage.classList.add('walking'); fhud.hidden = false; fade.style.opacity = 0;
-  joy.hidden = true; if (Mando.touch) joyOn(); document.getElementById('fJump').hidden = joy.hidden;
+  joy.hidden = true; fX.hidden = true; stage.classList.remove('ftouch');
+  if (Mando.touch) joyOn(); document.getElementById('fJump').hidden = joy.hidden;
   if (aud) aud.birdsG.gain.setTargetAtTime(0.6, ac.currentTime, 1.5);
-  document.getElementById('fExit').focus();
+  fFocus();
 }
 function endFree() {
   if (window.Mando && Mando.fs) Mando.fs(false, 'free');
@@ -1340,7 +1357,7 @@ function endFree() {
   bal.flame.visible = false; fBal.hidden = fVent.hidden = fPanel.hidden = true; fJumpB.classList.remove('up'); if (aud && aud.burnG) aud.burnG.gain.setTargetAtTime(0, ac.currentTime, 0.1);
   fHelp.textContent = UIT[tourLang].fhelp;
   for (const id in GAMES) { const g = GAMES[id].mod(); if (g) g.close(); } fGame.hidden = true;
-  if (joyStick) joyStick.release(); joy.hidden = true; stage.classList.remove('touch-x'); document.getElementById('fX').hidden = true;
+  if (joyStick) joyStick.release(); joy.hidden = true; fX.hidden = true; stage.classList.remove('ftouch');
   free = null; keys.clear(); stage.classList.remove('walking'); fhud.hidden = true; fade.style.opacity = 0;
   if (marks) marks.grp.visible = false; hint(''); fHurt.style.opacity = 0; document.getElementById('fJump').hidden = true;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); size();
@@ -1350,7 +1367,12 @@ function endFree() {
 }
 document.getElementById('free').addEventListener('click', startFree);
 document.getElementById('fExit').addEventListener('click', endFree);
-document.getElementById('fX').addEventListener('click', endFree);
+// on a touch screen the way out is the cross at the top right instead (see .fx): the same action, but far
+// from the thumb-stick, which reaches to within 86 px of the bottom bar on the same side. Whichever of the
+// two is on screen takes the focus.
+const fX = document.getElementById('fX');
+fX.addEventListener('click', endFree);
+function fFocus() { (fX.hidden ? document.getElementById('fExit') : fX).focus(); }
 addEventListener('keydown', e => {
   if (!free) return;
   if (e.key === 'Escape') { endFree(); return; }
@@ -1376,9 +1398,8 @@ function joyOn() {
   if (!joyStick) { Mando.style(); joyStick = Mando.stick(document.getElementById('joyz'), { mode: 'xy', onAxis: (x, y) => { if (!free) return; const m = Math.hypot(x, y), k = m > 0.85 ? 1 / m : 1 / 0.85;   // full walking pace at 85% of the push,
     free.jv = [x * k, -y * k]; free.jrun = m > 0.96; } });   // and pushed right to the rim, a run
     addEventListener('resize', () => joyStick.rest()); }
-  joy.hidden = false; requestAnimationFrame(joyStick.rest);
-  // on a touch screen the keyboard help is no use, and Exit sat under the thumb: a cross at the top right instead
-  stage.classList.add('touch-x'); const x = document.getElementById('fX'); x.hidden = false; x.setAttribute('aria-label', UIT[tourLang].fexit);
+  joy.hidden = false; fX.hidden = false; fX.setAttribute('aria-label', UIT[tourLang].fexit);
+  stage.classList.add('ftouch'); requestAnimationFrame(joyStick.rest);
 }
 // a phone that does not say it is one: the first touch brings the stick and the jump button
 addEventListener('pointerdown', e => { if (free && joy.hidden && e.pointerType === 'touch' && !free.bal) { joyOn(); document.getElementById('fJump').hidden = false; } }, true);
@@ -1402,7 +1423,7 @@ function stepFree() {
       // the trigger is a strip from just behind the point in front of the doorway up into the doorway itself, so
       // being right up against the door (or a step past the point) still lets you through, if you walk towards it
       const rx = f.x - p.a[0], rz = f.z - p.a[1], along = rx * p.d[0] + rz * p.d[1], across = Math.abs(-rx * p.d[1] + rz * p.d[0]);
-      if (along > (p.tight ? -0.3 : -0.75) && along < 1.6 && across < (p.tight ? 0.6 : 0.85) && Math.abs(f.y - p.ya) < 1.2 && (mx * p.d[0] + mz * p.d[1]) / ml > (p.tight ? 0.75 : 0.35)) {
+      if (along > (p.tight ? -0.3 : -0.75) && along < 1.6 && across < (p.tight ? 0.6 : 0.85) && Math.abs(f.y - p.ya) < 1.2 && (mx * p.d[0] + mz * p.d[1]) / ml > (p.min || 0.35)) {
         f.busy = true; fade.style.opacity = 1;
         setTimeout(() => {
           const fl = floorAt(p.b[0], p.b[1], p.yb + 0.5);
@@ -1611,6 +1632,7 @@ function setLang(l) {
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = UIT[l][el.dataset.t]; });
   document.querySelectorAll('main[data-l]').forEach(m => { m.hidden = m.dataset.l !== l; });
   document.getElementById('iClose').setAttribute('aria-label', UIT[l].iclose); cv.setAttribute('aria-label', UIT[l].canvas);
+  fX.setAttribute('aria-label', UIT[l].fexit);
   if (free && free.bal) { document.querySelector('#fhud [data-t=fhelp]').textContent = '🎈 ' + UIT[l].fbal; balPanel(); }
   for (const id in GAMES) { const g = GAMES[id].mod(); if (g) g.setLang(l); } fGame.textContent = GAMES[gameId].icon + ' ' + GAMES[gameId].play[l];
   if (walk) { wPause.textContent = walk.paused ? UIT[l].resume : UIT[l].pause; if (walk.cap !== undefined && !wCap.hidden) say(walk.cap); }
