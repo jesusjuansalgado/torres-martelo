@@ -34,7 +34,7 @@ input[type=range]{width:140px;accent-color:var(--acc)}
 .guide p{margin:0 0 6px;line-height:1.5;font-size:15.5px;color:#e9e3d6}.guide .gnote{font-size:13px;color:#bdb5a6}
 @media (max-width:640px){.guide{top:10px;max-height:calc(100% - 250px);}}
 .walking .bar,.walking .head,.whud [hidden],.whud[hidden]{display:none}
-.joy{position:absolute;left:22px;bottom:84px;width:128px;height:128px;border-radius:50%;background:#1d282a99;border:2px solid #ffffff55;touch-action:none;z-index:3}.joy i{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:#f3efe6cc}
+.fjoy[hidden]{display:none}#joyz{left:0;top:22%;bottom:86px;width:46%;z-index:2}#joyz .mbase:not(.on){opacity:.6}.fhud{z-index:3;pointer-events:none}.fhud button{pointer-events:auto}
 .fhud .wbtn span{margin-inline-start:12px}
 .fhint{position:absolute;left:50%;top:22px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:9px 16px;border-radius:12px;background:#1d282ae6;border:1px solid #ffffff44;font-size:17px;z-index:3;pointer-events:none}
 .fhint[hidden]{display:none}
@@ -95,7 +95,7 @@ a{color:var(--acc)}
   <div class="whud fhud" id="fhud" hidden>
     <div class="wbtn"><button id="fExit" data-t="fexit">Salir</button><span data-t="fhelp">W A S D o flechas para andar · Q E o ← → para girar · Mayús para correr · arrastra para mirar · entra por las puertas caminando hacia ellas</span></div>
   </div>
-  <div class="joy" id="joy" hidden aria-hidden="true"><i></i></div>
+  <div class="mhud fjoy" id="joy" hidden aria-hidden="true"><div class="mzone" id="joyz"></div></div>
   <div class="fhint" id="fHint" role="status" hidden></div>
   <button class="fjump" id="fJump" hidden aria-label="Saltar">⤒</button>
   <button class="fjump fvent" id="fVent" hidden aria-label="Bajar">⤓</button>
@@ -1041,7 +1041,7 @@ function stepWalk() {
 // against a 1 m grid of the model's triangles), walls stop you, and walking into a doorway takes you through it ----------
 const FREE_SKIP = /^(leaf|trunk|vista|light)/, FSURF = { ground: 0, earth: 0, path: 1, road: 1, steel: 4, cobble: 3, woodfloor: 5, woodI: 5, wood: 5 };
 let free = null, grid = null;
-const fhud = document.getElementById('fhud'), joy = document.getElementById('joy'), knob = joy.querySelector('i');
+const fhud = document.getElementById('fhud'), joy = document.getElementById('joy');
 function buildGrid() {
   const cells = new Map(), tris = [];                  // tris: flat [ax,ay,az,bx,by,bz,cx,cy,cz, nx,ny,nz, surf]
   for (const k in geo) {
@@ -1319,7 +1319,7 @@ async function startFree() {
     last: performance.now(), drag: null, joy: null, jv: [0, 0], cool: null, busy: false, P: portals(), fallFrom: null, hurt: 0, stun: 0, bal: false };
   if (bal.home) { const q = floorAt(BAL_HOME[0], BAL_HOME[2], 99); if (q) { bal.y = q.y; bal.g.position.y = q.y; } }
   stage.classList.add('walking'); fhud.hidden = false; fade.style.opacity = 0;
-  joy.hidden = !matchMedia('(pointer: coarse)').matches; document.getElementById('fJump').hidden = joy.hidden;
+  joy.hidden = true; if (Mando.touch) joyOn(); document.getElementById('fJump').hidden = joy.hidden;
   if (aud) aud.birdsG.gain.setTargetAtTime(0.6, ac.currentTime, 1.5);
   document.getElementById('fExit').focus();
 }
@@ -1330,6 +1330,7 @@ function endFree() {
   bal.flame.visible = false; fBal.hidden = fVent.hidden = fPanel.hidden = true; fJumpB.classList.remove('up'); if (aud && aud.burnG) aud.burnG.gain.setTargetAtTime(0, ac.currentTime, 0.1);
   fHelp.textContent = UIT[tourLang].fhelp;
   for (const id in GAMES) { const g = GAMES[id].mod(); if (g) g.close(); } fGame.hidden = true;
+  if (joyStick) joyStick.release(); joy.hidden = true;
   free = null; keys.clear(); stage.classList.remove('walking'); fhud.hidden = true; fade.style.opacity = 0;
   if (marks) marks.grp.visible = false; hint(''); fHurt.style.opacity = 0; document.getElementById('fJump').hidden = true;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); size();
@@ -1356,16 +1357,15 @@ cv.addEventListener('pointermove', e => {
   free.yaw = free.drag[2] - (e.clientX - free.drag[0]) * k; free.pitch = Math.max(-1.2, Math.min(1.2, free.drag[3] + (e.clientY - free.drag[1]) * k));
 });
 cv.addEventListener('pointerup', e => { if (free && free.drag && free.drag[4] === e.pointerId) free.drag = null; });
-// touch joystick: push the knob to walk (forward/back) and to step sideways
-joy.addEventListener('pointerdown', e => { if (!free) return; e.preventDefault(); joy.setPointerCapture(e.pointerId); free.joy = e.pointerId; joyMove(e); });
-joy.addEventListener('pointermove', e => { if (free && free.joy === e.pointerId) joyMove(e); });
-const joyEnd = e => { if (free && free.joy === e.pointerId) { free.joy = null; free.jv = [0, 0]; knob.style.transform = ''; } };
-joy.addEventListener('pointerup', joyEnd); joy.addEventListener('pointercancel', joyEnd);
-function joyMove(e) {
-  const r = joy.getBoundingClientRect(), R = r.width / 2; let dx = (e.clientX - r.left - R) / R, dy = (e.clientY - r.top - R) / R;
-  const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
-  free.jv = [dx, -dy]; knob.style.transform = `translate(${dx * R * 0.6}px,${dy * R * 0.6}px)`;
+// touch joystick, the same floating stick as the mini-games: it appears where the thumb lands on the left of the
+// screen and follows a thumb that keeps going; push it to walk (forward/back) and to step sideways
+let joyStick = null;
+function joyOn() {
+  if (!joyStick) { Mando.style(); joyStick = Mando.stick(document.getElementById('joyz'), { mode: 'xy', onAxis: (x, y) => { if (free) free.jv = [x, -y]; } }); addEventListener('resize', () => joyStick.rest()); }
+  joy.hidden = false; requestAnimationFrame(joyStick.rest);
 }
+// a phone that does not say it is one: the first touch brings the stick and the jump button
+addEventListener('pointerdown', e => { if (free && joy.hidden && e.pointerType === 'touch' && !free.bal) { joyOn(); document.getElementById('fJump').hidden = false; } }, true);
 function stepFree() {
   const f = free, now = performance.now(), dt = Math.min(0.1, (now - f.last) / 1000); f.last = now;
   const turn = (keys.has('ArrowLeft') || keys.has('q') ? 1 : 0) - (keys.has('ArrowRight') || keys.has('e') ? 1 : 0);

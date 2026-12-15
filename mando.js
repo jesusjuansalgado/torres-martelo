@@ -49,7 +49,7 @@
   function stick(zone, o) {
     const R = 52, DEAD = 13;
     const base = document.createElement('div'); base.className = 'mbase';
-    base.innerHTML = (o.mode === '4' ? '<i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i>' : o.mode === 'x' ? '<i class="l"></i><i class="r"></i>' : '<i class="u"></i><i class="d"></i>') + '<div class="mknob"></div>';
+    base.innerHTML = (o.mode === '4' || o.mode === 'xy' ? '<i class="u"></i><i class="d"></i><i class="l"></i><i class="r"></i>' : o.mode === 'x' ? '<i class="l"></i><i class="r"></i>' : '<i class="u"></i><i class="d"></i>') + '<div class="mknob"></div>';
     zone.appendChild(base);
     const knob = base.querySelector('.mknob');
     let id = null, ox = 0, oy = 0, dir = null, rep = 0;
@@ -153,5 +153,5 @@
     if (touch || e.pointerType !== 'touch') return; touch = true;
     for (const r of document.querySelectorAll('.vac,.trr,.srt,.emi')) if (!r.hidden && r._mandoCfg) enter(r, document.documentElement.lang || 'es');
   }, true);
-  window.Mando = { get touch() { return touch; }, attach, enter, exit };
+  window.Mando = { get touch() { return touch; }, attach, enter, exit, stick, style };
 })();
