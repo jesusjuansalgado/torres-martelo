@@ -1482,12 +1482,15 @@ const inPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i
   if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
 // somewhere you can stand: open ground inside the moat's walls (terrace or courtyard), or a point of the guided route,
 // which reaches the rooms, the stairs and the wall walk
-function symGroundSpot(taken, room) {
+// zone: 'room' (inside a building, under its ceiling), 'court' (the courtyard) or 'out' (round the castle, between its
+// walls and the moat's); each ground symbol gets a different one, and they keep well apart
+function symGroundSpot(taken, zone, minD = 15) {
+  const room = zone === 'room';
   const D = Vimianzo.DATA, rooms = [D.keep, D.towerN, D.towerW, D.towerS, D.shed, D.house, ...D.houseWings], solid = [D.keep, D.towerN, D.towerW, D.towerS, D.archWall, D.shed, D.house, ...D.walls, ...D.houseWings];
   const xs = D.moat.map(p => p[0]), zs = D.moat.map(p => p[1]);
   for (let tries = 0; tries < 400; tries++) {
     let x, z, y;
-    if (room || Math.random() < 0.45) {
+    if (room) {
       const p = route.pts[Math.floor(Math.random() * route.pts.length)]; x = p[0] + (Math.random() - 0.5) * 0.6; z = p[2] + (Math.random() - 0.5) * 0.6;
       if (!inPoly(x, z, D.moat)) continue;
       const fl = floorAt(x, z, p[1] + 0.5); if (!fl || Math.abs(fl.y - p[1]) > 0.35) continue; y = fl.y;
@@ -1496,6 +1499,7 @@ function symGroundSpot(taken, room) {
     } else {
       x = Math.min(...xs) + Math.random() * (Math.max(...xs) - Math.min(...xs)); z = Math.min(...zs) + Math.random() * (Math.max(...zs) - Math.min(...zs));
       if (!inPoly(x, z, D.moat) || solid.some(P => inPoly(x, z, P))) continue;
+      if ((zone === 'court') !== inPoly(x, z, D.court)) continue;
       // keep clear of the moat wall's inner face, and of anything standing (a tree, a well, a stair)
       let ok = true; for (let i = 0; i < D.moat.length && ok; i++) { const a = D.moat[i], b = D.moat[(i + 1) % D.moat.length], ex = b[0] - a[0], ez = b[1] - a[1], L = Math.hypot(ex, ez);
         const t = Math.max(0, Math.min(L, ((x - a[0]) * ex + (z - a[1]) * ez) / L)); if (Math.hypot(x - a[0] - ex / L * t, z - a[1] - ez / L * t) < 2.5) ok = false; }
@@ -1505,7 +1509,7 @@ function symGroundSpot(taken, room) {
       let flat = true; for (const [dx, dz] of [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) { const q = floorAt(x + dx, z + dz, fl.y + 0.5); if (!q || Math.abs(q.y - fl.y) > 0.25) flat = false; }
       if (!flat) continue; y = fl.y;
     }
-    if (taken.some(t => Math.hypot(t[0] - x, t[2] - z) < 9)) continue;
+    if (taken.some(t => Math.hypot(t[0] - x, t[2] - z) < minD)) continue;
     return [x, y, z];
   }
   return null;
@@ -1514,13 +1518,18 @@ function symStart() {
   symEnd();
   sym = { list: [], score: 0, t0: performance.now(), shield: 0, fast: 0, fuel: 0, lift: 0, done: false, msgT: 0 };
   const taken = [];
-  const roomFor = ['dara', 'tree', 'wuivre'][Math.floor(Math.random() * 3)];   // one of the ground symbols always waits inside a room
+  // the ground symbols: one in a room, one in the courtyard, one outside round the castle, dealt out at random;
+  // the sky ones in three directions a third of a turn apart
+  // the room first (the fewest places to choose from), then the courtyard, then outside, each well away from the rest
+  const spots = []; for (const zn of ['room', 'court', 'out']) { const q = symGroundSpot(taken.concat(spots), zn) || symGroundSpot(taken.concat(spots), zn, 8); if (q) spots.push(q); }
+  spots.sort(() => Math.random() - 0.5);
+  const skyA = Math.random() * Math.PI * 2;
+  let gi = 0, si = 0;
   for (const S of SYMS) {
     let p;
     if (S.sky) {   // up where only the balloon reaches, scattered round the castle, and spread out from each other
-      for (let k = 0; k < 60; k++) { const a = Math.random() * Math.PI * 2, r = 12 + Math.random() * 40; p = [5 + Math.cos(a) * r, 22 + Math.random() * 30, Math.sin(a) * r];
-        if (!taken.some(t => Math.hypot(t[0] - p[0], t[1] - p[1], t[2] - p[2]) < 18)) break; }
-    } else p = symGroundSpot(taken, S.id === roomFor) || symGroundSpot(taken, false);
+      const a = skyA + si++ * Math.PI * 2 / 3 + (Math.random() - 0.5) * 0.7, r = 18 + Math.random() * 34; p = [5 + Math.cos(a) * r, 22 + Math.random() * 30, Math.sin(a) * r];
+    } else p = spots[gi++] || symGroundSpot(taken, 'out', 8);
     if (!p) continue; taken.push(p);
     const g = new THREE.Group(), tex = new THREE.CanvasTexture(symDraw(S.id, true));
     const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
@@ -1585,7 +1594,8 @@ function symStep(f, dt, now) {
       const dy = s.y - by; if (f.bal && Math.hypot(s.x - bx, s.z - bz) < 4.5 && dy > -2 && dy < 20) symTake(s);
     } else {
       if (sym.fast > 0 && !f.bal) { const dx = f.x - s.x, dz = f.z - s.z, d = Math.hypot(dx, dz);
-        if (d < 14 && d > 0.05) { const k = Math.min(d, 3.5 * dt) / d; s.x += dx * k; s.z += dz * k; s.y += (f.y - s.y) * Math.min(1, dt * 2); } }
+        // only on your own level: never through a floor
+        if (d < 10 && d > 0.05 && Math.abs(f.y - s.y) < 1.2) { const k = Math.min(d, 3.5 * dt) / d; s.x += dx * k; s.z += dz * k; s.y += (f.y - s.y) * Math.min(1, dt * 2); } }
       s.g.position.set(s.x, s.y + 1.0 + Math.sin(now / 520 + s.ph) * 0.08, s.z); s.icon.material.rotation = Math.sin(now / 900 + s.ph) * 0.25;
       if (!f.bal && Math.hypot(s.x - f.x, s.z - f.z) < 0.95 && Math.abs(s.y - f.y) < 1.4) symTake(s);
     }
