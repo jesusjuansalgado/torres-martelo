@@ -5,7 +5,7 @@
 // the right holds the game's action button. Keyboard and mouse play is unchanged.
 (() => {
   const forced = /[?&]touch=1/.test(location.search);
-  const touch = forced || matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches);
+  let touch = forced || matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches);
   const TX = {
     es: { rot: 'Gira el teléfono para jugar a pantalla completa', close: 'Cerrar' },
     gl: { rot: 'Xira o teléfono para xogar a pantalla completa', close: 'Pechar' },
@@ -89,8 +89,8 @@
   }
 
   // o: { stick: {mode, onDir, onAxis, repeat}, action: {icon, label, onDown, onUp}, menuSel: [...] }
-  function attach(root, o) {
-    if (!touch) return null;
+  function attach(root, o) { root._mandoCfg = o; }
+  function build(root, o) {
     style();
     const card = root.querySelector('.card'), go = root.querySelector('.go'), close = root.querySelector('.close');
     // the title, intro and start/close buttons move into a panel over the board
@@ -127,7 +127,9 @@
   }
 
   function enter(root, lang) {
-    const m = root && root._mando; if (!m) return;
+    if (!root || !touch) return;
+    if (!root._mando && root._mandoCfg) build(root, root._mandoCfg);
+    const m = root._mando; if (!m) return;
     const t = TX[lang] || TX.es; m.rot.textContent = t.rot; m.x.setAttribute('aria-label', t.close);
     root.classList.add('mob'); m.played = false; m.sync();
     const de = document.documentElement, rq = de.requestFullscreen || de.webkitRequestFullscreen;
@@ -146,5 +148,10 @@
     const ex = document.exitFullscreen || document.webkitExitFullscreen;
     if ((document.fullscreenElement || document.webkitFullscreenElement) && ex) { try { const p = ex.call(document); p && p.catch && p.catch(() => {}); } catch (e) {} }
   }
-  window.Mando = { touch, attach, enter, exit };
+  // a phone that does not say it is one: the first real touch turns the touch layout on
+  addEventListener('pointerdown', e => {
+    if (touch || e.pointerType !== 'touch') return; touch = true;
+    for (const r of document.querySelectorAll('.vac,.trr,.srt,.emi')) if (!r.hidden && r._mandoCfg) enter(r, document.documentElement.lang || 'es');
+  }, true);
+  window.Mando = { get touch() { return touch; }, attach, enter, exit };
 })();
