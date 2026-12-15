@@ -1,4 +1,4 @@
-// Mando: touch controls shared by the mini-games.
+// joystick.js (window.Mando): touch controls shared by the mini-games.
 // On a touch screen a game opens full screen (landscape where the browser allows it), its
 // text becomes a panel over the board between rounds, and while playing the left of the
 // screen is a floating thumb-stick (it appears where the thumb lands and follows it) and
@@ -32,6 +32,7 @@
 .mhud .mz-stick.full{width:100%}
 .mhud .mbase{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;background:radial-gradient(circle,#fff1 40%,#fff3 70%,#fff0 72%);border:2px solid #fff7;box-shadow:0 0 0 1px #0003 inset;opacity:.35;transition:opacity .15s;pointer-events:none}
 .mhud .mbase.on{opacity:.95;transition:none}
+.mhud .mbase.max{border-color:#f3c40f;box-shadow:0 0 16px #f3c40faa}
 .mhud .mknob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fffe,#d9cfbcdd 60%,#a99f8cdd);box-shadow:0 3px 10px #0007}
 .mhud .mbase i{position:absolute;width:0;height:0;border:7px solid transparent;opacity:.8}
 .mhud .mbase i.u{left:59px;top:5px;border-bottom-color:#fff}.mhud .mbase i.d{left:59px;bottom:5px;border-top-color:#fff}
@@ -69,6 +70,7 @@
       knob.style.transform = `translate(${dx}px,${dy}px)`;
       const n = Math.min(1, Math.max(0, (Math.hypot(dx, dy) - DEAD) / (R - DEAD)));
       const ax = L ? dx / Math.hypot(dx, dy) * n : 0, ay = L ? dy / Math.hypot(dx, dy) * n : 0;
+      base.classList.toggle('max', n > 0.96);   // pushed to the rim
       o.onAxis && o.onAxis(ax, ay);
       if (o.mode === '4') {
         if (Math.hypot(dx, dy) < DEAD) return setDir(null);
@@ -83,7 +85,7 @@
       [ox, oy] = pos(e); place(); base.classList.add('on'); knob.style.transform = '';
     });
     zone.addEventListener('pointermove', e => { if (e.pointerId === id) { e.preventDefault(); move(...pos(e)); } });
-    const up = e => { if (e.pointerId !== id) return; id = null; base.classList.remove('on'); setDir(null); o.onAxis && o.onAxis(0, 0); rest(); };
+    const up = e => { if (e.pointerId !== id) return; id = null; base.classList.remove('on', 'max'); setDir(null); o.onAxis && o.onAxis(0, 0); rest(); };
     zone.addEventListener('pointerup', up); zone.addEventListener('pointercancel', up);
     return { rest, release: () => { if (id !== null) up({ pointerId: id }); } };
   }
