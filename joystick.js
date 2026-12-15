@@ -128,32 +128,45 @@
     return m;
   }
 
+  // full screen on touch screens, kept by whoever asked for it first: a game opened from Explore turns the phone
+  // sideways while it lasts, but leaves Explore's full screen on when it closes
+  let fsOwner = null, locked = null;
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const lock = () => { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); p && p.catch && p.catch(() => {}); } catch (e) {} };
+  function fs(on, owner, landscape) {
+    if (on) {
+      if (!touch || forced) return;
+      if (landscape) locked = owner;
+      if (fsEl()) { if (landscape) lock(); return; }
+      const de = document.documentElement, rq = de.requestFullscreen || de.webkitRequestFullscreen; if (!rq) return;
+      fsOwner = owner;
+      try { const p = rq.call(de, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { if (locked === owner) lock(); }).catch(() => { if (fsOwner === owner) fsOwner = null; }); } catch (e) { fsOwner = null; }
+    } else {
+      if (locked === owner) { locked = null; try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {} }
+      if (fsOwner !== owner) return; fsOwner = null;
+      const ex = document.exitFullscreen || document.webkitExitFullscreen;
+      if (fsEl() && ex) { try { const p = ex.call(document); p && p.catch && p.catch(() => {}); } catch (e) {} }
+    }
+  }
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(t => document.addEventListener(t, () => { if (!fsEl()) fsOwner = null; }));
   function enter(root, lang) {
     if (!root || !touch) return;
     if (!root._mando && root._mandoCfg) build(root, root._mandoCfg);
     const m = root._mando; if (!m) return;
     const t = TX[lang] || TX.es; m.rot.textContent = t.rot; m.x.setAttribute('aria-label', t.close);
     root.classList.add('mob'); m.played = false; m.sync();
-    const de = document.documentElement, rq = de.requestFullscreen || de.webkitRequestFullscreen;
-    if (rq && !document.fullscreenElement && !document.webkitFullscreenElement && !forced) {
-      try {
-        const p = rq.call(de, { navigationUI: 'hide' });
-        if (p && p.then) p.then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {});
-      } catch (e) {}
-    }
+    fs(true, root, true);
     addEventListener('resize', m.st.rest);
   }
   function exit(root) {
     const m = root && root._mando; if (!m) return;
     m.st.release(); removeEventListener('resize', m.st.rest);
-    try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {}
-    const ex = document.exitFullscreen || document.webkitExitFullscreen;
-    if ((document.fullscreenElement || document.webkitFullscreenElement) && ex) { try { const p = ex.call(document); p && p.catch && p.catch(() => {}); } catch (e) {} }
+    fs(false, root);
   }
   // a phone that does not say it is one: the first real touch turns the touch layout on
   addEventListener('pointerdown', e => {
     if (touch || e.pointerType !== 'touch') return; touch = true;
     for (const r of document.querySelectorAll('.vac,.trr,.srt,.emi')) if (!r.hidden && r._mandoCfg) enter(r, document.documentElement.lang || 'es');
   }, true);
-  window.Mando = { get touch() { return touch; }, attach, enter, exit, stick, style };
+  window.Mando = { get touch() { return touch; }, attach, enter, exit, stick, style, fs };
 })();

@@ -938,6 +938,7 @@ if (window.IntersectionObserver) new IntersectionObserver(es => { onScreen = es[
 if (synth && synth.addEventListener) synth.addEventListener('voiceschanged', () => {});   // Safari fills the voice list late
 const saved = {};
 async function startWalk() {
+  if (window.Mando && Mando.fs) Mando.fs(true, 'walk');   // phones: full screen, asked inside the tap
   audioInit();
   if (!route) { try { route = await (await fetch('paseo.json')).json(); } catch (e) { return; } }
   stopSpeech(); panel.hidden = true; anim = null; ctl.autoRotate = false; spin.setAttribute('aria-pressed', 'false');
@@ -954,6 +955,7 @@ async function startWalk() {
   wPause.focus();
 }
 function endWalk() {
+  if (window.Mando && Mando.fs) Mando.fs(false, 'walk');
   if (!walk) return;
   if (synth) synth.cancel();
   if (aud) { aud.birdsG.gain.setTargetAtTime(0, ac.currentTime, 0.4); aud.windG.gain.setTargetAtTime(0, ac.currentTime, 0.4); }
@@ -1305,6 +1307,7 @@ function stepBal(f, dt, now) {
 }
 const keys = new Set();
 async function startFree() {
+  if (window.Mando && Mando.fs) Mando.fs(true, 'free');
   audioInit();
   if (!route) { try { route = await (await fetch('paseo.json')).json(); } catch (e) { return; } }
   if (!grid) grid = buildGrid();
@@ -1324,6 +1327,7 @@ async function startFree() {
   document.getElementById('fExit').focus();
 }
 function endFree() {
+  if (window.Mando && Mando.fs) Mando.fs(false, 'free');
   if (!free) return;
   if (aud) { aud.birdsG.gain.setTargetAtTime(0, ac.currentTime, 0.4); aud.windG.gain.setTargetAtTime(0, ac.currentTime, 0.4); }
   if (free.bal && !balLanded()) { Object.assign(bal, { x: BAL_HOME[0], y: BAL_HOME[1], z: BAL_HOME[2], vy: 0, home: true }); bal.g.position.set(...BAL_HOME); bal.g.rotation.set(0, 0, 0); }
