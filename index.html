@@ -1303,14 +1303,22 @@ function stepBal(f, dt, now) {
   // the Awen gives the burner more air; the triskele's current lifts the balloon for a few seconds
   const lift = sym && sym.lift > 0; if (lift) sym.lift -= dt;
   bal.vy += (((up ? (sym && sym.fuel > 0 ? 4.8 : 2.8) : down ? -2.4 : 0) + (lift ? 6 : 0)) - bal.vy) * Math.min(1, dt * (up || down || lift ? 0.9 : 0.6));
-  const fl0 = balFloor(bal.x, bal.z) ?? bal.y, air = bal.y - fl0 > 0.05;
+  // where nothing is modelled underneath (the edges of the map) the last ground known stands in, so the balloon still flies there
+  const bfl = (x, z) => { const v = balFloor(x, z); if (v !== null) bal.lastFl = v; return v ?? Math.min(bal.y, bal.lastFl ?? bal.y); };
+  const fl0 = bfl(bal.x, bal.z), air = bal.y - fl0 > 0.05;
   if (air && l > 0.01) {
     const sp = keys.has('Shift') || f.jrun ? 9 : 3.5, sy = Math.sin(f.yaw), cy = Math.cos(f.yaw);
-    const nx = bal.x + (-sy * fw + cy * st) * sp * dt, nz = bal.z + (-cy * fw - sy * st) * sp * dt, fl = balFloor(nx, nz);
-    if (fl !== null && fl <= bal.y + 0.02 && Math.hypot(nx - 5, nz) < 95) { bal.x = nx; bal.z = nz; }
+    const mx = (-sy * fw + cy * st) * sp * dt, mz = (-cy * fw - sy * st) * sp * dt;
+    // a move may go where nothing is modelled underneath (the edges of the map), may ride up a gentle rise of the
+    // ground under the basket, and, when a tower or a roof is in the way, slides along it instead of stopping dead
+    const can = (nx, nz) => { if (Math.hypot(nx - 5, nz) >= 95) return false; const fl = balFloor(nx, nz);
+      if (fl === null || fl <= bal.y + 0.02) return true; if (fl - bal.y < 0.35) { bal.y = fl; return true; } return false; };
+    if (can(bal.x + mx, bal.z + mz)) { bal.x += mx; bal.z += mz; }
+    else if (Math.abs(mx) > 1e-4 && can(bal.x + mx, bal.z)) bal.x += mx;
+    else if (Math.abs(mz) > 1e-4 && can(bal.x, bal.z + mz)) bal.z += mz;
   }
   bal.y = Math.min(125, bal.y + bal.vy * dt);
-  const fl = balFloor(bal.x, bal.z) ?? fl0;
+  const fl = bfl(bal.x, bal.z);
   if (bal.y <= fl) { if (bal.vy < -1.2 && ac && aud) footstep(0, 1, false); bal.y = fl; if (bal.vy < 0) bal.vy = 0; }
   const hang = bal.y - fl > 0.3 ? 1 : 0;
   bal.g.position.set(bal.x, bal.y, bal.z);
@@ -1474,15 +1482,17 @@ const inPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i
   if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
 // somewhere you can stand: open ground inside the moat's walls (terrace or courtyard), or a point of the guided route,
 // which reaches the rooms, the stairs and the wall walk
-function symGroundSpot(taken) {
-  const D = Vimianzo.DATA, solid = [D.keep, D.towerN, D.towerW, D.towerS, D.archWall, D.shed, D.house, ...D.walls, ...D.houseWings];
+function symGroundSpot(taken, room) {
+  const D = Vimianzo.DATA, rooms = [D.keep, D.towerN, D.towerW, D.towerS, D.shed, D.house, ...D.houseWings], solid = [D.keep, D.towerN, D.towerW, D.towerS, D.archWall, D.shed, D.house, ...D.walls, ...D.houseWings];
   const xs = D.moat.map(p => p[0]), zs = D.moat.map(p => p[1]);
   for (let tries = 0; tries < 400; tries++) {
     let x, z, y;
-    if (Math.random() < 0.45) {
+    if (room || Math.random() < 0.45) {
       const p = route.pts[Math.floor(Math.random() * route.pts.length)]; x = p[0] + (Math.random() - 0.5) * 0.6; z = p[2] + (Math.random() - 0.5) * 0.6;
       if (!inPoly(x, z, D.moat)) continue;
       const fl = floorAt(x, z, p[1] + 0.5); if (!fl || Math.abs(fl.y - p[1]) > 0.35) continue; y = fl.y;
+      // a room: inside a building's footprint, with a ceiling or a roof overhead (not out on a roof or the wall walk)
+      if (room) { if (!rooms.some(P => inPoly(x, z, P))) continue; const up = floorAt(x, z, 9e9); if (!up || up.y < y + 1.9) continue; }
     } else {
       x = Math.min(...xs) + Math.random() * (Math.max(...xs) - Math.min(...xs)); z = Math.min(...zs) + Math.random() * (Math.max(...zs) - Math.min(...zs));
       if (!inPoly(x, z, D.moat) || solid.some(P => inPoly(x, z, P))) continue;
@@ -1504,12 +1514,13 @@ function symStart() {
   symEnd();
   sym = { list: [], score: 0, t0: performance.now(), shield: 0, fast: 0, fuel: 0, lift: 0, done: false, msgT: 0 };
   const taken = [];
+  const roomFor = ['dara', 'tree', 'wuivre'][Math.floor(Math.random() * 3)];   // one of the ground symbols always waits inside a room
   for (const S of SYMS) {
     let p;
     if (S.sky) {   // up where only the balloon reaches, scattered round the castle, and spread out from each other
       for (let k = 0; k < 60; k++) { const a = Math.random() * Math.PI * 2, r = 12 + Math.random() * 40; p = [5 + Math.cos(a) * r, 22 + Math.random() * 30, Math.sin(a) * r];
         if (!taken.some(t => Math.hypot(t[0] - p[0], t[1] - p[1], t[2] - p[2]) < 18)) break; }
-    } else p = symGroundSpot(taken);
+    } else p = symGroundSpot(taken, S.id === roomFor) || symGroundSpot(taken, false);
     if (!p) continue; taken.push(p);
     const g = new THREE.Group(), tex = new THREE.CanvasTexture(symDraw(S.id, true));
     const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
