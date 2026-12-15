@@ -84,6 +84,7 @@
     cv.addEventListener('pointerdown', e => { sw = [e.clientX, e.clientY]; });
     cv.addEventListener('pointerup', e => { if (!sw) return; const dx = e.clientX - sw[0], dy = e.clientY - sw[1]; sw = null;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) { hop([0, -1]); return; } hop(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]); });
+    if (window.Mando) Mando.attach(root, { stick: { mode: '4', repeat: 260, onDir: d => d && hop(d) } });   // touch screens: full screen, thumb-stick and action button
     addEventListener('keydown', e => {
       if (root.hidden) return; e.stopPropagation();
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -161,10 +162,12 @@
     const k = 1 + 0.15 * (lvl - 1);
     lanes = LANES.map(L => ({ ...L, v: L.v * k, period: L.n * L.sp, items: Array.from({ length: L.n }, (_, i) => ({ x: i * L.sp + Math.random() * 40, v: L.v * k, ch: 2 + Math.random() * 5, warn: 0, run: 0, ph: Math.random() * 6 })) }));
   }
-  function spawn() { P = { x: GATE, r: START_R, fx: GATE, fr: START_R, t: 1, face: -1 }; best = START_R; candle = CANDLE; death = null; }
+  let queued = null;
+  function spawn() { queued = null; P = { x: GATE, r: START_R, fx: GATE, fr: START_R, t: 1, face: -1 }; best = START_R; candle = CANDLE; death = null; }
   function start() { st = 'play'; score = 0; lives = 3; lvl = 1; done = 0; time = 0; msgN = Math.floor(Math.random() * 6); makeLanes(); spawn(); pause = 1.2; banner = TX[lang].level(1); sub2 = ''; bannerT = 1.2; apple = null; fx = []; el['.go'].hidden = true; cv.focus(); }
   const bridgeA = () => { const c = time % 7; return c < 4 ? 1 : c < 4.6 ? 1 - (c - 4) / 0.6 : c < 6.4 ? 0 : (c - 6.4) / 0.6; };   // 1 = down
   function hop(d) {
+    if (st === 'play' && P && P.t < 0.6 && !death) { queued = d; return; }   // a press during a hop is kept for its end
     if (st !== 'play' || pause > 0 || death || P.t < 0.6) return;
     let x = P.x + d[0] * CW, r = P.r + d[1];
     if (r === 1) {   // up from the bank: only across the bridge, and only when it is down
@@ -196,6 +199,7 @@
     if (pause > 0) { pause -= dt; return; }
     time += dt; moveLanes(dt);
     P.t = Math.min(1, P.t + dt / 0.12);
+    if (queued && P.t >= 0.6) { const q = queued; queued = null; hop(q); }
     if (death) { death.t -= dt; if (death.t <= 0) { lives--; if (lives <= 0) { st = 'over'; el['.go'].hidden = false; el['.go'].textContent = TX[lang].again; el['.go'].focus(); return; } spawn(); } return; }
     candle -= dt; if (candle <= 0) return die('late');
     // apples now and then on a log or a boat: a bonus
@@ -396,11 +400,11 @@
     if (!root) build();
     lang = TX[o.lang] ? o.lang : 'es'; onClose = o.onClose || null;
     st = 'intro'; P = null; score = 0; lives = 3; lvl = 1; done = 0; fx = []; apple = null; death = null; bannerT = 0; makeLanes();
-    root.hidden = false; el['.go'].hidden = false; texts();
+    root.hidden = false; el['.go'].hidden = false; texts(); if (window.Mando) Mando.enter(root, lang);
     lastT = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     el['.go'].focus();
   }
-  function close() { if (!root || root.hidden) return; cancelAnimationFrame(raf); root.hidden = true; if (onClose) onClose(); }
+  function close() { if (!root || root.hidden) return; cancelAnimationFrame(raf); if (window.Mando) Mando.exit(root); root.hidden = true; if (onClose) onClose(); }
   function setLang(l) { if (TX[l]) { lang = l; if (root && !root.hidden) texts(); } }
   window.Emisario = { open, close, setLang, get isOpen() { return !!root && !root.hidden; },
     _t: { state: () => ({ st, P: P && { x: Math.round(P.x), r: P.r }, score, lives, lvl, done, candle: +candle.toFixed(1), bridge: +bridgeA().toFixed(2), death: death && death.kind }),

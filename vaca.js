@@ -92,6 +92,7 @@
     cv.addEventListener('pointerdown', e => { sw = [e.clientX, e.clientY]; });
     cv.addEventListener('pointerup', e => { if (!sw) return; const dx = e.clientX - sw[0], dy = e.clientY - sw[1]; sw = null;
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return; press(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]); });
+    if (window.Mando) Mando.attach(root, { stick: { mode: '4', onDir: d => d && press(d) }, action: { icon: '🐮', onDown: () => { if (st === 'play') doMoo(); } } });   // touch screens: full screen, thumb-stick and action button
     addEventListener('keydown', e => {
       if (root.hidden) return; e.stopPropagation();
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -319,11 +320,11 @@
     if (!root) build();
     lang = TX[o.lang] ? o.lang : 'es'; onClose = o.onClose || null;
     st = 'intro'; grid = MAP.map(r => r.slice()); cow = null; farmers = []; score = 0; lives = 3; lvl = 1; moo = 0;
-    root.hidden = false; el['.go'].hidden = false; texts();
+    root.hidden = false; el['.go'].hidden = false; texts(); if (window.Mando) Mando.enter(root, lang);
     lastT = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     el['.go'].focus();
   }
-  function close() { held.clear(); if (!root || root.hidden) return; cancelAnimationFrame(raf); root.hidden = true; if (onClose) onClose(); }
+  function close() { held.clear(); if (!root || root.hidden) return; cancelAnimationFrame(raf); if (window.Mando) Mando.exit(root); root.hidden = true; if (onClose) onClose(); }
   function setLang(l) { if (TX[l]) { lang = l; if (root && !root.hidden) texts(); } }
   window.Vaca = { open, close, setLang, get isOpen() { return !!root && !root.hidden; }, _t: { cow: () => cow && { from: cow.from, to: cow.to, t: cow.t, dir: cow.dir }, state: () => ({ farmers: farmers.map(f => [f.to, +f.wait.toFixed(1), +f.stun.toFixed(1)]), cow: cow && cow.to, time: +time.toFixed(1), score, lives, moo: +moo.toFixed(2), bull: +bull.toFixed(1), fear: farmers.map(f => !!f.fear) }), bull: () => toBull(), MAP, field: (c, r) => { grid = MAP.map(x => x.slice()); return field(c, r); } } };
 })();

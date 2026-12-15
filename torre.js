@@ -80,6 +80,7 @@
       if (st !== 'play') return; const r = cv.getBoundingClientRect();
       target = (e.clientX - r.left) / r.width * W; queued = true;
     });
+    if (window.Mando) Mando.attach(root, { stick: { mode: 'x', onAxis: ax => { hold.l = ax < -0.2; hold.r = ax > 0.2; if (ax) target = null; } }, action: { icon: '🍎', onDown: () => { hold.t = true; if (st === 'play') throwApple(); }, onUp: () => (hold.t = false) } });   // touch screens: full screen, thumb-stick and action button
     addEventListener('keydown', e => {
       if (root.hidden) return; e.stopPropagation();
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -252,11 +253,11 @@
     if (!root) build();
     lang = TX[o.lang] ? o.lang : 'es'; onClose = o.onClose || null;
     st = 'intro'; climbers = []; apples = []; stones = []; slingers = []; bits = []; lives = 5; score = 0; wave = 0;
-    root.hidden = false; el['.go'].hidden = false; texts();
+    root.hidden = false; el['.go'].hidden = false; texts(); if (window.Mando) Mando.enter(root, lang);
     lastT = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     el['.go'].focus();
   }
-  function close() { if (!root || root.hidden) return; cancelAnimationFrame(raf); keys.clear(); root.hidden = true; if (onClose) onClose(); }
+  function close() { if (!root || root.hidden) return; cancelAnimationFrame(raf); keys.clear(); if (window.Mando) Mando.exit(root); root.hidden = true; if (onClose) onClose(); }
   function setLang(l) { if (TX[l]) { lang = l; if (root && !root.hidden) texts(); } }
   window.Torre = { open, close, setLang, get isOpen() { return !!root && !root.hidden; } };
 })();

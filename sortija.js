@@ -78,6 +78,7 @@
     cv.addEventListener('pointermove', e => { if (drag) { drag.moved = Math.max(drag.moved, Math.abs(yOf(e) - drag.y0)); lance = clampL(drag.l0 + (yOf(e) - drag.y0)); } });
     cv.addEventListener('pointerup', () => { if (drag && drag.moved < 8 && performance.now() - drag.t < 300) jump(); drag = null; });   // a tap jumps
     cv.addEventListener('pointercancel', () => (drag = null));
+    if (window.Mando) Mando.attach(root, { stick: { mode: 'y', onAxis: (ax, ay) => { hold.u = ay < -0.2; hold.d = ay > 0.2; } }, action: { icon: '⤴', onDown: () => jump() } });   // touch screens: full screen, thumb-stick and action button
     addEventListener('keydown', e => {
       if (root.hidden) return; e.stopPropagation();
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -412,11 +413,11 @@
     if (!root) build();
     lang = TX[o.lang] ? o.lang : 'es'; onClose = o.onClose || null;
     st = 'intro'; total = 0; score = 0; wx = 0; frames = []; speared = []; lance = 300; msg = ''; msgT = 0; jy = 0; jv = 0; fx = []; speed = V0;
-    root.hidden = false; el['.go'].hidden = false; el['.jb'].hidden = true; texts();
+    root.hidden = false; el['.go'].hidden = false; el['.jb'].hidden = true; texts(); if (window.Mando) Mando.enter(root, lang);
     lastT = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     el['.go'].focus();
   }
-  function close() { if (!root || root.hidden) return; cancelAnimationFrame(raf); keys.clear(); root.hidden = true; if (onClose) onClose(); }
+  function close() { if (!root || root.hidden) return; cancelAnimationFrame(raf); keys.clear(); if (window.Mando) Mando.exit(root); root.hidden = true; if (onClose) onClose(); }
   function setLang(l) { if (TX[l]) { lang = l; if (root && !root.hidden) texts(); } }
   window.Sortija = { open, close, setLang, get isOpen() { return !!root && !root.hidden; }, _t: { state: () => ({ st, total, score, m: meters(), speed: Math.round(speed), jy: Math.round(jy), lance: Math.round(lance), next: (frames.find(f => !f.done) || {}).fence ? 'fence' : 'ring' }), aim: v => (lance = v), jump: () => jump(), gal: v => (gal = v),
       next: () => { const f = frames.find(f => !f.done); return f && (f.fence ? { fence: true, x: f.x - wx } : { x: ring(f)[0], y: ring(f)[1], r: f.r }); } } };
