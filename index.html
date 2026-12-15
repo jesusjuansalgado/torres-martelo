@@ -34,7 +34,7 @@ input[type=range]{width:140px;accent-color:var(--acc)}
 .guide p{margin:0 0 6px;line-height:1.5;font-size:15.5px;color:#e9e3d6}.guide .gnote{font-size:13px;color:#bdb5a6}
 @media (max-width:640px){.guide{top:10px;max-height:calc(100% - 250px);}}
 .walking .bar,.walking .head,.whud [hidden],.whud[hidden]{display:none}
-.fjoy[hidden]{display:none}#joyz{left:0;top:22%;bottom:86px;width:46%;z-index:2}#joyz .mbase:not(.on){opacity:.6}.fhud{z-index:3;pointer-events:none}.fhud button{pointer-events:auto}
+.fjoy[hidden]{display:none}.fx{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));z-index:4;width:46px;height:46px;min-height:0;padding:0;border-radius:50%;border:2px solid #fff8;background:#1d282ab3;color:#fff;font-size:22px;line-height:1}.fx[hidden]{display:none}.touch-x #fhud{display:none!important}.touch-x #joyz{bottom:0}#joyz{left:0;top:22%;bottom:86px;width:46%;z-index:2}#joyz .mbase:not(.on){opacity:.6}.fhud{z-index:3;pointer-events:none}.fhud button{pointer-events:auto}
 .fhud .wbtn span{margin-inline-start:12px}
 .fhint{position:absolute;left:50%;top:22px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:9px 16px;border-radius:12px;background:#1d282ae6;border:1px solid #ffffff44;font-size:17px;z-index:3;pointer-events:none}
 .fhint[hidden]{display:none}
@@ -95,6 +95,7 @@ a{color:var(--acc)}
   <div class="whud fhud" id="fhud" hidden>
     <div class="wbtn"><button id="fExit" data-t="fexit">Salir</button><span data-t="fhelp">W A S D o flechas para andar · Q E o ← → para girar · Mayús para correr · arrastra para mirar · entra por las puertas caminando hacia ellas</span></div>
   </div>
+  <button class="fx" id="fX" hidden>✕</button>
   <div class="mhud fjoy" id="joy" hidden aria-hidden="true"><div class="mzone" id="joyz"></div></div>
   <div class="fhint" id="fHint" role="status" hidden></div>
   <button class="fjump" id="fJump" hidden aria-label="Saltar">⤒</button>
@@ -1130,7 +1131,12 @@ function portals() {
   }
   if (P.kit) pair(P.kit.step, P.kit.in1, P.kit.in2, P.kit.view);
   if (P.nw) { pair(P.nw.step, P.nw.in1, P.nw.in2, P.nw.view); pair(P.nw.upStep, P.nw.upIn1, P.nw.upIn2, P.nw.upView); }
-  if (P.ki) pair(P.doorSide, P.doorSideMid, P.ki.gIn, P.ki.mapView);
+  if (P.ki) {
+    pair(P.doorSide, P.doorSideMid, P.ki.gIn, P.ki.mapView);
+    // the keep's side door opens off the entrance passage: its trigger and sign go right up against the door, out of
+    // the way of anyone walking on to the courtyard, and it takes a clear turn towards the door to go in
+    const s = L[L.length - 2]; s.a = [P.doorSideMid[0] - s.d[0] * 0.75, P.doorSideMid[1] - s.d[1] * 0.75]; s.tight = true;
+  }
   if (P.ki && P.ki.topOut) pair(P.ki.topOut, P.ki.topMid, P.ki.topIn, P.ki.topView, 6.2, 6.4);   // the keep's top door, from the wall walk
   // the floor height at each end, taken from the guided route, which passes through all of them
   const near = q => { let best = 1e9, y = 0; for (const p of route.pts) { const d = Math.hypot(p[0] - q[0], p[2] - q[1]); if (d < best) { best = d; y = p[1]; } } return y; };
@@ -1151,13 +1157,13 @@ function buildMarks(P) {
     x.fillStyle = '#fff'; x.strokeStyle = '#fff'; draw(x); return new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }); };
   const doorIcon = icon(x => { x.lineWidth = 7; x.strokeRect(42, 26, 44, 76); x.beginPath(); x.arc(76, 66, 5, 0, 7); x.fill(); });
   const stairIcon = icon(x => { x.beginPath(); x.moveTo(28, 100); for (let i = 0; i < 4; i++) { x.lineTo(28 + i * 18, 100 - (i + 1) * 17); x.lineTo(46 + i * 18, 100 - (i + 1) * 17); } x.lineTo(100, 100); x.fill(); });
-  const put = (a, d, y, kind) => {
+  const put = (a, d, y, kind, tight) => {
     const fl = floorAt(a[0], a[1], y + 0.6), fy = fl ? fl.y : y, m = new THREE.Mesh(g, mat);
     m.position.set(a[0], fy + 0.04, a[1]); m.rotation.y = Math.atan2(-d[0], -d[1]); m.renderOrder = 2; grp.add(m);
-    const sp = new THREE.Sprite(kind === 'door' ? doorIcon : stairIcon); sp.scale.set(0.34, 0.34, 1); sp.position.set(a[0] - d[0] * 0.35, fy + 1.15, a[1] - d[1] * 0.35); sp.renderOrder = 3; grp.add(sp);
+    const sp = new THREE.Sprite(kind === 'door' ? doorIcon : stairIcon); sp.scale.set(0.34, 0.34, 1); sp.position.set(a[0] - d[0] * (tight ? 0.1 : 0.35), fy + 1.15, a[1] - d[1] * (tight ? 0.1 : 0.35)); sp.renderOrder = 3; grp.add(sp);
     list.push({ a, d, y: fy, kind, sp });
   };
-  for (const p of P) put(p.a, p.d, p.ya, 'door');
+  for (const p of P) put(p.a, p.d, p.ya, 'door', p.tight);
   const dir = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
   const stair = (a, b, y) => put(a, dir(a, b), y, 'stair');
   if (POI.seStair) { const S = POI.seStair; stair(S.top, S.bottom, 6.15); const ft = [S.bottom[0] + (S.top[0] - S.bottom[0]) * 0.06, S.bottom[1] + (S.top[1] - S.bottom[1]) * 0.06]; stair(ft, S.top, 0); }
@@ -1334,7 +1340,7 @@ function endFree() {
   bal.flame.visible = false; fBal.hidden = fVent.hidden = fPanel.hidden = true; fJumpB.classList.remove('up'); if (aud && aud.burnG) aud.burnG.gain.setTargetAtTime(0, ac.currentTime, 0.1);
   fHelp.textContent = UIT[tourLang].fhelp;
   for (const id in GAMES) { const g = GAMES[id].mod(); if (g) g.close(); } fGame.hidden = true;
-  if (joyStick) joyStick.release(); joy.hidden = true;
+  if (joyStick) joyStick.release(); joy.hidden = true; stage.classList.remove('touch-x'); document.getElementById('fX').hidden = true;
   free = null; keys.clear(); stage.classList.remove('walking'); fhud.hidden = true; fade.style.opacity = 0;
   if (marks) marks.grp.visible = false; hint(''); fHurt.style.opacity = 0; document.getElementById('fJump').hidden = true;
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); size();
@@ -1344,6 +1350,7 @@ function endFree() {
 }
 document.getElementById('free').addEventListener('click', startFree);
 document.getElementById('fExit').addEventListener('click', endFree);
+document.getElementById('fX').addEventListener('click', endFree);
 addEventListener('keydown', e => {
   if (!free) return;
   if (e.key === 'Escape') { endFree(); return; }
@@ -1370,6 +1377,8 @@ function joyOn() {
     free.jv = [x * k, -y * k]; free.jrun = m > 0.96; } });   // and pushed right to the rim, a run
     addEventListener('resize', () => joyStick.rest()); }
   joy.hidden = false; requestAnimationFrame(joyStick.rest);
+  // on a touch screen the keyboard help is no use, and Exit sat under the thumb: a cross at the top right instead
+  stage.classList.add('touch-x'); const x = document.getElementById('fX'); x.hidden = false; x.setAttribute('aria-label', UIT[tourLang].fexit);
 }
 // a phone that does not say it is one: the first touch brings the stick and the jump button
 addEventListener('pointerdown', e => { if (free && joy.hidden && e.pointerType === 'touch' && !free.bal) { joyOn(); document.getElementById('fJump').hidden = false; } }, true);
@@ -1393,7 +1402,7 @@ function stepFree() {
       // the trigger is a strip from just behind the point in front of the doorway up into the doorway itself, so
       // being right up against the door (or a step past the point) still lets you through, if you walk towards it
       const rx = f.x - p.a[0], rz = f.z - p.a[1], along = rx * p.d[0] + rz * p.d[1], across = Math.abs(-rx * p.d[1] + rz * p.d[0]);
-      if (along > -0.75 && along < 1.6 && across < 0.85 && Math.abs(f.y - p.ya) < 1.2 && (mx * p.d[0] + mz * p.d[1]) / ml > 0.35) {
+      if (along > (p.tight ? -0.3 : -0.75) && along < 1.6 && across < (p.tight ? 0.6 : 0.85) && Math.abs(f.y - p.ya) < 1.2 && (mx * p.d[0] + mz * p.d[1]) / ml > (p.tight ? 0.75 : 0.35)) {
         f.busy = true; fade.style.opacity = 1;
         setTimeout(() => {
           const fl = floorAt(p.b[0], p.b[1], p.yb + 0.5);
