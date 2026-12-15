@@ -56,9 +56,12 @@ input[type=range]{width:140px;accent-color:var(--acc)}
 .fjump{position:absolute;right:22px;bottom:96px;width:72px;height:72px;border-radius:50%;font-size:30px;z-index:3;touch-action:none}.fjump[hidden]{display:none}
 .fbal{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);min-height:52px;padding:0 20px;font-size:18px;z-index:3;background:var(--acc);color:#1d282a;border-color:var(--acc)}.fbal[hidden]{display:none}
 .fjump.fvent{bottom:96px}.fjump.up{bottom:180px}
-.fpanel{position:absolute;left:16px;top:16px;padding:8px 14px;border-radius:12px;background:#1d282ae6;border:1px solid #ffffff44;color:#f3efe6;z-index:3;font-size:20px;font-variant-numeric:tabular-nums}.fpanel[hidden]{display:none}
-.fwind{display:inline-flex;align-items:center;gap:6px;margin-inline-start:14px;padding-inline-start:12px;border-inline-start:1px solid #ffffff44;font-size:17px}.fwind i{display:inline-block;font-style:normal;font-weight:700;color:#8fd3ff;font-size:26px;line-height:1;transition:transform .2s}
-@media (max-width:620px){.fpanel{top:58px}.symmsg{top:116px}.symhud img{width:24px;height:24px}.symhud{gap:4px 8px;padding:3px 10px}}
+.fpanel{position:absolute;left:12px;top:10px;padding:6px 14px;white-space:nowrap;border-radius:12px;background:#1d282ae6;border:1px solid #ffffff44;color:#f3efe6;z-index:3;font-size:20px;font-variant-numeric:tabular-nums}.fpanel[hidden]{display:none}
+.fwind{display:inline-flex;align-items:center;gap:6px;margin-inline-end:12px;padding-inline-end:12px;border-inline-end:1px solid #ffffff44;font-size:17px}.fwind i{display:inline-block;font-style:normal;font-weight:700;color:#8fd3ff;font-size:26px;line-height:1;transition:transform .2s}
+@media (max-width:620px){.symmsg{top:72px}.symhud img{width:24px;height:24px}.symhud{gap:4px 8px;padding:3px 10px}
+  .fpanel{left:6px;top:calc(8px + env(safe-area-inset-top));padding:4px 8px;font-size:14px;border-radius:10px}.fwind{gap:3px;margin-inline-end:6px;padding-inline-end:6px;font-size:12px}.fwind i{font-size:18px}
+  .symhud.side{left:auto;right:58px;transform:none;padding:3px 7px;gap:3px 5px;font-size:13px}.symhud.side img{width:19px;height:19px}.symhud.side .syms{gap:2px}.symhud.side img.sky:nth-child(4){margin-inline-start:4px}}
+@media (min-width:621px){.symhud.side{transform:none;left:max(calc(50% - 170px), 300px)}}
 .fhurt{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,#b0000000 35%,#b00000 100%);z-index:2}
 .wfade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .45s;pointer-events:none}
 .whud{position:absolute;left:0;right:0;bottom:0;padding:12px clamp(16px,3vw,32px) 14px;background:linear-gradient(#1d282a00,#1d282ae0 45%)}
@@ -1255,7 +1258,7 @@ function balToggle() {
     if (!balNear(f) || f.fallFrom !== null) return;
     f.bal = true; f.vy = 0; bal.vy = 0; bal.home = false; hint(''); fHelp.textContent = '🎈 ' + UIT[tourLang].fbal;
     if (marks) marks.list.forEach(m => (m.sp.visible = false)); if (noSign) noSign.visible = false;
-    fVent.hidden = fJumpB.hidden = false; fJumpB.classList.add('up'); fBal.hidden = true; balPanel(); fPanel.hidden = false;
+    fVent.hidden = fJumpB.hidden = false; fJumpB.classList.add('up'); fBal.hidden = true; balPanel(); fPanel.hidden = false; symHud.classList.add('side');
   } else {
     if (!balLanded()) return;
     // step out over the side, ahead if there is floor there, else round the basket
@@ -1265,7 +1268,7 @@ function balToggle() {
       if (i === 7) { f.x = bal.x; f.z = bal.z; f.y = bal.y; }
     }
     f.bal = false; f.vy = 0; f.fallFrom = null; f.eye = f.y + EYE; f.burnBtn = f.ventBtn = false; f.cool = null;
-    bal.flame.visible = false; fVent.hidden = true; fJumpB.hidden = joy.hidden; fJumpB.classList.remove('up'); fPanel.hidden = true; hint(''); fHelp.textContent = UIT[tourLang].fhelp;
+    bal.flame.visible = false; fVent.hidden = true; fJumpB.hidden = joy.hidden; fJumpB.classList.remove('up'); fPanel.hidden = true; symHud.classList.remove('side'); hint(''); fHelp.textContent = UIT[tourLang].fhelp;
     if (aud && aud.burnG) aud.burnG.gain.setTargetAtTime(0, ac.currentTime, 0.1);
   }
   fBal.textContent = '🎈 ' + UIT[tourLang][f.bal ? 'fleave' : 'fboard'];
@@ -1294,7 +1297,7 @@ fGame.addEventListener('click', playGame);
 // the balloon's controls, shown in a card while you are in the basket
 const fPanel = document.getElementById('fPanel');
 function balPanel() {                                         // just the height above the ground
-  fPanel.setAttribute('aria-label', UIT[tourLang].bp.title); fPanel.innerHTML = '🎈 <span id="fAlt"></span><span class="fwind" id="fWindB"><i id="fWind">↑</i><span id="fWs"></span></span>';
+  fPanel.setAttribute('aria-label', UIT[tourLang].bp.title); fPanel.innerHTML = '<span class="fwind" id="fWindB"><i id="fWind">↑</i><span id="fWs"></span></span>🎈 <span id="fAlt"></span>';
 }
 function stepBal(f, dt, now) {
   let fw = (keys.has('w') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('s') || keys.has('ArrowDown') ? 1 : 0) + f.jv[1];
@@ -1311,7 +1314,7 @@ function stepBal(f, dt, now) {
   // the wind: it turns and grows with the height over the ground (a different breeze at each level, so climbing or
   // sinking is a way to steer) and veers slowly with time, with a little gusting; on the ground there is none
   const hAg = Math.max(0, bal.y - fl0), wa = 0.9 + hAg * 0.035 + Math.sin(now / 47000) * 0.8 + Math.sin(now / 13000 + hAg * 0.05) * 0.25;
-  const ws = air ? Math.min(3.2, 0.3 + hAg * 0.05) * (1 + 0.25 * Math.sin(now / 3100 + hAg * 0.2)) : 0;
+  const ws = air ? Math.min(1.4, 0.2 + hAg * 0.022) * (1 + 0.2 * Math.sin(now / 3100 + hAg * 0.2)) : 0;   // gentle: at most ~40% of a slow steer, so you can always make headway
   bal.wa = wa; bal.ws = ws;
   // inertia: the balloon's drift eases towards what you steer plus the wind, over a couple of seconds, and coasts on
   // when you let go; landed, it stands still
@@ -1320,7 +1323,7 @@ function stepBal(f, dt, now) {
   if (air && l > 0.01) { const sp = keys.has('Shift') || f.jrun ? 9 : 3.5; tx += (-sy * fw + cy * st) * sp; tz += (-cy * fw - sy * st) * sp; }
   if (!bal.hv) bal.hv = [0, 0];
   if (!air) bal.hv = [0, 0];
-  else { const k = Math.min(1, dt * 0.55); bal.hv[0] += (tx - bal.hv[0]) * k; bal.hv[1] += (tz - bal.hv[1]) * k; }
+  else { const k = Math.min(1, dt * 0.8); bal.hv[0] += (tx - bal.hv[0]) * k; bal.hv[1] += (tz - bal.hv[1]) * k; }
   const mx = bal.hv[0] * dt, mz = bal.hv[1] * dt;
   if (Math.abs(mx) + Math.abs(mz) > 1e-6) {
     // a move may go where nothing is modelled underneath (the edges of the map), may ride up a gentle rise of the
@@ -1391,7 +1394,7 @@ function endFree() {
   if (!free) return;
   if (aud) { aud.birdsG.gain.setTargetAtTime(0, ac.currentTime, 0.4); aud.windG.gain.setTargetAtTime(0, ac.currentTime, 0.4); }
   if (free.bal && !balLanded()) { Object.assign(bal, { x: BAL_HOME[0], y: BAL_HOME[1], z: BAL_HOME[2], vy: 0, home: true }); bal.g.position.set(...BAL_HOME); bal.g.rotation.set(0, 0, 0); }
-  bal.flame.visible = false; fBal.hidden = fVent.hidden = fPanel.hidden = true; fJumpB.classList.remove('up'); if (aud && aud.burnG) aud.burnG.gain.setTargetAtTime(0, ac.currentTime, 0.1);
+  bal.flame.visible = false; fBal.hidden = fVent.hidden = fPanel.hidden = true; symHud.classList.remove('side'); fJumpB.classList.remove('up'); if (aud && aud.burnG) aud.burnG.gain.setTargetAtTime(0, ac.currentTime, 0.1);
   fHelp.textContent = UIT[tourLang].fhelp;
   for (const id in GAMES) { const g = GAMES[id].mod(); if (g) g.close(); } fGame.hidden = true;
   if (joyStick) joyStick.release(); joy.hidden = true; fX.hidden = true; stage.classList.remove('ftouch');
