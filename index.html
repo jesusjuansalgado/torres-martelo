@@ -40,7 +40,7 @@ input[type=range]{width:140px;accent-color:var(--acc)}
 .fhint[hidden]{display:none}
 .walking .fhint{top:58px}
 .symhud{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 130px);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 10px;padding:4px 12px;border-radius:14px;background:#1d282ad9;border:1px solid #ffffff33;color:#f3efe6;font-size:15px;z-index:3;pointer-events:none}.symhud[hidden]{display:none}
-.symhud .syms{display:inline-flex;gap:4px}.symhud img{width:30px;height:30px}.symhud img.sky{margin-inline-start:0}.symhud img.sky:nth-child(4){margin-inline-start:8px}
+.symhud .syms{display:inline-flex;gap:4px}.symhud img{width:30px;height:30px}.symhud img.sky1{margin-inline-start:8px}
 .symmsg{position:absolute;left:50%;top:106px;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 32px));padding:9px 16px;border-radius:12px;background:#3b2f12e6;border:1px solid #f3c40f88;color:#fff6d8;font-size:16px;text-align:center;z-index:3;pointer-events:none}.symmsg[hidden]{display:none}
 /* Explore on a touch screen: the exit becomes a round cross at the top right, out of reach of the
    thumb-stick at the bottom left (the same control the mini-games use, .mhud .mx), and the whole
@@ -60,7 +60,7 @@ input[type=range]{width:140px;accent-color:var(--acc)}
 .fwind{display:inline-flex;align-items:center;gap:6px;margin-inline-end:12px;padding-inline-end:12px;border-inline-end:1px solid #ffffff44;font-size:17px}.fwind i{display:inline-block;font-style:normal;font-weight:700;color:#8fd3ff;font-size:26px;line-height:1;transition:transform .2s}
 @media (max-width:620px){.symmsg{top:72px}.symhud img{width:24px;height:24px}.symhud{gap:4px 8px;padding:3px 10px}
   .fpanel{left:6px;top:calc(8px + env(safe-area-inset-top));padding:4px 8px;font-size:14px;border-radius:10px}.fwind{gap:3px;margin-inline-end:6px;padding-inline-end:6px;font-size:12px}.fwind i{font-size:18px}
-  .symhud.side{left:auto;right:58px;transform:none;padding:3px 7px;gap:3px 5px;font-size:13px}.symhud.side img{width:19px;height:19px}.symhud.side .syms{gap:2px}.symhud.side img.sky:nth-child(4){margin-inline-start:4px}}
+  .symhud.side{left:auto;right:58px;transform:none;padding:3px 7px;gap:3px 5px;font-size:13px}.symhud.side img{width:19px;height:19px}.symhud.side .syms{gap:2px}.symhud.side img.sky1{margin-inline-start:4px}.symhud:not(.side){left:8px;transform:none;max-width:calc(100% - 70px)}.symhud:not(.side) img{width:20px;height:20px}.symhud:not(.side) .syms{gap:2px}.symhud.side img:not(.sky){display:none}}
 @media (min-width:621px){.symhud.side{transform:none;left:max(calc(50% - 170px), 300px)}}
 .fhurt{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(ellipse at center,#b0000000 35%,#b00000 100%);z-index:2}
 .wfade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .45s;pointer-events:none}
@@ -160,7 +160,7 @@ a{color:var(--acc)}
     </ul>
     <p>Los botones <b>Historia</b>, <b>Entrada y puente</b>, <b>Torre del homenaje</b>, <b>Patio de armas</b>, <b>Torre este</b> y <b>Planta</b> abren una explicación que se puede leer o escuchar, con voz femenina. El idioma (español, gallego o inglés) se elige en el selector de la barra. Las voces son las del propio navegador o sistema: si no hay voz gallega, el texto gallego se lee con una voz española.</p>
     <p><b>Paseo a pie</b> recorre el castillo en primera persona, a la altura de los ojos: cruza el puente, rodea la torre del homenaje, entra por la puerta verde y el pasadizo, atraviesa el patio, entra en la cocina, tras la gran chimenea de la crujía suroeste, y en las dos salas de la crujía noroeste (la de artesanía y barcos en la planta baja y, subiendo por la escalera exterior, la de hilanderas con el telar), sube por la escalera al adarve y vuelve a bajar. Desde el pasadizo de entrada pasa también a la torre del homenaje: el mapa de la planta baja y, por sus escaleras de madera, la galería alta. Se detiene en cada punto de interés con un texto breve, que se puede escuchar. Se oyen los pasos, distintos en la hierba, la grava, la piedra y la madera, y pájaros de fondo; en el adarve, algo de viento. Durante el paseo, arrastra para mirar alrededor; la barra espaciadora lo pausa y Esc lo termina.</p>
-    <p><b>Explorar</b> te deja andar libremente: W A S D o las flechas para andar, Q y E para girar, Mayús para correr y arrastrar para mirar; en el móvil, un mando que aparece donde pones el pulgar en la mitad izquierda de la pantalla y, llevado hasta el borde, corres (arrastra en la derecha para mirar). Se sube por las escaleras y se camina por el adarve, los muros detienen el paso y, para cruzar una puerta, basta con caminar hacia ella. Unas flechas verdes en el suelo y un rótulo verde marcan las puertas que se pueden cruzar y el arranque de las escaleras; en las que no se puede pasar aparece una señal roja de prohibido. La barra espaciadora (o el botón de salto en el móvil) sirve para saltar: con cuidado, porque desde lo alto uno se puede caer, y la caída duele. Desde dentro, las ventanas, hondas en el grosor del muro, y las puertas dejan ver lo que de verdad hay al otro lado. Tras la puerta verde, el paso al patio está abierto: se ve el patio a través del grueso muro y se camina hasta él sin cortes. Bajo un dintel o un arco bajos, te agachas solo para pasar. En el prado al este del castillo espera un globo aerostático: acércate a su barquilla y pulsa B (o el botón) para subir. Espacio, o el botón ⤒, enciende el quemador para subir; F, o ⤓, abre la válvula para bajar; W A S D lo desplazan y Q E lo giran. Vuela sobre las murallas y el patio, posa el globo donde haya sitio y pulsa B para bajar. En el patio, ante la puerta baja de arco de la torre este, una señal dorada te invita a defender la torre lanzando manzanas a los que suben por las escalas; en la puerta de la torre oeste que da al adarve, otra señal te invita a correr la sortija, el juego medieval de ensartar anillas con la lanza al galope, aquí una carrera sin fin con vallas que saltar; y en la puerta alta de la torre este, sobre el andén, te conviertes en el emisario que debe llevar una carta al señor del castillo esquivando caballos, toros y carros; y en la puerta del cobertizo junto a la muralla norte, la del escalón de piedra, eres la vaca golosa que pasta en un laberinto huyendo de cuatro labradores (y con los tréboles de las esquinas, un toro que los pone en fuga). Pulsa G o el botón. Y arriba verás seis símbolos que buscar, colocados al azar cada vez: los del suelo (el nudo Dara, que te protege de las caídas; el Árbol de la Vida, que da muchos puntos; y la Wuivre, que te hace correr y atrae a los demás) están dentro de los muros del foso, también en las salas y en el adarve; los del cielo (el Awen, que da aire al globo; el trisquel, una corriente que te eleva; y la cruz solar) brillan como estrellas y solo se alcanzan en globo.</p>
+    <p><b>Explorar</b> te deja andar libremente: W A S D o las flechas para andar, Q y E para girar, Mayús para correr y arrastrar para mirar; en el móvil, un mando que aparece donde pones el pulgar en la mitad izquierda de la pantalla y, llevado hasta el borde, corres (arrastra en la derecha para mirar). Se sube por las escaleras y se camina por el adarve, los muros detienen el paso y, para cruzar una puerta, basta con caminar hacia ella. Unas flechas verdes en el suelo y un rótulo verde marcan las puertas que se pueden cruzar y el arranque de las escaleras; en las que no se puede pasar aparece una señal roja de prohibido. La barra espaciadora (o el botón de salto en el móvil) sirve para saltar: con cuidado, porque desde lo alto uno se puede caer, y la caída duele. Desde dentro, las ventanas, hondas en el grosor del muro, y las puertas dejan ver lo que de verdad hay al otro lado. Tras la puerta verde, el paso al patio está abierto: se ve el patio a través del grueso muro y se camina hasta él sin cortes. Bajo un dintel o un arco bajos, te agachas solo para pasar. En el prado al este del castillo espera un globo aerostático: acércate a su barquilla y pulsa B (o el botón) para subir. Espacio, o el botón ⤒, enciende el quemador para subir; F, o ⤓, abre la válvula para bajar; W A S D lo desplazan y Q E lo giran. Vuela sobre las murallas y el patio, posa el globo donde haya sitio y pulsa B para bajar. En el patio, ante la puerta baja de arco de la torre este, una señal dorada te invita a defender la torre lanzando manzanas a los que suben por las escalas; en la puerta de la torre oeste que da al adarve, otra señal te invita a correr la sortija, el juego medieval de ensartar anillas con la lanza al galope, aquí una carrera sin fin con vallas que saltar; y en la puerta alta de la torre este, sobre el andén, te conviertes en el emisario que debe llevar una carta al señor del castillo esquivando caballos, toros y carros; y en la puerta del cobertizo junto a la muralla norte, la del escalón de piedra, eres la vaca golosa que pasta en un laberinto huyendo de cuatro labradores (y con los tréboles de las esquinas, un toro que los pone en fuga). Pulsa G o el botón. Y arriba verás diez símbolos que buscar, colocados al azar cada vez: los siete del suelo (el nudo Dara, que te protege de las caídas; el Árbol de la Vida, que da muchos puntos; la Wuivre, que te hace correr y atrae a los demás; la espiral, que te hace saltar más; la triqueta, que baja los del cielo; la cruz de Brígida, que te quita 30 segundos; y el petroglifo, que te deja ver los que faltan a través de los muros) están en las salas, en el patio, alrededor del castillo y también en el campo, más allá de la muralla del foso; los del cielo (el Awen, que da aire al globo; el trisquel, una corriente que te eleva; y la cruz solar) brillan como estrellas y solo se alcanzan en globo.</p>
     <p>Pulsa <b>Ortofoto en el suelo</b> para ver la foto aérea original bajo el modelo, o <b>Solo ortofoto</b> para quitar el modelo entero y ver solo la foto sobre el terreno.</p>
   </section>
   <section>
@@ -204,7 +204,7 @@ a{color:var(--acc)}
     </ul>
     <p>Os botóns <b>Historia</b>, <b>Entrada e ponte</b>, <b>Torre da homenaxe</b>, <b>Patio de armas</b>, <b>Torre leste</b> e <b>Planta</b> abren unha explicación que se pode ler ou escoitar, cunha voz feminina. O idioma (español, galego ou inglés) escóllese no selector da barra. As voces son as do propio navegador ou sistema: se non hai voz galega, o texto galego lese cunha voz española.</p>
     <p><b>Paseo a pé</b> percorre o castelo en primeira persoa, á altura dos ollos: cruza a ponte, rodea a torre da homenaxe, entra pola porta verde e o pasadizo, entra na cociña, tras a gran cheminea da ala suroeste, e nas dúas salas da ala noroeste (a de artesanía e barcos na planta baixa e, subindo pola escaleira exterior, a das fiandeiras co tear), sobe pola escaleira ao adarve e volve baixar. Desde o pasadizo de entrada pasa tamén á torre da homenaxe: o mapa da planta baixa e, polas súas escaleiras de madeira, a galería alta. Detense en cada punto de interese cun texto breve, que se pode escoitar. Óense os pasos, distintos na herba, no cascallo, na pedra e na madeira, e paxaros de fondo; no adarve, algo de vento. Durante o paseo, arrastra para mirar arredor; a barra espazadora pono en pausa e Esc remátao.</p>
-    <p><b>Explorar</b> déixate andar libremente: W A S D ou as frechas para andar, Q e E para xirar, Maiús para correr e arrastrar para mirar; no móbil, un mando que aparece onde pos o polgar na metade esquerda da pantalla e, levado ata o bordo, corres (arrastra na dereita para mirar). Sóbese polas escaleiras e camíñase polo adarve, os muros deteñen o paso e, para cruzar unha porta, abonda con camiñar cara a ela. Unhas frechas verdes no chan e un rótulo verde marcan as portas que se poden cruzar e o arranque das escaleiras; nas que non se pode pasar aparece un sinal vermello de prohibido. A barra de espazo (ou o botón de salto no móbil) serve para saltar: con coidado, porque desde o alto un pódese caer, e a caída doe. Desde dentro, as ventás, fondas no grosor do muro, e as portas deixan ver o que de verdade hai ao outro lado. Tras a porta verde, o paso ao patio está aberto: vese o patio a través do groso muro e camíñase ata el sen cortes. Baixo un lintel ou un arco baixos, agáchaste só para pasar. No prado ao leste do castelo agarda un globo aerostático: achégate á súa barquiña e preme B (ou o botón) para subir. Espazo, ou o botón ⤒, acende o queimador para subir; F, ou ⤓, abre a válvula para baixar; W A S D desprázano e Q E xírano. Voa sobre as murallas e o patio, pousa o globo onde haxa sitio e preme B para baixar. No patio, diante da porta baixa de arco da torre leste, un sinal dourado convídate a defender a torre lanzando mazás aos que soben polas escadas; na porta da torre oeste que dá ao adarve, outro sinal convídate a correr a sortella, o xogo medieval de enfiar argolas coa lanza ao galope, aquí unha carreira sen fin con valos que saltar; e na porta alta da torre leste, sobre o andén, convérteste no emisario que debe levar unha carta ao señor do castelo esquivando cabalos, touros e carros; e na porta do alpendre xunto á muralla norte, a do chanzo de pedra, es a vaca lambona que pace nun labirinto fuxindo de catro labregos (e cos trevos das esquinas, un touro que os pon en fuga). Preme G ou o botón. E arriba verás seis símbolos que buscar, postos ao chou cada vez: os do chan (o nó Dara, que te protexe das caídas; a Árbore da Vida, que dá moitos puntos; e a Wuivre, que te fai correr e atrae os demais) están dentro dos muros do foso, tamén nas salas e no adarve; os do ceo (o Awen, que dá aire ao globo; o trisquel, unha corrente que te eleva; e a cruz solar) brillan coma estrelas e só se alcanzan en globo.</p>
+    <p><b>Explorar</b> déixate andar libremente: W A S D ou as frechas para andar, Q e E para xirar, Maiús para correr e arrastrar para mirar; no móbil, un mando que aparece onde pos o polgar na metade esquerda da pantalla e, levado ata o bordo, corres (arrastra na dereita para mirar). Sóbese polas escaleiras e camíñase polo adarve, os muros deteñen o paso e, para cruzar unha porta, abonda con camiñar cara a ela. Unhas frechas verdes no chan e un rótulo verde marcan as portas que se poden cruzar e o arranque das escaleiras; nas que non se pode pasar aparece un sinal vermello de prohibido. A barra de espazo (ou o botón de salto no móbil) serve para saltar: con coidado, porque desde o alto un pódese caer, e a caída doe. Desde dentro, as ventás, fondas no grosor do muro, e as portas deixan ver o que de verdade hai ao outro lado. Tras a porta verde, o paso ao patio está aberto: vese o patio a través do groso muro e camíñase ata el sen cortes. Baixo un lintel ou un arco baixos, agáchaste só para pasar. No prado ao leste do castelo agarda un globo aerostático: achégate á súa barquiña e preme B (ou o botón) para subir. Espazo, ou o botón ⤒, acende o queimador para subir; F, ou ⤓, abre a válvula para baixar; W A S D desprázano e Q E xírano. Voa sobre as murallas e o patio, pousa o globo onde haxa sitio e preme B para baixar. No patio, diante da porta baixa de arco da torre leste, un sinal dourado convídate a defender a torre lanzando mazás aos que soben polas escadas; na porta da torre oeste que dá ao adarve, outro sinal convídate a correr a sortella, o xogo medieval de enfiar argolas coa lanza ao galope, aquí unha carreira sen fin con valos que saltar; e na porta alta da torre leste, sobre o andén, convérteste no emisario que debe levar unha carta ao señor do castelo esquivando cabalos, touros e carros; e na porta do alpendre xunto á muralla norte, a do chanzo de pedra, es a vaca lambona que pace nun labirinto fuxindo de catro labregos (e cos trevos das esquinas, un touro que os pon en fuga). Preme G ou o botón. E arriba verás dez símbolos que buscar, postos ao chou cada vez: os sete do chan (o nó Dara, que te protexe das caídas; a Árbore da Vida, que dá moitos puntos; a Wuivre, que te fai correr e atrae os demais; a espiral, que te fai saltar máis; a triqueta, que baixa os do ceo; a cruz de Brixida, que che quita 30 segundos; e o petróglifo, que che deixa ver os que faltan a través dos muros) están nas salas, no patio, arredor do castelo e tamén no campo, alén da muralla do foso; os do ceo (o Awen, que dá aire ao globo; o trisquel, unha corrente que te eleva; e a cruz solar) brillan coma estrelas e só se alcanzan en globo.</p>
     <p>Preme <b>Ortofoto no chan</b> para ver a foto aérea orixinal baixo o modelo, ou <b>Só ortofoto</b> para quitar o modelo enteiro e ver só a foto sobre o terreo.</p>
   </section>
   <section>
@@ -248,7 +248,7 @@ a{color:var(--acc)}
     </ul>
     <p>The <b>History</b>, <b>Entrance and bridge</b>, <b>Keep</b>, <b>Parade ground</b>, <b>East tower</b> and <b>Plan</b> buttons open an explanation that you can read or listen to, in a female voice. Choose the language (Spanish, Galician or English) with the selector in the toolbar. The voices are your browser's or system's own: if there is no Galician voice, the Galician text is read with a Spanish voice.</p>
     <p><b>Walk-through</b> takes you round the castle in first person, at eye height: across the bridge, round the keep, in through the green door and the passage, into the kitchen behind the great chimney of the south-west range and the two rooms of the north-west range (crafts and boats on the ground floor and, up the outside stair, the spinners' room with its loom), up the stair to the wall walk and back down. From the entrance passage it also goes into the keep: the map on the ground floor and, up its wooden stairs, the top gallery. It stops at each point of interest with a short text that you can listen to. You hear your footsteps, different on grass, gravel, stone and wood, with birds in the background and some wind on the wall walk. During the walk, drag to look around; the space bar pauses it and Esc ends it.</p>
-    <p><b>Explore</b> lets you walk freely: W A S D or the arrow keys to walk, Q and E to turn, Shift to run and drag to look; on a phone, a joystick that appears wherever you put your thumb on the left half of the screen, and pushed right to the rim makes you run (drag on the right to look). You can climb the stairs and walk the wall walk, walls stop you, and to go through a door just walk into it. Green arrows on the floor and a green sign mark the doors you can go through and the foot and head of each stair; a red no-entry sign shows on the ones you cannot. Space (or the jump button on a phone) jumps: careful, from up high you can fall, and the fall hurts. From inside, the windows, deep in the thickness of the wall, and the doorways show what is really on the other side. Behind the green door the way to the courtyard is open: you can see the courtyard through the thick wall and walk straight out into it. Under a low lintel or arch you stoop by yourself to get through. In the meadow east of the castle a hot-air balloon is waiting: walk up to its basket and press B (or the button) to get in. Space, or the ⤒ button, fires the burner to rise; F, or ⤓, opens the vent to come down; W A S D drift it and Q E turn. Fly over the walls and the courtyard, set down wherever there is room, and press B to get out. In the courtyard, at the low arched door of the east tower, a gold sign invites you to defend the tower by throwing apples at the attackers climbing their ladders; at the west tower's door off the wall walk, another invites you to ride the ring tilt, the medieval game of spearing rings with a lance at a gallop, here an endless ride with fences to jump; and at the east tower's upper door, off the raised walkway, you become the messenger who must carry a letter to the lord of the castle past horses, bulls and carts; and at the door of the shed by the north wall, the one with a stone step, you are the greedy cow grazing a maze while four farmers try to catch her (and, with the clovers in the corners, a bull that sends them running). Press G or the button. And at the top you will see six symbols to find, placed at random each time: the ground ones (the Dara knot, which shields you from falls; the Tree of Life, worth many points; and the Wuivre, which makes you run and draws the others to you) lie inside the moat's walls, in the rooms and on the wall walk too; the sky ones (the Awen, which gives the balloon air; the triskele, a current that lifts you; and the solar cross) shine like stars and can only be reached by balloon.</p>
+    <p><b>Explore</b> lets you walk freely: W A S D or the arrow keys to walk, Q and E to turn, Shift to run and drag to look; on a phone, a joystick that appears wherever you put your thumb on the left half of the screen, and pushed right to the rim makes you run (drag on the right to look). You can climb the stairs and walk the wall walk, walls stop you, and to go through a door just walk into it. Green arrows on the floor and a green sign mark the doors you can go through and the foot and head of each stair; a red no-entry sign shows on the ones you cannot. Space (or the jump button on a phone) jumps: careful, from up high you can fall, and the fall hurts. From inside, the windows, deep in the thickness of the wall, and the doorways show what is really on the other side. Behind the green door the way to the courtyard is open: you can see the courtyard through the thick wall and walk straight out into it. Under a low lintel or arch you stoop by yourself to get through. In the meadow east of the castle a hot-air balloon is waiting: walk up to its basket and press B (or the button) to get in. Space, or the ⤒ button, fires the burner to rise; F, or ⤓, opens the vent to come down; W A S D drift it and Q E turn. Fly over the walls and the courtyard, set down wherever there is room, and press B to get out. In the courtyard, at the low arched door of the east tower, a gold sign invites you to defend the tower by throwing apples at the attackers climbing their ladders; at the west tower's door off the wall walk, another invites you to ride the ring tilt, the medieval game of spearing rings with a lance at a gallop, here an endless ride with fences to jump; and at the east tower's upper door, off the raised walkway, you become the messenger who must carry a letter to the lord of the castle past horses, bulls and carts; and at the door of the shed by the north wall, the one with a stone step, you are the greedy cow grazing a maze while four farmers try to catch her (and, with the clovers in the corners, a bull that sends them running). Press G or the button. And at the top you will see ten symbols to find, placed at random each time: the seven ground ones (the Dara knot, which shields you from falls; the Tree of Life, worth many points; the Wuivre, which makes you run and draws the others to you; the spiral, which makes you jump higher; the triquetra, which brings the sky ones down; Brigid's cross, which takes 30 seconds off your time; and the petroglyph, which lets you see the missing ones through walls) lie in the rooms, in the courtyard, round the castle and out in the fields past the moat's wall too; the sky ones (the Awen, which gives the balloon air; the triskele, a current that lifts you; and the solar cross) shine like stars and can only be reached by balloon.</p>
     <p>Press <b>Orthophoto on the ground</b> to see the original aerial photo under the model, or <b>Orthophoto only</b> to remove the whole model and see just the photo draped on the terrain.</p>
   </section>
   <section>
@@ -1233,7 +1233,7 @@ function ow() {
   }
 }
 // a jump: enough to hop onto a low wall, or over a railing, and fall off the other side
-function jump() { const f = free; if (!f || f.fallFrom !== null || f.busy || f.stun > 0) return; f.vy = 3.6; f.fallFrom = f.y; }
+function jump() { const f = free; if (!f || f.fallFrom !== null || f.busy || f.stun > 0) return; f.vy = sym && sym.spring > 0 ? 5 : 3.6; f.fallFrom = f.y; }   // the spiral: higher
 const fHelp = document.querySelector('#fhud [data-t=fhelp]'), fBal = document.getElementById('fBal'), fVent = document.getElementById('fVent'), fJumpB = document.getElementById('fJump');
 fJumpB.addEventListener('pointerdown', e => { e.preventDefault(); if (free && free.bal) free.burnBtn = true; else jump(); });
 fVent.addEventListener('pointerdown', e => { e.preventDefault(); if (free) free.ventBtn = true; });
@@ -1447,21 +1447,28 @@ addEventListener('pointerdown', e => { if (free && joy.hidden && e.pointerType =
 // the moat's walls (on the terrace, in the courtyard, in the rooms, up on the wall walk); the three of the sky shine
 // overhead like stars and are only reached by balloon. Each one does something when you take it ----------
 const SYM_TX = {
-  es: { find: 'Busca los símbolos', all: (n, p) => `¡Has reunido los seis símbolos en ${n}! ${p} puntos.`, pts: 'puntos', shield: 'escudo', fast: 'la Wuivre', fuel: 'aire',
+  es: { find: 'Busca los símbolos', all: (n, p, c) => `¡Has reunido los ${c} símbolos en ${n}! ${p} puntos.`, bonus: '−30 s en tu tiempo', pts: 'puntos', shield: 'escudo', fast: 'la Wuivre', fuel: 'aire',
     dara: ['Nudo Dara', 'la fuerza del roble: un escudo, las caídas no te hacen daño'], tree: ['Árbol de la Vida', 'la unión con la tierra: +500 puntos y te cura'],
     wuivre: ['Wuivre', 'la energía de la tierra: corres más y los símbolos del suelo vienen a ti'], awen: ['Awen', 'rayos de inspiración: aire para el globo, el quemador sube más'],
-    trisq: ['Trisquel', 'movimiento y ciclos: una corriente de viento te eleva'], sun: ['Cruz Solar', 'el sol y la luz: +100 puntos'] },
-  gl: { find: 'Busca os símbolos', all: (n, p) => `Reuniches os seis símbolos en ${n}! ${p} puntos.`, pts: 'puntos', shield: 'escudo', fast: 'a Wuivre', fuel: 'aire',
+    trisq: ['Trisquel', 'movimiento y ciclos: una corriente de viento te eleva'], sun: ['Cruz Solar', 'el sol y la luz: +100 puntos'],
+    spiral: ['Espiral', 'el crecimiento y el sol que vuelve: saltas más alto un rato'], triq: ['Triqueta', 'tierra, mar y cielo unidos: los símbolos del cielo bajan hacia ti'],
+    brigid: ['Cruz de Brígida', 'el fuego del hogar: descansas, 30 segundos menos en tu tiempo'], petro: ['Petroglifo', 'la memoria de los antepasados: ves los símbolos que faltan a través de los muros'] },
+  gl: { find: 'Busca os símbolos', all: (n, p, c) => `Reuniches os ${c} símbolos en ${n}! ${p} puntos.`, bonus: '−30 s no teu tempo', pts: 'puntos', shield: 'escudo', fast: 'a Wuivre', fuel: 'aire',
     dara: ['Nó Dara', 'a forza do carballo: un escudo, as caídas non che fan dano'], tree: ['Árbore da Vida', 'a unión coa terra: +500 puntos e cúrate'],
     wuivre: ['Wuivre', 'a enerxía da terra: corres máis e os símbolos do chan veñen a ti'], awen: ['Awen', 'raios de inspiración: aire para o globo, o queimador sobe máis'],
-    trisq: ['Trisquel', 'movemento e ciclos: unha corrente de vento elévate'], sun: ['Cruz Solar', 'o sol e a luz: +100 puntos'] },
-  en: { find: 'Find the symbols', all: (n, p) => `You gathered all six symbols in ${n}! ${p} points.`, pts: 'points', shield: 'shield', fast: 'the Wuivre', fuel: 'air',
+    trisq: ['Trisquel', 'movemento e ciclos: unha corrente de vento elévate'], sun: ['Cruz Solar', 'o sol e a luz: +100 puntos'],
+    spiral: ['Espiral', 'o crecemento e o sol que volve: saltas máis alto un anaco'], triq: ['Triqueta', 'terra, mar e ceo unidos: os símbolos do ceo baixan cara a ti'],
+    brigid: ['Cruz de Brixida', 'o lume do fogar: descansas, 30 segundos menos no teu tempo'], petro: ['Petróglifo', 'a memoria dos devanceiros: ves os símbolos que faltan a través dos muros'] },
+  en: { find: 'Find the symbols', all: (n, p, c) => `You gathered all ${c} symbols in ${n}! ${p} points.`, bonus: '−30 s off your time', pts: 'points', shield: 'shield', fast: 'the Wuivre', fuel: 'air',
     dara: ['Dara knot', 'the strength of the oak: a shield, falls do not hurt you'], tree: ['Tree of Life', 'the bond with the earth: +500 points, and it heals you'],
     wuivre: ['Wuivre', 'the energy of the earth: you run faster and the ground symbols come to you'], awen: ['Awen', 'rays of inspiration: air for the balloon, the burner lifts harder'],
-    trisq: ['Triskele', 'movement and cycles: a rising current of wind lifts you'], sun: ['Solar cross', 'the sun and light: +100 points'] }
+    trisq: ['Triskele', 'movement and cycles: a rising current of wind lifts you'], sun: ['Solar cross', 'the sun and light: +100 points'],
+    spiral: ['Spiral', 'growth and the returning sun: you jump higher for a while'], triq: ['Triquetra', 'earth, sea and sky as one: the sky symbols come down towards you'],
+    brigid: ["Brigid's cross", 'the hearth fire: you rest, 30 seconds off your time'], petro: ['Petroglyph', 'the memory of the ancestors: you see the missing symbols through the walls'] }
 };
 const SYMS = [
   { id: 'dara', sky: false, pts: 100 }, { id: 'tree', sky: false, pts: 500 }, { id: 'wuivre', sky: false, pts: 100 },
+  { id: 'spiral', sky: false, pts: 100 }, { id: 'triq', sky: false, pts: 100 }, { id: 'brigid', sky: false, pts: 100 }, { id: 'petro', sky: false, pts: 100 },
   { id: 'awen', sky: true, pts: 100 }, { id: 'trisq', sky: true, pts: 100 }, { id: 'sun', sky: true, pts: 100 }
 ];
 // each symbol drawn once on a canvas: gold on a dark disc for the scene, and the same picture for the bar at the top
@@ -1490,9 +1497,21 @@ function symDraw(id, on) {
         if (first) { P.moveTo(px, py); first = false; } else P.lineTo(px, py); } }
   } else if (id === 'sun') {    // a cross in a ring
     P.arc(64, 64, 40, 0, 7); P.moveTo(64, 24); P.lineTo(64, 104); P.moveTo(24, 64); P.lineTo(104, 64);
+  } else if (id === 'spiral') { // one spiral, two and a half turns out from the centre
+    for (let t = 0; t <= 1.001; t += 0.01) { const a = t * Math.PI * 5 - Math.PI / 2, r = 3 + t * 42; t ? P.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r) : P.moveTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); }
+  } else if (id === 'triq') {   // three pointed leaves interlaced with a ring
+    for (let t = 0; t <= 1.001; t += 0.005) { const th = t * Math.PI, r = 46 * Math.cos(3 * th), a = th - Math.PI / 2; t ? P.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r) : P.moveTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); }
+    P.moveTo(88, 64); P.arc(64, 64, 24, 0, 7);
+  } else if (id === 'brigid') { // woven rushes: a square at the heart and four arms turning round it
+    P.rect(52, 52, 24, 24);
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), q = (u, v) => [64 + u * c - v * s, 64 + u * s + v * c];
+      for (const v of [-6, 3]) { P.moveTo(...q(12, v)); P.lineTo(...q(48, v)); } P.moveTo(...q(48, -9)); P.lineTo(...q(48, 6)); }
+  } else if (id === 'petro') {  // the rock art of Galicia: rings round a cup mark, and a groove running out
+    for (const r of [14, 27, 40]) { P.moveTo(64 + r, 64); P.arc(64, 64, r, 0, 7); } P.moveTo(64, 64); P.lineTo(100, 100);
   }
   x.stroke(P);
   if (id === 'awen') for (const dx of [-12, 0, 12]) { x.beginPath(); x.arc(64 + dx, 32, 5, 0, 7); x.fill(); }
+  if (id === 'petro') { x.beginPath(); x.arc(64, 64, 6, 0, 7); x.fill(); }
   return c;
 }
 const symGlow = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -1508,18 +1527,56 @@ const inPoly = (x, z, P) => { let c = false; for (let i = 0, j = P.length - 1; i
 // which reaches the rooms, the stairs and the wall walk
 // zone: 'room' (inside a building, under its ceiling), 'court' (the courtyard) or 'out' (round the castle, between its
 // walls and the moat's); each ground symbol gets a different one, and they keep well apart
-function symGroundSpot(taken, zone, minD = 15) {
+// the rooms you can walk into, each floor apart, with the points of them you can stand on (from the route and the doorways)
+let symRoomsC = null;
+function symRooms() {
+  if (symRoomsC) return symRoomsC;
+  const D = Vimianzo.DATA, defs = [['tower', D.towerS, 1], ['keep', D.keep, 1], ['towerN', D.towerN, 1], ['towerW', D.towerW, 1], ['shed', D.shed, 2], ['house', D.house, 3], ...D.houseWings.map((P, i) => ['wing' + i, P, 2])];
+  const pts = route.pts.map(p => [p[0], p[1], p[2]]).concat(free ? free.P.map(q => [q.b[0], q.yb, q.b[1]]) : []), m = new Map();
+  for (const p of pts) { const d = defs.find(q => inPoly(p[0], p[2], q[1])); if (!d) continue;
+    const fl = floorAt(p[0], p[2], p[1] + 0.5); if (!fl || Math.abs(fl.y - p[1]) > 0.35) continue; const up = floorAt(p[0], p[2], 9e9); if (!up || up.y < fl.y + 1.9) continue;
+    // a floor of a room: points within a metre of each other's height; the stair steps between floors are left out
+    const lv = Math.round(fl.y), k = d[0] + '@' + lv; if (!m.has(k)) m.set(k, { k, P: d[1], w: d[2], pts: [] }); m.get(k).pts.push([p[0], fl.y, p[2]]); }
+  // a stair (a handful of points) is not a room
+  symRoomsC = [...m.values()].filter(q => q.pts.length >= 6);
+  // a building's weight is shared among its floors, so the tower's many landings do not outweigh the house
+  for (const q of symRoomsC) q.w /= symRoomsC.filter(o => o.P === q.P).length;
+  return symRoomsC;
+}
+function symGroundSpot(taken, zone, minD = 15, usedRooms = null) {
   const room = zone === 'room';
   const D = Vimianzo.DATA, rooms = [D.keep, D.towerN, D.towerW, D.towerS, D.shed, D.house, ...D.houseWings], solid = [D.keep, D.towerN, D.towerW, D.towerS, D.archWall, D.shed, D.house, ...D.walls, ...D.houseWings];
   const xs = D.moat.map(p => p[0]), zs = D.moat.map(p => p[1]);
   for (let tries = 0; tries < 400; tries++) {
     let x, z, y;
     if (room) {
-      const p = route.pts[Math.floor(Math.random() * route.pts.length)]; x = p[0] + (Math.random() - 0.5) * 0.6; z = p[2] + (Math.random() - 0.5) * 0.6;
-      if (!inPoly(x, z, D.moat)) continue;
-      const fl = floorAt(x, z, p[1] + 0.5); if (!fl || Math.abs(fl.y - p[1]) > 0.35) continue; y = fl.y;
-      // a room: inside a building's footprint, with a ceiling or a roof overhead (not out on a roof or the wall walk)
-      if (room) { if (!rooms.some(P => inPoly(x, z, P))) continue; const up = floorAt(x, z, 9e9); if (!up || up.y < y + 1.9) continue; }
+      // first the room (a building and a floor of it), then a point of it: the tower's stairs are most of the route,
+      // so picking route points alone nearly always gave the tower. The house's two floors weigh more than the tower's two rooms
+      const R = symRooms(); if (!R.length) return null;
+      let w = Math.random() * R.reduce((a, q) => a + q.w, 0), rm = R[0]; for (const q of R) if ((w -= q.w) <= 0) { rm = q; break; }
+      if (usedRooms && usedRooms.has(rm.k) && tries < 300) continue;
+      // from a point of it you can stand on, a few steps in a clear line (so the symbol is never behind a wall)
+      const p = rm.pts[Math.floor(Math.random() * rm.pts.length)], a = Math.random() * Math.PI * 2, ux = Math.cos(a), uz = Math.sin(a), d = Math.random() * 4.5;
+      if (d > 0.1 && Math.min(wallDist(p[0], p[1] + 0.52, p[2], ux, uz, d + 0.4), wallDist(p[0], p[1] + 0.97, p[2], ux, uz, d + 0.4)) < d + 0.4) continue;
+      x = p[0] + ux * d; z = p[2] + uz * d;
+      if (!inPoly(x, z, rm.P)) continue;
+      const fl = floorAt(x, z, p[1] + 0.5); if (!fl || Math.abs(fl.y - p[1]) > 0.3) continue; y = fl.y;
+      const up = floorAt(x, z, 9e9); if (!up || up.y < y + 1.9) continue;
+      const f2 = floorAt(x, z, y + 1.6); if (f2 && f2.y > y + 0.3) continue;
+      if (taken.some(t => Math.hypot(t[0] - x, t[2] - z) < minD && Math.abs(t[1] - y) < 2.5)) continue;
+      if (usedRooms) usedRooms.add(rm.k);
+      return [x, y, z];
+    } else if (zone === 'beyond') {
+      // past the moat's wall, out in the fields round the castle: 6 to 30 m from the wall, on open ground
+      const a = Math.random() * Math.PI * 2, cx = 4, cz = 1, rr = 26 + Math.random() * 30; x = cx + Math.cos(a) * rr; z = cz + Math.sin(a) * rr;
+      if (inPoly(x, z, D.moat)) continue;
+      let dm = 1e9; for (let i = 0; i < D.moat.length; i++) { const a0 = D.moat[i], b0 = D.moat[(i + 1) % D.moat.length], ex = b0[0] - a0[0], ez = b0[1] - a0[1], L = Math.hypot(ex, ez);
+        const t = Math.max(0, Math.min(L, ((x - a0[0]) * ex + (z - a0[1]) * ez) / L)); dm = Math.min(dm, Math.hypot(x - a0[0] - ex / L * t, z - a0[1] - ez / L * t)); }
+      if (dm < 6 || dm > 30) continue;
+      const fl = floorAt(x, z, 60); if (!fl) continue;
+      const f2 = floorAt(x, z, fl.y + 2.2); if (f2 && f2.y > fl.y + 0.3) continue;
+      let flat = true; for (const [dx, dz] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) { const q = floorAt(x + dx, z + dz, fl.y + 0.6); if (!q || Math.abs(q.y - fl.y) > 0.3) flat = false; }
+      if (!flat) continue; y = fl.y;
     } else {
       x = Math.min(...xs) + Math.random() * (Math.max(...xs) - Math.min(...xs)); z = Math.min(...zs) + Math.random() * (Math.max(...zs) - Math.min(...zs));
       if (!inPoly(x, z, D.moat) || solid.some(P => inPoly(x, z, P))) continue;
@@ -1540,12 +1597,15 @@ function symGroundSpot(taken, zone, minD = 15) {
 }
 function symStart() {
   symEnd();
-  sym = { list: [], score: 0, t0: performance.now(), shield: 0, fast: 0, fuel: 0, lift: 0, done: false, msgT: 0 };
+  sym = { list: [], score: 0, t0: performance.now(), shield: 0, fast: 0, fuel: 0, lift: 0, spring: 0, reveal: 0, done: false, msgT: 0 };
   const taken = [];
   // the ground symbols: one in a room, one in the courtyard, one outside round the castle, dealt out at random;
   // the sky ones in three directions a third of a turn apart
   // the room first (the fewest places to choose from), then the courtyard, then outside, each well away from the rest
-  const spots = []; for (const zn of ['room', 'court', 'out']) { const q = symGroundSpot(taken.concat(spots), zn) || symGroundSpot(taken.concat(spots), zn, 8); if (q) spots.push(q); }
+  // seven on the ground: two in rooms (two different ones), one in the courtyard, one round the castle inside the moat,
+  // two out in the fields past the moat's wall, and one more in any of these
+  const spots = [], used = new Set(), zones = ['room', 'room', 'court', 'out', 'beyond', 'beyond', ['room', 'room', 'court', 'out', 'beyond'][Math.floor(Math.random() * 5)]];
+  for (const zn of zones) { const q = symGroundSpot(taken.concat(spots), zn, 12, used) || symGroundSpot(taken.concat(spots), zn, 6, used); if (q) spots.push(q); }
   spots.sort(() => Math.random() - 0.5);
   const skyA = Math.random() * Math.PI * 2;
   let gi = 0, si = 0;
@@ -1580,7 +1640,7 @@ function symHudDraw() {
   const img = (id, on) => (symImg[id + on] = symImg[id + on] || symDraw(id, on).toDataURL());
   symHud.setAttribute('aria-label', `${T.find}: ${n}/${sym.list.length}`);
   symHud.innerHTML = `<span class="syms">` +
-    sym.list.map(s => `<img src="${img(s.id, s.got)}" alt="${T[s.id][0]}${s.got ? ' ✓' : ''}" title="${T[s.id][0]}" class="${s.sky ? 'sky' : ''}">`).join('') +
+    sym.list.map((s, i) => `<img src="${img(s.id, s.got)}" alt="${T[s.id][0]}${s.got ? ' ✓' : ''}" title="${T[s.id][0]}" class="${s.sky ? 'sky' : ''}${s.sky && !sym.list[i - 1].sky ? ' sky1' : ''}">`).join('') +
     `</span><b>${n}/${sym.list.length}</b>`;
 }
 function symSay(t, secs) { symMsg.textContent = t; symMsg.hidden = false; sym.msgT = secs || 4; }
@@ -1597,10 +1657,14 @@ function symTake(s) {
   if (s.id === 'wuivre') sym.fast = 30;
   if (s.id === 'awen') sym.fuel = 45;
   if (s.id === 'trisq') sym.lift = 4;
+  if (s.id === 'spiral') sym.spring = 40;
+  if (s.id === 'brigid') sym.t0 += 30000;
+  if (s.id === 'petro') sym.reveal = 25;
+  if (s.id === 'triq') for (const q of sym.list) if (q.sky && !q.got) { q.y = Math.max(13, q.y - 12); q.g.position.y = q.y; }
   symChime(false);
   if (sym.list.every(q => q.got)) {
-    const secs = Math.round((performance.now() - sym.t0) / 1000), m = Math.floor(secs / 60), tm = m ? `${m} min ${secs % 60} s` : `${secs} s`;
-    sym.done = true; symSay(T.all(tm, sym.score), 8); setTimeout(() => symChime(true), 500);
+    const secs = Math.max(0, Math.round((performance.now() - sym.t0) / 1000)), m = Math.floor(secs / 60), tm = m ? `${m} min ${secs % 60} s` : `${secs} s`;
+    sym.done = true; symSay(T.all(tm, sym.score, sym.list.length), 8); setTimeout(() => symChime(true), 500);
   } else symSay(`${T[s.id][0]}: ${T[s.id][1]}`, 4.5);
   symHudDraw();
 }
@@ -1608,6 +1672,7 @@ function symTake(s) {
 function symStep(f, dt, now) {
   if (!sym) return;
   sym.shield = Math.max(0, sym.shield - dt); sym.fast = Math.max(0, sym.fast - dt); sym.fuel = Math.max(0, sym.fuel - dt);
+  sym.spring = Math.max(0, sym.spring - dt); sym.reveal = Math.max(0, sym.reveal - dt);
   if (sym.msgT > 0 && (sym.msgT -= dt) <= 0) symMsg.hidden = true;
   const bx = f.bal ? bal.x : f.x, by = f.bal ? bal.y : f.y, bz = f.bal ? bal.z : f.z;
   for (const s of sym.list) {
@@ -1621,6 +1686,9 @@ function symStep(f, dt, now) {
         // only on your own level: never through a floor
         if (d < 10 && d > 0.05 && Math.abs(f.y - s.y) < 1.2) { const k = Math.min(d, 3.5 * dt) / d; s.x += dx * k; s.z += dz * k; s.y += (f.y - s.y) * Math.min(1, dt * 2); } }
       s.g.position.set(s.x, s.y + 1.0 + Math.sin(now / 520 + s.ph) * 0.08, s.z); s.icon.material.rotation = Math.sin(now / 900 + s.ph) * 0.25;
+      // the petroglyph: for a while the ones left shine through walls and floors, larger the further they are
+      const rv = sym.reveal > 0, im = s.icon.material; if (im.depthTest === rv) { im.depthTest = !rv; im.needsUpdate = true; }
+      const sc = rv ? 0.55 * Math.max(1, Math.hypot(s.x - f.x, s.z - f.z) / 12) : 0.55; s.icon.scale.set(sc, sc, 1);
       if (!f.bal && Math.hypot(s.x - f.x, s.z - f.z) < 0.95 && Math.abs(s.y - f.y) < 1.4) symTake(s);
     }
   }
