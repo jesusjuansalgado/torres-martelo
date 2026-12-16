@@ -885,13 +885,18 @@
     {
       const c = [-3.35, 10.55], ry = Math.PI / 4;              // long axis towards the NE
       const ax = Math.cos(ry), az = -Math.sin(ry), bxv = Math.sin(ry), bzv = Math.cos(ry);
-      box('stone', 3.0, 8.0 - BASE, 1.4, c[0], BASE, c[1], ry);                       // stack
-      box('stone2', 3.2, 0.12, 1.6, c[0], 7.75, c[1], ry);                            // projecting band
+      // in two stages (drone photo from the south): a broad lower body up to about the keep's corbels, a weathered ledge,
+      // then a narrower stack whose top reaches nearly the keep's parapet
+      const Y1 = 9.0, Y2 = 10.7;
+      box('stone', 3.4, Y1 - BASE, 1.8, c[0], BASE, c[1], ry);                        // lower body
+      box('stone2', 3.55, 0.14, 1.95, c[0], Y1 - 0.14, c[1], ry);                     // the ledge where it steps in
+      box('stone', 2.8, Y2 - Y1, 1.3, c[0], Y1, c[1], ry);                            // upper stack
+      box('stone2', 2.95, 0.12, 1.45, c[0], Y2 - 0.12, c[1], ry);                     // its coping
       const HW = 2.0, HD = 0.55, R = 0.16;                                              // the flue: a dark hole in a raised rim
-      box('dark', HW, 0.02, HD, c[0], 8.0, c[1], ry);
+      box('dark', HW, 0.02, HD, c[0], Y2, c[1], ry);
       for (const sd of [-1, 1]) {
-        box('stone3', HW + 2 * R, 0.3, R, c[0] + bxv * sd * (HD + R) / 2, 8.0, c[1] + bzv * sd * (HD + R) / 2, ry);
-        box('stone3', R, 0.3, HD, c[0] + ax * sd * (HW + R) / 2, 8.0, c[1] + az * sd * (HW + R) / 2, ry);
+        box('stone3', HW + 2 * R, 0.3, R, c[0] + bxv * sd * (HD + R) / 2, Y2, c[1] + bzv * sd * (HD + R) / 2, ry);
+        box('stone3', R, 0.3, HD, c[0] + ax * sd * (HW + R) / 2, Y2, c[1] + az * sd * (HW + R) / 2, ry);
       }
     }
 
