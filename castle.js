@@ -891,12 +891,13 @@
       box('stone', 3.4, Y1 - BASE, 1.8, c[0], BASE, c[1], ry);                        // lower body
       box('stone2', 3.55, 0.14, 1.95, c[0], Y1 - 0.14, c[1], ry);                     // the ledge where it steps in
       box('stone', 2.8, Y2 - Y1, 1.3, c[0], Y1, c[1], ry);                            // upper stack
-      box('stone2', 2.95, 0.12, 1.45, c[0], Y2 - 0.12, c[1], ry);                     // its coping
-      const HW = 2.0, HD = 0.55, R = 0.16;                                              // the flue: a dark hole in a raised rim
-      box('dark', HW, 0.02, HD, c[0], Y2, c[1], ry);
-      for (const sd of [-1, 1]) {
-        box('stone3', HW + 2 * R, 0.3, R, c[0] + bxv * sd * (HD + R) / 2, Y2, c[1] + bzv * sd * (HD + R) / 2, ry);
-        box('stone3', R, 0.3, HD, c[0] + ax * sd * (HW + R) / 2, Y2, c[1] + az * sd * (HW + R) / 2, ry);
+      box('dark', 2.0, 0.02, 0.55, c[0], Y2, c[1], ry);                               // the flue, open in the top
+      // on the top, nothing but four small square pyramids, one on each corner of the stack (drone photo)
+      const PB = 0.4, PH = 0.45;
+      for (const su of [-1, 1]) for (const sv of [-1, 1]) {
+        const u = su * (2.8 - PB) / 2, v = sv * (1.3 - PB) / 2;
+        const g = new THREE.ConeGeometry(PB / Math.SQRT2, PH, 4, 1); g.rotateY(Math.PI / 4); g.translate(0, PH / 2, 0);
+        add('stone2', g, c[0] + ax * u + bxv * v, Y2, c[1] + az * u + bzv * v, ry);
       }
     }
 
