@@ -885,9 +885,9 @@
     {
       const c = [-3.35, 10.55], ry = Math.PI / 4;              // long axis towards the NE
       const ax = Math.cos(ry), az = -Math.sin(ry), bxv = Math.sin(ry), bzv = Math.cos(ry);
-      // in two stages (drone photo from the south): a broad lower body up to about the keep's corbels, a weathered ledge,
-      // then a narrower stack whose top reaches nearly the keep's parapet
-      const Y1 = 9.0, Y2 = 10.7;
+      // in two stages (drone photo from the south): a broad lower body standing a little above the wall walk, a ledge,
+      // then a narrower stack, its top well below the keep's corbels
+      const Y1 = 7.7, Y2 = 9.3;
       box('stone', 3.4, Y1 - BASE, 1.8, c[0], BASE, c[1], ry);                        // lower body
       box('stone2', 3.55, 0.14, 1.95, c[0], Y1 - 0.14, c[1], ry);                     // the ledge where it steps in
       box('stone', 2.8, Y2 - Y1, 1.3, c[0], Y1, c[1], ry);                            // upper stack
