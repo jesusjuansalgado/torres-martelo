@@ -11,12 +11,15 @@
     // north tower: its north face 1 m out from the Catastro outline (its roof in the 6 cm orthophoto spans 7 m north to south)
     towerN: [[-6.8, -10.7], [-7.0, -16.6], [0.45, -16.9], [0.3, -12.5], [0.3, -11.2], [-6.8, -10.0]],
     towerW: [[-14.5, 7.2], [-17.6, 7.4], [-18.4, 0.6], [-14.0, 0.1], [-11.9, -0.2], [-10.9, 4.7], [-12.0, 5.4], [-11.9, 6.9]],
-    towerS: [[0.3, 15.0], [0.0, 12.0], [6.6, 11.1], [7.0, 15.3], [7.3, 16.7], [0.7, 18.0]],
+    // a true rectangle, 6.6 × 5.85 m, turned about 8° (orthophoto: its faces are straight, its corners square); the vertices
+    // on the west and east faces are where the south-west and south-east curtains meet it
+    towerS: [[0.56, 16.1], [0.0, 12.0], [6.54, 11.11], [7.11, 15.3], [7.33, 16.91], [0.79, 17.8]],
     // low wall with the inner arched gateway between the keep and the SW range (split from the SW curtain)
-    archWall: [[-2.6, 10.6], [-0.6, 8.1], [2.9, 11.6], [0.0, 12.0], [-2.1, 11.2]],
+    // (it runs back to the wall walk over the green door: the walk there is narrow, orthophoto; the low arch wall's top lies between)
+    archWall: [[-2.6, 10.6], [-0.6, 8.1], [2.9, 11.6], [0.0, 12.0], [0.05, 12.37], [-3.04, 11.87], [-2.1, 11.2]],
     walls: [
-      [[16.8, 1.8], [19.1, 1.1], [19.1, 3.7], [7.8, 15.4], [7.0, 15.3], [6.6, 11.9]],
-      [[0.0, 12.0], [0.3, 15.0], [-3.0, 16.2], [-14.5, 7.2], [-12.7, 7.0], [-4.5, 12.9], [-2.1, 11.2]],
+      [[16.8, 1.8], [19.1, 1.1], [19.1, 3.7], [7.8, 15.4], [7.11, 15.3], [6.6, 11.9]],
+      [[0.05, 12.37], [0.56, 16.1], [-4.1, 15.34], [-14.5, 7.2], [-12.7, 7.0], [-4.5, 12.9], [-3.04, 11.87]],
       [[-5.0, -10.3], [-4.5, -10.4], [-11.9, -0.2], [-14.0, 0.1], [-6.8, -10.7], [-6.8, -10.0]],
       [[-0.3, -10.8], [-0.4, -11.1], [0.3, -11.2], [0.3, -12.5], [12.9, -10.3], [15.2, -7.3], [13.8, -6.9], [13.3, -7.2], [11.0, -8.3], [7.9, -9.1], [-0.3, -9.9]]
     ],
@@ -810,7 +813,7 @@
       // on each side, reached off the flight that climbs past it; above it the paired lights sit at the back of a vaulted
       // embrasure with one seat; the south wall has only a single tall slit; the top door (photo from the wall walk) opens in the west face, towards
       // the great chimney, onto the wall walk of the south-west curtain, from a short gallery along the west wall
-      const KTOP = {}, BW = { s: 3.33, y: 4.45, w: 1.5, h: 2.15 }, TD = { v: 2.2, y: Y2 + 0.54, w: 0.9, h: 1.95 }, ufW = v => -0.0359 * v;   // ufW: the west face
+      const KTOP = {}, BW = { s: 3.33, y: 4.45, w: 1.5, h: 2.15 }, TD = { v: 2.2, y: Y2 + 0.54, w: 0.9, h: 1.95 }, ufW = v => 0;   // ufW: the west face
       room(at, ry, u0, u1, v0, v1, Y0, YC, { floor: 'tile', wall: 'intstone', ceil: 'woodI', ceilHole: [2.36, 3.21, 1.9, 3.95], holes: [
         { side: 'dA', ...BW, depth: 0.62, seats: 0.28, lights: [{ s: BW.s, y: BW.y + 0.02, w: 0.92, h: 1.72 }], lightDepth: 0.34 },
         // up above it, the paired round-headed lights split by a stone column, at the back of a vaulted embrasure with one
@@ -825,7 +828,7 @@
       // outside: the round-arched top door from the wall walk (photo), up three solid wooden steps with iron handrails,
       // its green leaf ajar
       {
-        const ee = edgesOf(DATA.towerS).find(e => Math.abs(e.a[0] - 0.3) < 0.01 && Math.abs(e.a[1] - 15.0) < 0.01);
+        const ee = edgesOf(DATA.towerS).find(e => Math.abs(e.a[0] - 0.56) < 0.01 && Math.abs(e.a[1] - 16.1) < 0.01);
         const uf = ufW(TD.v), f = at(uf, TD.v), t = (f[0] - ee.a[0]) * ee.dx + (f[1] - ee.a[1]) * ee.dz;
         opening(ee, t, TD.y, TD.w, TD.h, 'arch');
         for (let k = 1; k <= 3; k++) b('woodfloor', uf - 0.15 - (3 - k) * 0.3, TD.v, Y2 - 0.02, 0.3, 0.18 * k + 0.02, TD.w + 0.2);
@@ -908,9 +911,10 @@
       };
     }
     // chimney at the end of the SW range, beside the keep (orthophoto, drone and courtyard photos): a broad stone
-    // stack rising above the roof, its top opening in a single long rectangular flue; from the courtyard it shows over the arch wall
+    // stack rising above the roof, its top opening in two flues side by side; from the courtyard it shows over the arch wall
+    // (orthophoto: its top stands a little nearer the keep than the house's end alone would say)
     {
-      const c = [-3.35, 10.55], ry = Math.PI / 4;              // long axis towards the NE
+      const c = [-2.93, 10.97], ry = Math.PI / 4;              // long axis towards the NE
       const ax = Math.cos(ry), az = -Math.sin(ry), bxv = Math.sin(ry), bzv = Math.cos(ry);
       // in two stages (drone photo from the south): a broad lower body standing a little above the wall walk, a ledge,
       // then a narrower stack, its top well below the keep's corbels
@@ -918,7 +922,7 @@
       box('stone', 3.4, Y1 - BASE, 1.8, c[0], BASE, c[1], ry);                        // lower body
       box('stone2', 3.55, 0.14, 1.95, c[0], Y1 - 0.14, c[1], ry);                     // the ledge where it steps in
       box('stone', 2.8, Y2 - Y1, 1.3, c[0], Y1, c[1], ry);                            // upper stack
-      box('dark', 2.0, 0.02, 0.55, c[0], Y2, c[1], ry);                               // the flue, open in the top
+      for (const su of [-0.55, 0.55]) box('dark', 0.75, 0.02, 0.55, c[0] + ax * su, Y2, c[1] + az * su, ry);   // two flues, a stone division between them
       // on the top, nothing but four small square pyramids, one on each corner of the stack (drone photo)
       const PB = 0.4, PH = 0.45;
       for (const su of [-1, 1]) for (const sv of [-1, 1]) {
@@ -1354,10 +1358,10 @@
     // in a patch of rubble masonry; behind it a passage runs up to the round arch in the courtyard
     let doorFront;
     {
-      const e = edgesOf(DATA.walls[1]).filter(e => e.kind === 'out').sort((a, b) => Math.hypot(a.a[0] - 0.3, a.a[1] - 15) - Math.hypot(b.a[0] - 0.3, b.a[1] - 15))[0];
+      const e = edgesOf(DATA.walls[1]).filter(e => e.kind === 'out').sort((a, b) => Math.hypot(a.a[0] - 0.56, a.a[1] - 16.1) - Math.hypot(b.a[0] - 0.56, b.a[1] - 16.1))[0];
       const g = Math.min(...[0.2, 0.5, 0.8].map(f => ground(...along(e, e.L * f, 0.8)))) - 0.1;
       const [rx, rz] = along(e, e.L / 2, 0.02);
-      const tD = e.L * 0.62, dw = 1.3, dh = 2.2;
+      const tD = 2.18, dw = 1.3, dh = 2.2;
       opening(e, tD, g, dw, dh, 'rect', 'vistaDoor');   // painted: the leaves standing open inside, under the pointed arch
       // inside (photo taken from the passage, looking out): the rectangular doorway opens into a tall pointed-arch
       // embrasure; the two teal leaves open inwards against its sides, one panelled with black iron straps, the other
