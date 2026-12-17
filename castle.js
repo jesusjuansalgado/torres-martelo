@@ -15,8 +15,10 @@
     // on the west and east faces are where the south-west and south-east curtains meet it
     towerS: [[0.56, 16.1], [0.0, 12.0], [6.54, 11.11], [7.11, 15.3], [7.33, 16.91], [0.79, 17.8]],
     // low wall with the inner arched gateway between the keep and the SW range (split from the SW curtain)
-    // (it runs back to the wall walk over the green door: the walk there is narrow, orthophoto; the low arch wall's top lies between)
-    archWall: [[-2.6, 10.6], [-0.6, 8.1], [2.9, 11.6], [0.0, 12.0], [0.05, 12.37], [-3.04, 11.87], [-2.1, 11.2]],
+    archWall: [[-2.6, 10.6], [-0.6, 8.1], [2.9, 11.6], [0.0, 12.0], [-2.1, 11.2]],
+    // behind it, as far as the wall walk over the green door (the walk there is narrow, orthophoto), the arch wall's low top
+    // runs on: only a roof slab, over the vestibule behind the door
+    archLow: [[0.0, 12.0], [0.05, 12.37], [-3.04, 11.87], [-2.1, 11.2]],
     walls: [
       [[16.8, 1.8], [19.1, 1.1], [19.1, 3.7], [7.8, 15.4], [7.11, 15.3], [6.6, 11.9]],
       [[0.05, 12.37], [0.56, 16.1], [-4.1, 15.34], [-14.5, 7.2], [-12.7, 7.0], [-4.5, 12.9], [-3.04, 11.87]],
@@ -165,7 +167,7 @@
     }
 
     // ---------- edge classification ----------
-    const castle = [DATA.keep, DATA.towerN, DATA.towerW, DATA.towerS, ...DATA.walls, DATA.archWall, DATA.shed, DATA.house, DATA.court];
+    const castle = [DATA.keep, DATA.towerN, DATA.towerW, DATA.towerS, ...DATA.walls, DATA.archWall, DATA.archLow, DATA.shed, DATA.house, DATA.court];
     const inAny = (x, z) => castle.some(p => inside(x, z, p));
     function edgesOf(p) {
       const s = Math.sign(area(p)) || 1;
@@ -1154,6 +1156,7 @@
       const pts = DATA.archWall.slice();
       pts.splice(pts.indexOf(e.a) + 1, 0, ...[[-0.9, 0], [-0.9, DP], [-0.75, DP], [-0.75, DN], [0.75, DN], [0.75, DP], [0.9, DP], [0.9, 0]].map(([l, d]) => along(e, tm + l, -d)));
       extrude('stone', pts, BASE, 4.4);
+      extrude('stone', DATA.archLow, 3.1, 4.4);   // a slab only, clear of the vestibule's way through to the arch passage
       edgesOf(DATA.archWall).forEach(e => { if (e.kind !== 'shared') { const [x, z] = along(e, e.L / 2, -0.05); box('stone2', e.L + 0.1, 0.16, 0.6, x, 4.4, z, e.ry); } });
       const fr = faceRy(e), blk = (key, d0, d1, y, h, w) => { const [x, z] = along(e, tm, -(d0 + d1) / 2); box(key, w, h, d1 - d0, x, y, z, e.ry); };
       blk('stone', 0, DN, BASE, -BASE, 1.82); blk('stone3', 0, DN, -0.04, 0.04, 1.8);   // masonry under the floor, granite floor
@@ -1381,14 +1384,14 @@
         { const q = rectS(2.6, 3.7); q.holes.push(holeOf(pointed(1.7, 3.0, 2.0)));
           const [x, z] = Pt(0, -1.25); add('intstone', new THREE.ShapeGeometry(q), x, g, z, pin); }
         // vestibule: floor, sides, back and ceiling
-        // (≈2.3 m deep, so that from its far end the whole arch can be seen, as in the photo)
-        { const [x, z] = Pt(0, -1.825); box('stone3', 2.6, 0.1, 3.35, x, g - 0.1, z, e.ry); }
-        for (const sx of [-1.3, 1.3]) { const [x, z] = Pt(sx, -2.375); box('intstone', 0.08, 3.7, 2.25, x, g, z, e.ry); }
-        { const [cx, cz] = Pt(0, -2.375); box('intstone', 2.6, 0.08, 2.25, cx, g + 3.7, cz, e.ry); }
+        // (≈1.75 m deep: the wall walk above is narrow, orthophoto; from its far end the whole arch can still be seen)
+        { const [x, z] = Pt(0, -1.575); box('stone3', 2.6, 0.1, 2.85, x, g - 0.1, z, e.ry); }
+        for (const sx of [-1.3, 1.3]) { const [x, z] = Pt(sx, -2.125); box('intstone', 0.08, 3.7, 1.75, x, g, z, e.ry); }
+        { const [cx, cz] = Pt(0, -2.125); box('intstone', 2.6, 0.08, 1.75, cx, g + 3.7, cz, e.ry); }
         // back wall, with the open doorway of the passage on up to the courtyard (joined to the arch passage: POI.link)
-        for (const sd of [-1, 1]) { const [x, z] = Pt(sd * 1.0, -3.5); box('intstone', 0.6, 3.7, 0.08, x, g, z, e.ry); }
-        { const [x, z] = Pt(0, -3.5); box('intstone', 1.4, 1.3, 0.08, x, g + 2.4, z, e.ry); }
-        if (POI.linkB) { const a = Pt(0, -3.5); POI.link = { ...POI.linkB, a0: [a[0], g, a[1]], fa: [-e.ox, -e.oz] }; }
+        for (const sd of [-1, 1]) { const [x, z] = Pt(sd * 1.0, -3.0); box('intstone', 0.6, 3.7, 0.08, x, g, z, e.ry); }
+        { const [x, z] = Pt(0, -3.0); box('intstone', 1.4, 1.3, 0.08, x, g + 2.4, z, e.ry); }
+        if (POI.linkB) { const a = Pt(0, -3.0); POI.link = { ...POI.linkB, a0: [a[0], g, a[1]], fa: [-e.ox, -e.oz] }; }
         // leaves, open against the sides of the embrasure
         const lw = dw / 2 + 0.02, lh = dh - 0.05;
         for (const sd of [-1, 1]) {
@@ -1408,7 +1411,7 @@
           add('dark', new THREE.ShapeGeometry(archShape(1.0, 2.15)), x, g, z, Math.atan2(fx, fz));
           POI.doorSide = Pt(sx - sg * 0.45, -2.4); POI.doorSideMid = Pt(sx + sg * 0.6, -2.4);
         }
-        POI.doorIn = Pt(0, -1.0); POI.doorView = Pt(0, -3.25); POI.doorIn2 = Pt(0, -3.42); POI.doorLook = (() => { const [x, z] = Pt(0, 1.5); return [x, g + 1.75, z]; })();
+        POI.doorIn = Pt(0, -1.0); POI.doorView = Pt(0, -2.75); POI.doorIn2 = Pt(0, -2.9); POI.doorLook = (() => { const [x, z] = Pt(0, 1.5); return [x, g + 1.75, z]; })();
       }
       { // coat of arms over the door (photo of the gate): a shield parted in two, a beast on one side, roundels on the other
         const sh = new THREE.Shape(); sh.moveTo(-0.34, 0.86); sh.lineTo(0.34, 0.86); sh.lineTo(0.34, 0.32); sh.lineTo(0, 0); sh.lineTo(-0.34, 0.32); sh.lineTo(-0.34, 0.86);
