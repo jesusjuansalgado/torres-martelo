@@ -703,6 +703,7 @@
       const e = edgesOf(DATA.towerN).find(e => e.oz > 0.9 && e.L > 5), t = e.L * 0.82;   // the edge runs from the east end westwards
       opening(e, t, Hs.house, 0.8, 1.85, 'rect');
       const [x, z] = along(e, t, 0.05); box('doorG', 0.76, 1.8, 0.05, x, Hs.house, z, e.ry);   // its leaf, shut
+      (POI.games || (POI.games = [])).push({ id: 'revolta', y: Hs.walk, at: along(e, t, 0), front: along(e, t, 0.9) });   // the Irmandiño revolt game opens at this door (Explore)
     }
     // west tower (drone photo from the south): a green two-pane window in its south face, a little west of the middle; and a dark doorway, set back under the eaves, where the wall walk of the SW curtain
     // runs into the tower
