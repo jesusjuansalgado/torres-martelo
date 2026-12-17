@@ -760,7 +760,8 @@
       // thin wall to the west, stone steps go down to it from the outer side, and a second thin wall closes their inner end
       const ne = edgesOf(p).filter(e => e.L > 2.5).sort((a, b) => a.oz - b.oz)[0];          // north face, for orientation
       const ux = ne.dx, uz = ne.dz, vx = -ne.ox, vz = -ne.oz;                                 // u: along the north face, v: southwards
-      const c = centroid(h), pc = [c[0] + ux * 0.25 - vx * 0.2, c[1] + uz * 0.25 - vz * 0.2];
+      // its place is fixed in the keep's own frame, over the head of the stairs inside (not taken from the outline's corners)
+      const c = [2.98, 14.56], pc = [c[0] + ux * 0.25 - vx * 0.2, c[1] + uz * 0.25 - vz * 0.2];
       const E1 = ux < 0 ? -1 : 1;                                                             // sign of east along u
       const Pt = (u, v, y) => [pc[0] + ux * u - vx * v, y, pc[1] + uz * u - vz * v];   // v: northwards, towards the courtyard
       const UW = -2.15 * E1, UK = UW + E1 * 0.25, UB = UK + E1 * 0.9, UE = 2.15 * E1;       // thin wall UW..UK; the stair UK..UB; the structure UB..UE
