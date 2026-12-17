@@ -31,6 +31,9 @@
     moat: [[-22.4, -1.7], [-21.6, -5.8], [-18.6, -9.3], [-14.4, -13.4], [-9.8, -17.6], [-4.4, -19.7], [3.2, -20.6], [10.8, -20.0], [18.5, -18.4], [25.3, -15.3], [30.7, -10.4], [34.1, -6.2], [35.2, -0.9], [33.7, 4.4], [30.7, 9.7], [26.1, 14.7], [20.0, 18.8], [13.1, 20.5], [5.5, 21.1], [-1.4, 19.2], [-8.3, 15.8], [-14.4, 11.2], [-19.3, 6.3], [-21.8, 2.5]],
     // the moat wall's north-west stretch, traced on the 6 cm PNOA orthophoto (its coping, lit, with the shadow of the drop
     // outside): here it stands well out, 6-7 m from the curtain, from the west tower round to the north tower
+    // and its south-east stretch, from beside the keep round past the gateway to the east tower: the edge of the terrace
+    // strip and the thin shadow along the wall's top, well out from the curtain by the gate (no notch: the gateway stands in the line)
+    moatSE: [[27.6, -3.4], [28.0, -1.0], [27.6, 1.2], [26.4, 3.8], [24.0, 6.6], [21.8, 9.0], [20.2, 10.6], [18.2, 12.4], [16.6, 14.2], [14.0, 15.8], [11.6, 17.4], [8.5, 18.5], [5.85, 19.2]],
     moatNW: [[-22.3, 2.0], [-22.8, -1.8], [-20.7, -5.7], [-17.4, -9.9], [-14.5, -13.5], [-11.0, -16.5], [-7.4, -19.0]],
     // neighbouring buildings [floors, ...footprint] from the same Catastro query
     town: [
@@ -177,7 +180,7 @@
     // rubble retaining wall along the line of the old moat; outside the wall the ground drops about 3 m, then runs back
     // up to its own level. The 2.5 m LiDAR grid smooths that edge into a gentle slope, so near the castle the ground is
     // remade on a finer grid from the LiDAR heights with the terrace and the drop cut into them
-    let NOTCH = [];
+    let NOTCH = [], GOFF = 2.6;
     PLAT = (() => {
       // the terrace wall follows the castle closely (photo from above, orthophoto): about 3.5 m out from the outermost
       // walls on the south, east and north, with rounded corners; on the north-west it stands further out, along the
@@ -194,23 +197,29 @@
           const k = Math.max(1, Math.ceil(Math.abs(a1 - a0) / 0.25));
           for (let j = 0; j <= k; j++) { const t = a0 + (a1 - a0) * j / k; ring.push([p[0] + Math.sin(t) * D, p[1] + Math.cos(t) * D]); }
         });
-        {   // swap the north-west stretch for the traced line, then round off the two joins
-          const ang0 = q => Math.atan2(q[1] - C0[1], q[0] - C0[0]), NW = [];
-          DATA.moatNW.forEach((p, i) => { const q = DATA.moatNW[i + 1]; if (!q) { NW.push(p); return; }
-            const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.8); for (let k = 0; k < n; k++) NW.push([p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n]); });
-          let a0 = ang0(NW[0]), a1 = ang0(NW[NW.length - 1]); if (a1 < a0) a1 += 2 * Math.PI;   // the sector it spans, going round from the west
-          const inSec = q => { let a = ang0(q); while (a < a0) a += 2 * Math.PI; return a <= a1; };
-          ring = ring.filter(q => !inSec(q)).concat(NW).sort((p, q) => ang0(p) - ang0(q));
+        {   // swap the north-west and south-east stretches for the traced lines, then round off the joins
+          const ang0 = q => Math.atan2(q[1] - C0[1], q[0] - C0[0]);
+          for (const T of [DATA.moatNW, DATA.moatSE]) {
+            const NW = [];
+            T.forEach((p, i) => { const q = T[i + 1]; if (!q) { NW.push(p); return; }
+              const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.8); for (let k = 0; k < n; k++) NW.push([p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n]); });
+            let a0 = ang0(NW[0]), a1 = ang0(NW[NW.length - 1]); if (a1 < a0) a1 += 2 * Math.PI;   // the sector it spans, going round
+            const inSec = q => { let a = ang0(q); while (a < a0) a += 2 * Math.PI; return a <= a1; };
+            ring = ring.filter(q => !inSec(q)).concat(NW).sort((p, q) => ang0(p) - ang0(q));
+          }
           for (let it = 0; it < 2; it++) { const r2 = []; ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length];
             r2.push([p[0] * 0.75 + q[0] * 0.25, p[1] * 0.75 + q[1] * 0.25], [p[0] * 0.25 + q[0] * 0.75, p[1] * 0.25 + q[1] * 0.75]); }); ring = r2; }
         }
         const se = edgesOf(DATA.walls[0]).find(e => e.kind === 'out' && e.L > 10), u = [se.ox, se.oz], c = [se.oz, -se.ox];
-        const G = along(se, se.L - 2.5, 2.6), at = (s, o) => [G[0] + c[0] * s + u[0] * o, G[1] + c[1] * s + u[1] * o];
+        // the gateway stands in the wall's line: find how far out the line is in front of the gate
+        { const B = along(se, se.L - 2.5, 0); let d = 1; while (d < 12 && inside(B[0] + se.ox * d, B[1] + se.oz * d, ring)) d += 0.05; GOFF = d - 0.85; }
+        const G = along(se, se.L - 2.5, GOFF), at = (s, o) => [G[0] + c[0] * s + u[0] * o, G[1] + c[1] * s + u[1] * o];
         // replace the stretch of the ring in front of the gate by the line of the gatehouse and its flanking walls
-        const notch = [at(5.5, 0.55), at(1.2, 0.85), at(-1.2, 0.85), at(-3.4, 0.55)];
+        const onLine = sA => { let o = -3; while (o < 10 && inside(...at(sA, o), ring)) o += 0.05; return at(sA, o); };   // the wall's line, out along the gate's axis
+        const notch = [onLine(4.5), at(1.2, 0.85), at(-1.2, 0.85), onLine(-3.0)];   // the parapets either side stay on the line
         const off = q => (q[0] - G[0]) * u[0] + (q[1] - G[1]) * u[1], acr = q => (q[0] - G[0]) * c[0] + (q[1] - G[1]) * c[1];
         const ang = q => Math.atan2(q[1] - C0[1], q[0] - C0[0]);
-        const keep = ring.filter(q => !(acr(q) > -4.4 && acr(q) < 6.5 && off(q) > -1.5)).concat(notch).sort((p, q) => ang(p) - ang(q));
+        const keep = ring.filter(q => !(acr(q) > -3.1 && acr(q) < 4.6 && off(q) > -1.5)).concat(notch).sort((p, q) => ang(p) - ang(q));
         DATA.moat.splice(0, DATA.moat.length, ...keep); NOTCH = notch;
       }
       const es = edgesOf(DATA.moat), DROP = 3.0, IN = 4.5;
@@ -244,7 +253,7 @@
       const xs = DATA.moat.map(p => p[0]), zs = DATA.moat.map(p => p[1]), M = 8;
       const i0 = Math.floor((Math.min(...xs) - M - TR.x0) / TR.step), i1 = Math.ceil((Math.max(...xs) + M - TR.x0) / TR.step);
       const j0 = Math.floor((Math.min(...zs) - M - TR.z0) / TR.step), j1 = Math.ceil((Math.max(...zs) + M - TR.z0) / TR.step);
-      return { es, DROP, level, h, i0, i1, j0, j1, notch: NOTCH, gate: [NOTCH[1], NOTCH[2]] };
+      return { es, DROP, level, h, i0, i1, j0, j1, notch: NOTCH, gate: [NOTCH[1], NOTCH[2]], goff: GOFF };
     })();
     const faceRy = e => Math.atan2(e.ox, e.oz); // local +z points outward
 
@@ -715,9 +724,11 @@
         sh.holes.push(new THREE.Path([[1 - e, 1 - e], [5.6 + e, 1 - e], [5.6 + e, 4.8 + e], [1 - e, 4.8 + e]].map(([u, v]) => { const q = kat(u, v); return new THREE.Vector2(q[0], -q[1]); })));
         add('stone', new THREE.ExtrudeGeometry(sh, { depth: top - 1.15 - 0.09, bevelEnabled: false }), 0, 0.09, 0, 0, -Math.PI / 2); }
       const h = hull(p);
-      edgesOf(h.slice().reverse()).forEach(e => { e.kind = 'out'; machicolation(e, top, 3, { step: 0.75, mstep: 1.3, corners: true, ph: 1.15, msc: 0.82, squat: true }); });
-      parapetRing('stone', h, 0.62 - 0.4, 0.62, top, top + 1.15);       // the parapet, one piece with true outside corners
-      parapetRing('stone2', h, 0.62 - 0.43, 0.62 + 0.07, top - 0.12, top);   // the lintel course under it
+      // the parapet stands out only a little (orthophoto: seen from above its outer edge is barely outside the tower's plan)
+      const KP = 0.36;
+      edgesOf(h.slice().reverse()).forEach(e => { e.kind = 'out'; machicolation(e, top, 3, { proj: KP, step: 0.75, mstep: 1.3, corners: true, ph: 1.15, msc: 0.82, squat: true }); });
+      parapetRing('stone', h, KP - 0.4, KP, top, top + 1.15);       // the parapet, one piece with true outside corners
+      parapetRing('stone2', h, KP - 0.43, KP + 0.06, top - 0.12, top);   // the lintel course under it
       const ce = edgesOf(p).filter(e => e.kind === 'court' && e.L >= 2.5).sort((a, b) => a.oz - b.oz)[0];   // most north-facing court face
       edgesOf(p).forEach(e => {
         if (e.L < 2.5) return;
@@ -1440,7 +1451,7 @@
     {
       // square to the SE curtain, about 2.5 m from the keep, standing on the ledge 2.6 m out from the wall
       const se = edgesOf(DATA.walls[0]).find(e => e.kind === 'out' && e.L > 10), ux = se.ox, uz = se.oz;
-      const G = along(se, se.L - 2.5, 2.6), ry = Math.atan2(ux, uz), yb = ground(...G) + 0.1;
+      const G = along(se, se.L - 2.5, PLAT.goff), ry = Math.atan2(ux, uz), yb = ground(...G) + 0.1;
       const cx = Math.cos(ry), cz = -Math.sin(ry);                     // across the gateway
       const at = (s, o, y = 0) => [G[0] + cx * s + ux * o, G[1] + cz * s + uz * o];
       // a compact gatehouse of granite ashlar (photo from the path): a block ≈2.6 × 1.6 m and 2.9 m high, its
@@ -1477,7 +1488,8 @@
         const [qx, qz] = along(se, se.L - 2.5, 0.028);
         add('camino', new THREE.ShapeGeometry(shapes), qx, y0, qz, ry);
       }
-      { const [bx, bz] = at(-1.75, oc - gd / 2 - 0.23), by = ground(bx, bz); box('white', 0.5, 0.82, 0.42, bx, by - 0.05, bz, ry); box('green', 0.54, 0.08, 0.46, bx, by + 0.77, bz, ry); POI.bin = [bx, by, bz]; }   // litter bin, back against the inner face of the parapet
+      { let ob = 0; while (ob < 4 && inside(...at(1.75, ob), DATA.moat)) ob += 0.05;   // the wall's line here, beside the gatehouse
+        const [bx, bz] = at(1.75, ob - 0.26), by = ground(bx, bz); box('white', 0.5, 0.82, 0.42, bx, by - 0.05, bz, ry); box('green', 0.54, 0.08, 0.46, bx, by + 0.77, bz, ry); POI.bin = [bx, by, bz]; }   // litter bin, back against the inner face of the parapet
       // bridge out along the path until clear of the moat
       let L = 2; while (L < 14 && (inside(G[0] + ux * L, G[1] + uz * L, DATA.moat) || ground(G[0] + ux * L, G[1] + uz * L) < groundL(G[0] + ux * L, G[1] + uz * L) - 0.15)) L += 0.25; L += 0.8;   // over the drop to the far bank
       const B0 = oc + gd / 2, LL = L + 0.4 - B0;                       // the deck: from the gate's outer face to the far bank
