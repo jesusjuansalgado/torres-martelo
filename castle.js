@@ -8,7 +8,8 @@
 (function (root) {
   const DATA = {
     keep:   [[19.1, 1.1], [16.8, 1.8], [13.8, -6.9], [15.2, -7.3], [22.9, -10.3], [26.4, -1.2]],
-    towerN: [[-6.8, -10.7], [-6.9, -15.6], [0.4, -15.9], [0.3, -12.5], [0.3, -11.2], [-6.8, -10.0]],
+    // north tower: its north face 1 m out from the Catastro outline (its roof in the 6 cm orthophoto spans 7 m north to south)
+    towerN: [[-6.8, -10.7], [-7.0, -16.6], [0.45, -16.9], [0.3, -12.5], [0.3, -11.2], [-6.8, -10.0]],
     towerW: [[-14.5, 7.2], [-17.6, 7.4], [-18.4, 0.6], [-14.0, 0.1], [-11.9, -0.2], [-10.9, 4.7], [-12.0, 5.4], [-11.9, 6.9]],
     towerS: [[0.3, 15.0], [0.0, 12.0], [6.6, 11.1], [7.0, 15.3], [7.3, 16.7], [0.7, 18.0]],
     // low wall with the inner arched gateway between the keep and the SW range (split from the SW curtain)
@@ -28,6 +29,9 @@
     court: [[0.4, -2.8], [7.9, -9.1], [11.0, -8.3], [13.3, -7.2], [13.8, -6.9], [16.8, 1.8], [6.6, 11.9], [2.9, 11.6], [-0.6, 8.1], [-6.0, 2.4]],
     well: [8.2, -3.1],
     moat: [[-22.4, -1.7], [-21.6, -5.8], [-18.6, -9.3], [-14.4, -13.4], [-9.8, -17.6], [-4.4, -19.7], [3.2, -20.6], [10.8, -20.0], [18.5, -18.4], [25.3, -15.3], [30.7, -10.4], [34.1, -6.2], [35.2, -0.9], [33.7, 4.4], [30.7, 9.7], [26.1, 14.7], [20.0, 18.8], [13.1, 20.5], [5.5, 21.1], [-1.4, 19.2], [-8.3, 15.8], [-14.4, 11.2], [-19.3, 6.3], [-21.8, 2.5]],
+    // the moat wall's north-west stretch, traced on the 6 cm PNOA orthophoto (its coping, lit, with the shadow of the drop
+    // outside): here it stands well out, 6-7 m from the curtain, from the west tower round to the north tower
+    moatNW: [[-22.3, 2.0], [-22.8, -1.8], [-20.7, -5.7], [-17.4, -9.9], [-14.5, -13.5], [-11.0, -16.5], [-7.4, -19.0]],
     // neighbouring buildings [floors, ...footprint] from the same Catastro query
     town: [
       [2, [-3.7, -78.6], [0.3, -70.0], [-11.0, -64.7], [-15.0, -73.3]],
@@ -175,11 +179,13 @@
     // remade on a finer grid from the LiDAR heights with the terrace and the drop cut into them
     let NOTCH = [];
     PLAT = (() => {
-      // the terrace wall follows the castle closely (photo from above): about 3.5 m out from the outermost walls all
-      // round, with rounded corners; at the entrance it comes in to the gatehouse, whose front and two low flanking
+      // the terrace wall follows the castle closely (photo from above, orthophoto): about 3.5 m out from the outermost
+      // walls on the south, east and north, with rounded corners; on the north-west it stands further out, along the
+      // line traced on the orthophoto (DATA.moatNW); at the entrance it comes in to the gatehouse, whose front and two low flanking
       // walls stand on its top edge, square to the SE curtain
       {
-        const H = hull([].concat(...castle.filter(p => p !== DATA.court))), D = 3.5, ring = [], C0 = centroid(H);
+        const H = hull([].concat(...castle.filter(p => p !== DATA.court))), D = 3.5, C0 = centroid(H);
+        let ring = [];
         const nrm = (a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); let nx = dz / L, nz = -dx / L;
           if ((a[0] + b[0]) / 2 * 0 + nx * ((a[0] + b[0]) / 2 - C0[0]) + nz * ((a[1] + b[1]) / 2 - C0[1]) < 0) { nx = -nx; nz = -nz; } return Math.atan2(nx, nz); };
         H.forEach((p, i) => {
@@ -188,6 +194,16 @@
           const k = Math.max(1, Math.ceil(Math.abs(a1 - a0) / 0.25));
           for (let j = 0; j <= k; j++) { const t = a0 + (a1 - a0) * j / k; ring.push([p[0] + Math.sin(t) * D, p[1] + Math.cos(t) * D]); }
         });
+        {   // swap the north-west stretch for the traced line, then round off the two joins
+          const ang0 = q => Math.atan2(q[1] - C0[1], q[0] - C0[0]), NW = [];
+          DATA.moatNW.forEach((p, i) => { const q = DATA.moatNW[i + 1]; if (!q) { NW.push(p); return; }
+            const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.8); for (let k = 0; k < n; k++) NW.push([p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n]); });
+          let a0 = ang0(NW[0]), a1 = ang0(NW[NW.length - 1]); if (a1 < a0) a1 += 2 * Math.PI;   // the sector it spans, going round from the west
+          const inSec = q => { let a = ang0(q); while (a < a0) a += 2 * Math.PI; return a <= a1; };
+          ring = ring.filter(q => !inSec(q)).concat(NW).sort((p, q) => ang0(p) - ang0(q));
+          for (let it = 0; it < 2; it++) { const r2 = []; ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length];
+            r2.push([p[0] * 0.75 + q[0] * 0.25, p[1] * 0.75 + q[1] * 0.25], [p[0] * 0.25 + q[0] * 0.75, p[1] * 0.25 + q[1] * 0.75]); }); ring = r2; }
+        }
         const se = edgesOf(DATA.walls[0]).find(e => e.kind === 'out' && e.L > 10), u = [se.ox, se.oz], c = [se.oz, -se.ox];
         const G = along(se, se.L - 2.5, 2.6), at = (s, o) => [G[0] + c[0] * s + u[0] * o, G[1] + c[1] * s + u[1] * o];
         // replace the stretch of the ring in front of the gate by the line of the gatehouse and its flanking walls
