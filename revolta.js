@@ -60,20 +60,20 @@
   };
   const TX = {
     es: { title: 'La revuelta irmandiña', sub: 'Derriba los muros con una piedra',
-      intro: 'Un juego imaginado. En 1467 los irmandiños, las hermandades de Galicia, se alzaron contra los señores y derribaron sus fortalezas, entre ellas este castillo (luego lo volvieron a levantar). Mueve la catapulta a un lado y a otro: su mantelete de madera para la piedra, el brazo la recoge y la vuelve a lanzar contra los muros, nivel a nivel. Cuanto más lejos del centro la pares, más sesgado sale el tiro, y mientras la tienes cargada puedes moverte para apuntar. El granito labrado aguanta dos golpes y las puertas con herrajes tres. Recoge lo que cae: 🛡 mantelete grande, 🪨 tres piedras, ⏳ más despacio, ♥ una vida.',
-      keys: '← → o A D, o el ratón, para mover la catapulta · Espacio o clic para disparar (si esperas, dispara sola) · en el móvil, arrastra o usa el mando',
+      intro: 'Un juego imaginado. En 1467 los irmandiños, las hermandades de Galicia, se alzaron contra los señores y derribaron sus fortalezas, entre ellas este castillo (luego lo volvieron a levantar). Mueve la catapulta a un lado y a otro: su mantelete de madera para la piedra, el brazo la recoge y al instante la vuelve a lanzar contra los muros, nivel a nivel. Cuanto más lejos del centro la pares, más sesgado sale el tiro. El granito labrado aguanta dos golpes y las puertas con herrajes tres. Recoge lo que cae: 🛡 mantelete grande, 🪨 tres piedras, ⏳ más despacio, ♥ una vida.',
+      keys: '← → o A D, o el ratón, para mover la catapulta · Espacio o clic para el primer disparo · en el móvil, arrastra o usa el mando',
       start: 'Empezar', again: 'Jugar otra vez', close: 'Cerrar', level: n => `Nivel ${n}/5`, score: n => `Puntos: ${n}`,
       launch: 'Espacio o toca para disparar', lost: '¡Se te ha escapado la piedra!', win: '¡Los muros han caído! El castillo es de los irmandiños.', lose: 'Sin piedras: la fortaleza resiste.',
       left: 'Izquierda', right: 'Derecha', throw: 'Disparar', tok: { long: 'Mantelete grande', three: 'Tres piedras', slow: 'Más despacio', life: '¡Una vida más!' } },
     gl: { title: 'A revolta irmandiña', sub: 'Derruba os muros cunha pedra',
-      intro: 'Un xogo imaxinado. En 1467 os irmandiños, as irmandades de Galicia, alzáronse contra os señores e derrubaron as súas fortalezas, entre elas este castelo (despois volveron levantalo). Move a catapulta dun lado a outro: o seu mantelete de madeira para a pedra, o brazo recóllea e vólvea lanzar contra os muros, nivel a nivel. Canto máis lonxe do centro a pares, máis sesgado sae o tiro, e mentres a tes cargada podes moverte para apuntar. O granito labrado aguanta dous golpes e as portas con ferraxes tres. Colle o que cae: 🛡 mantelete grande, 🪨 tres pedras, ⏳ máis amodo, ♥ unha vida.',
-      keys: '← → ou A D, ou o rato, para mover a catapulta · Espazo ou clic para disparar (se agardas, dispara soa) · no móbil, arrastra ou usa o mando',
+      intro: 'Un xogo imaxinado. En 1467 os irmandiños, as irmandades de Galicia, alzáronse contra os señores e derrubaron as súas fortalezas, entre elas este castelo (despois volveron levantalo). Move a catapulta dun lado a outro: o seu mantelete de madeira para a pedra, o brazo recóllea e ao momento vólvea lanzar contra os muros, nivel a nivel. Canto máis lonxe do centro a pares, máis sesgado sae o tiro. O granito labrado aguanta dous golpes e as portas con ferraxes tres. Colle o que cae: 🛡 mantelete grande, 🪨 tres pedras, ⏳ máis amodo, ♥ unha vida.',
+      keys: '← → ou A D, ou o rato, para mover a catapulta · Espazo ou clic para o primeiro disparo · no móbil, arrastra ou usa o mando',
       start: 'Comezar', again: 'Xogar outra vez', close: 'Pechar', level: n => `Nivel ${n}/5`, score: n => `Puntos: ${n}`,
       launch: 'Espazo ou toca para disparar', lost: 'Escapouche a pedra!', win: 'Os muros caeron! O castelo é dos irmandiños.', lose: 'Sen pedras: a fortaleza resiste.',
       left: 'Esquerda', right: 'Dereita', throw: 'Disparar', tok: { long: 'Mantelete grande', three: 'Tres pedras', slow: 'Máis amodo', life: 'Unha vida máis!' } },
     en: { title: 'The Irmandiño revolt', sub: 'Bring the walls down with a stone',
-      intro: 'An imagined game. In 1467 the Irmandiños, the brotherhoods of Galicia, rose against the lords and pulled down their fortresses, this castle among them (it was rebuilt afterwards). Roll the catapult from side to side: its wooden mantlet stops the stone, the arm takes it up and hurls it back at the walls, level by level. The further from the middle you stop it, the more slanting the shot, and while it is loaded you can move to aim. Dressed granite takes two blows and the iron-bound gates three. Catch what falls: 🛡 big mantlet, 🪨 three stones, ⏳ slower, ♥ an extra life.',
-      keys: '← → or A D, or the mouse, to move the catapult · Space or click to shoot (wait and it shoots by itself) · on a phone, drag or use the stick',
+      intro: 'An imagined game. In 1467 the Irmandiños, the brotherhoods of Galicia, rose against the lords and pulled down their fortresses, this castle among them (it was rebuilt afterwards). Roll the catapult from side to side: its wooden mantlet stops the stone, the arm takes it up and at once hurls it back at the walls, level by level. The further from the middle you stop it, the more slanting the shot. Dressed granite takes two blows and the iron-bound gates three. Catch what falls: 🛡 big mantlet, 🪨 three stones, ⏳ slower, ♥ an extra life.',
+      keys: '← → or A D, or the mouse, to move the catapult · Space or click for the first shot · on a phone, drag or use the stick',
       start: 'Start', again: 'Play again', close: 'Close', level: n => `Level ${n}/5`, score: n => `Score: ${n}`,
       launch: 'Space or tap to shoot', lost: 'The stone got away!', win: 'The walls are down! The castle belongs to the Irmandiños.', lose: 'Out of stones: the fortress holds.',
       left: 'Left', right: 'Right', throw: 'Shoot', tok: { long: 'Big mantlet', three: 'Three stones', slow: 'Slower', life: 'An extra life!' } }
@@ -99,7 +99,8 @@
   let root, cv, cx, el = {}, lang = 'es', onClose = null, raf = 0, lastT = 0, bg = null;
   let st = 'intro', level = 0, lives = 3, score = 0, bricks = [], balls = [], tokens = [], bits = [];
   let lt = 0, px = W / 2, pw = 120, longT = 0, slowT = 0, banner = '', bannerT = 0, ptr = null, axis = 0, shake = 0;
-  // the arm: its angle, what it is doing ('rest', 'cock' taking a stone back, 'held' loaded, 'throw'), the stone in it
+  // the arm: its angle, what it is doing ('rest', 'cock' snatching a stone back, 'held' loaded and waiting for the
+  // first shot, 'throw'), the stone in it
   let arm = A_REST, armSt = 'rest', load = null, heldT = 0, aim = 0;
   const keys = new Set(), hold = { l: false, r: false };
   let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -240,10 +241,11 @@
     else if (ptr !== null) px += (ptr - px) * Math.min(1, dt * 18);
     px = Math.max(SIDE + pw / 2, Math.min(W - SIDE - pw / 2, px));
     // the arm
-    if (armSt === 'cock') { arm += 7 * dt; if (arm >= A_BACK) { arm = A_BACK; armSt = 'held'; heldT = 0; } }
-    else if (armSt === 'held') { heldT += dt; if (load && !load.serve && heldT > 1.3) armSt = 'throw'; }
+    // a stone the mantlet stops goes straight back: the arm snatches it and swings forward again at once
+    if (armSt === 'cock') { arm += 30 * dt; if (arm >= A_BACK) { arm = A_BACK; armSt = 'throw'; } }
+    else if (armSt === 'held') heldT += dt;
     else if (armSt === 'throw') {
-      arm -= 16 * dt;
+      arm -= 24 * dt;
       if (arm <= A_OUT && load) {
         // away it goes, from the bucket over the mantlet; the aim was set where the mantlet stopped it
         const b = load, s = speed(), a = aim; load = null; b.held = false; b.serve = false;
@@ -253,7 +255,7 @@
     } else if (armSt === 'rest') arm += (A_REST - arm) * Math.min(1, dt * 8);
     // the stones, in small steps so they never skip through a block
     for (const b of balls) {
-      if (b.held) { const k = bucket(); b.x += (k.x - b.x) * Math.min(1, dt * 22); b.y += (k.y - b.y) * Math.min(1, dt * 22); continue; }
+      if (b.held) { const k = bucket(); b.x = k.x; b.y = k.y; continue; }
       const n = Math.ceil(Math.hypot(b.vx, b.vy) * dt / 4);
       for (let i = 0; i < n && !b.dead && !b.held; i++) {
         b.x += b.vx * dt / n; b.y += b.vy * dt / n;
@@ -367,11 +369,10 @@
     for (let x = mx, i = 0; x < mx + pw - 0.5; x += pw / 6, i++) wood(g, x, FRONT - 8, pw / 6, 10, i % 2 ? '#c99252' : '#b98446', '#8a5a2b');
     g.fillStyle = '#4b4e50'; for (const f of [0.18, 0.82]) g.fillRect(mx + pw * f - 2, FRONT - 9, 4, 12);
     g.fillStyle = '#b9bbb6'; for (const f of [0.18, 0.82]) { g.beginPath(); g.arc(mx + pw * f, FRONT - 3, 1.5, 0, 7); g.fill(); }
-    // where the loaded stone will go, and how long before the arm lets go by itself
-    if (armSt === 'held' || armSt === 'cock') {
-      g.strokeStyle = '#fff8e0' + (armSt === 'held' ? 'c0' : '60'); g.lineWidth = 2; g.setLineDash([6, 8]); g.lineDashOffset = -lt * 40;
+    // where the first stone of a turn will go
+    if (armSt === 'held') {
+      g.strokeStyle = '#fff8e0c0'; g.lineWidth = 2; g.setLineDash([6, 8]); g.lineDashOffset = -lt * 40;
       const L = 160, sy = FRONT - 16; g.beginPath(); g.moveTo(px, sy); g.lineTo(px + Math.sin(aim) * L, sy - Math.cos(aim) * L); g.stroke(); g.setLineDash([]);
-      if (armSt === 'held' && load && !load.serve) { g.strokeStyle = '#e1b54a'; g.lineWidth = 3; g.beginPath(); g.arc(px, PIV, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, heldT / 1.3)); g.stroke(); }
     }
   }
   function draw() {
