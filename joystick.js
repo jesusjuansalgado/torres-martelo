@@ -42,8 +42,11 @@
 .mhud .mx{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:4;width:44px;height:44px;min-height:0!important;padding:0!important;border-radius:50%!important;border:2px solid #fff8!important;background:#0007!important;color:#fff!important;font-size:22px!important;line-height:1}
 .mob .mrot{display:none;color:#f3efe6;font-size:15px;text-align:center;padding:10px 16px;opacity:.85}
 @media (orientation:portrait){.mob:not(.tall) .mrot{display:block}}
-.mob.tall .card{justify-content:flex-start;padding-top:calc(56px + env(safe-area-inset-top))!important}
-.mob.tall canvas{width:min(100vw,calc((100dvh - 60px) * 3 / 5))!important;height:auto!important;aspect-ratio:3/5}
+.mob.tall .card{justify-content:flex-start;padding-top:calc(56px + env(safe-area-inset-top))!important;overflow-y:auto!important}
+.mob.tall.playing .card{overflow:hidden!important}
+.mob.tall canvas{width:min(100vw,calc((100dvh - 230px) * 3 / 5))!important;height:auto!important;aspect-ratio:3/5}
+.mob.tall .mmenu,.mob.tall.after .mmenu{position:static;transform:none;width:auto;max-width:min(560px,calc(100vw - 20px));max-height:none;overflow:visible;margin:10px 10px calc(16px + env(safe-area-inset-bottom));flex:none}
+@media (orientation:landscape){.mob.tall .card{padding-top:calc(8px + env(safe-area-inset-top))!important}.mob.tall canvas{width:min(100vw,calc((100dvh - 16px) * 3 / 5))!important}.mob.tall:not(.playing) .mrot{display:none!important}.mob.tall:not(.playing) .card{flex-direction:row;align-items:flex-start;justify-content:center;gap:12px;padding-right:64px!important}.mob.tall .mmenu,.mob.tall.after .mmenu{margin:0 0 calc(16px + env(safe-area-inset-bottom));max-width:min(460px,calc(100vw - 100dvh * 3 / 5 - 90px))}}
 @media (orientation:landscape){.mob.tall .mrot{display:block;position:absolute;left:0;top:50%;width:calc(50vw - 100dvh * 3 / 10);transform:translateY(-50%)}}`;
   let styled = false;
   const style = () => { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); };
@@ -57,7 +60,7 @@
     zone.appendChild(base);
     const knob = base.querySelector('.mknob');
     let id = null, ox = 0, oy = 0, dir = null, rep = 0;
-    const rest = () => { const r = zone.getBoundingClientRect(); ox = Math.min(110, r.width * 0.3); oy = r.height - Math.min(110, r.height * 0.3); place(); knob.style.transform = ''; };
+    const rest = () => { const r = zone.getBoundingClientRect(); ox = Math.min(110, r.width * 0.3); oy = r.height - (zone.closest('.tall') ? 84 : Math.min(110, r.height * 0.3)); place(); knob.style.transform = ''; };
     const place = () => { base.style.left = ox + 'px'; base.style.top = oy + 'px'; };
     const setDir = d => {
       if (d === dir || (d && dir && d[0] === dir[0] && d[1] === dir[1])) return;
@@ -121,7 +124,7 @@
     const st = stick(zs, o.stick || {});
     // playing = the start button is hidden
     const sync = () => {
-      const p = go.hidden; root.classList.toggle('playing', p);
+      const p = go.hidden; root.classList.toggle('playing', p); if (p) card.scrollTop = 0;
       if (p) m.played = true; root.classList.toggle('after', !p && !!m.played);
       if (!p) st.release(); else requestAnimationFrame(st.rest);
     };

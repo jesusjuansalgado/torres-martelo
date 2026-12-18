@@ -203,7 +203,7 @@
   // a new stone sits loaded in the bucket and waits for the first shot
   function serve() { const k0 = (arm = A_BACK, bucket()); const b = { x: k0.x, y: k0.y, vx: 0, vy: 0, held: true, serve: true }; balls = [b]; load = b; armSt = 'held'; heldT = 0; aim = (Math.random() - 0.5) * 0.5; }
   function launch() { if (st === 'play' && armSt === 'held' && load) armSt = 'throw'; }
-  function end(won) { st = won ? 'won' : 'lost'; el['.go'].hidden = false; el['.go'].textContent = TX[lang].again; el['.go'].focus(); }
+  function end(won) { st = won ? 'won' : 'lost'; el['.go'].hidden = false; el['.go'].textContent = TX[lang].again; el['.go'].focus({ preventScroll: true }); }
   function burst(x, y, col, n = 7) { for (let i = 0; i < n; i++) bits.push({ x, y, vx: (Math.random() - 0.5) * 220, vy: (Math.random() - 0.5) * 220, life: 0.6, c: col }); }
   function hitBrick(b) {
     b.hp--; shake = Math.max(shake, 0.08);
@@ -415,7 +415,7 @@
     seed = 31; layBricks(); serve();
     root.hidden = false; el['.go'].hidden = false; texts(); if (window.Mando) Mando.enter(root, lang);
     lastT = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
-    el['.go'].focus();
+    el['.go'].focus({ preventScroll: true });
   }
   function close() { if (!root || root.hidden) return; cancelAnimationFrame(raf); keys.clear(); if (window.Mando) Mando.exit(root); root.hidden = true; if (onClose) onClose(); }
   function setLang(l) { if (TX[l]) { lang = l; if (root && !root.hidden) texts(); } }
