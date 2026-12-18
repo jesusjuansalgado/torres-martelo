@@ -1260,8 +1260,10 @@
         .sort((a, b) => a.a[0] + a.b[0] - b.a[0] - b.b[0]);           // west to east
       const TH = Hs.shed - 0.2, tw = 1.8, et = es[0], es2 = es[1];
       // terrace
-      { const [x, z] = along(et, et.L / 2, tw / 2); box('stone2', et.L, TH, tw, x, 0, z, et.ry);
-        const [px, pz] = along(et, et.L / 2, tw / 2); box('stone3', et.L, 0.04, tw, px, TH, pz, et.ry);
+      // (it stops 0.75 m short of the shed's corner: there the lower flight arrives on its own landing, square to the stair,
+      // instead of running into the terrace's end cut on the slant)
+      { const LT = et.L - 0.75, [x, z] = along(et, LT / 2, tw / 2); box('stone2', LT, TH, tw, x, 0, z, et.ry);
+        box('stone3', LT, 0.04, tw, x, TH, z, et.ry);
         // (its railing is built with the walkway's below, as one run)
       }
       {
@@ -1321,7 +1323,7 @@
         const oT = tw - 0.05, oW = ww - 0.06;
         const meet = (e1, o1, e2, o2) => { const A = along(e1, 0, o1), B = along(e2, 0, o2), den = e1.dx * e2.dz - e1.dz * e2.dx;
           const t = ((B[0] - A[0]) * e2.dz - (B[1] - A[1]) * e2.dx) / den; return [A[0] + e1.dx * t, A[1] + e1.dz * t]; };
-        const C = [along(ef, 0, oW), meet(ef, oW, es2, oT), meet(es2, oT, et, oT), along(et, et.L - 0.1, oT)];
+        const C = [along(ef, 0, oW), meet(ef, oW, es2, oT), meet(es2, oT, et, oT), along(et, et.L - 0.8, oT)];
         const pts = [];
         for (let i = 0; i < C.length - 1; i++) {
           const [p, q] = [C[i], C[i + 1]], L2 = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(L2 / 1.4)), ry = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
@@ -1360,7 +1362,11 @@
         const rise = 0.34, n = Math.round(TH / rise), run = 0.4;
         const towardB = Math.hypot(se.b[0] - et.a[0], se.b[1] - et.a[1]) < Math.hypot(se.a[0] - et.a[0], se.a[1] - et.a[1]);
         const tEnd = towardB ? se.L - 0.2 : 0.2, dt = towardB ? run : -run;
-        flight(se, tEnd - n * dt, dt, 0, n, TH / n, 0.85, true); }   // no handrail (photo)
+        flight(se, tEnd - n * dt, dt, 0, n, TH / n, 1.25, true);   // no handrail (photo); broad enough to climb clear of the shed's eaves
+        // at its head a square landing at the terrace's level, filled out to the corner against the north curtain and wide
+        // enough to turn on: the flight no longer runs on into the skewed end of the terrace, its last step cut on the slant
+        { const tA = tEnd - dt, tB = towardB ? se.L + 0.8 : -0.8, L = Math.abs(tB - tA) + 0.02, [x, z] = along(se, (tA + tB) / 2, 0.8);
+          box('stone2', L, TH, 1.6, x, 0, z, se.ry); box('stone3', L, 0.04, 1.6, x, TH, z, se.ry); } }
     }
 
     buildWalkRails();
