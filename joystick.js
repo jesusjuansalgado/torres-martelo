@@ -7,9 +7,9 @@
   const forced = /[?&]touch=1/.test(location.search);
   let touch = forced || matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches);
   const TX = {
-    es: { rot: 'Gira el teléfono para jugar a pantalla completa', close: 'Cerrar' },
-    gl: { rot: 'Xira o teléfono para xogar a pantalla completa', close: 'Pechar' },
-    en: { rot: 'Turn your phone sideways to play full screen', close: 'Close' }
+    es: { rot: 'Gira el teléfono para jugar a pantalla completa', tall: 'Pon el teléfono en vertical para jugar a pantalla completa', close: 'Cerrar' },
+    gl: { rot: 'Xira o teléfono para xogar a pantalla completa', tall: 'Pon o teléfono en vertical para xogar a pantalla completa', close: 'Pechar' },
+    en: { rot: 'Turn your phone sideways to play full screen', tall: 'Hold your phone upright to play full screen', close: 'Close' }
   };
   const css = `
 .mob{padding:0!important;background:#000!important;place-items:stretch!important}
@@ -41,7 +41,10 @@
 .mhud .mbtn.on{transform:scale(.9);filter:brightness(1.15)}
 .mhud .mx{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:4;width:44px;height:44px;min-height:0!important;padding:0!important;border-radius:50%!important;border:2px solid #fff8!important;background:#0007!important;color:#fff!important;font-size:22px!important;line-height:1}
 .mob .mrot{display:none;color:#f3efe6;font-size:15px;text-align:center;padding:10px 16px;opacity:.85}
-@media (orientation:portrait){.mob .mrot{display:block}}`;
+@media (orientation:portrait){.mob:not(.tall) .mrot{display:block}}
+.mob.tall .card{justify-content:flex-start;padding-top:calc(56px + env(safe-area-inset-top))!important}
+.mob.tall canvas{width:min(100vw,calc((100dvh - 60px) * 3 / 5))!important;height:auto!important;aspect-ratio:3/5}
+@media (orientation:landscape){.mob.tall .mrot{display:block;position:absolute;left:0;top:50%;width:calc(50vw - 100dvh * 3 / 10);transform:translateY(-50%)}}`;
   let styled = false;
   const style = () => { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); };
   const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
@@ -90,7 +93,7 @@
     return { rest, release: () => { if (id !== null) up({ pointerId: id }); } };
   }
 
-  // o: { stick: {mode, onDir, onAxis, repeat}, action: {icon, label, onDown, onUp}, menuSel: [...] }
+  // o: { stick: {mode, onDir, onAxis, repeat}, action: {icon, label, onDown, onUp}, menuSel: [...], tall: a portrait board }
   function attach(root, o) { root._mandoCfg = o; }
   function build(root, o) {
     style();
@@ -132,7 +135,8 @@
   // sideways while it lasts, but leaves Explore's full screen on when it closes
   let fsOwner = null, locked = null;
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-  const lock = () => { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); p && p.catch && p.catch(() => {}); } catch (e) {} };
+  let orient = 'landscape';
+  const lock = () => { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock(orient); p && p.catch && p.catch(() => {}); } catch (e) {} };
   function fs(on, owner, landscape) {
     if (on) {
       if (!touch || forced) return;
@@ -153,9 +157,9 @@
     if (!root || !touch) return;
     if (!root._mando && root._mandoCfg) build(root, root._mandoCfg);
     const m = root._mando; if (!m) return;
-    const t = TX[lang] || TX.es; m.rot.textContent = t.rot; m.x.setAttribute('aria-label', t.close);
-    root.classList.add('mob'); m.played = false; m.sync();
-    fs(true, root, true);
+    const tall = !!root._mandoCfg.tall, t = TX[lang] || TX.es; m.rot.textContent = tall ? t.tall : t.rot; m.x.setAttribute('aria-label', t.close);
+    root.classList.add('mob'); root.classList.toggle('tall', tall); m.played = false; m.sync();
+    orient = tall ? 'portrait' : 'landscape'; fs(true, root, true);
     addEventListener('resize', m.st.rest);
   }
   function exit(root) {
