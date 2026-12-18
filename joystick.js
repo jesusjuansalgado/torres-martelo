@@ -166,7 +166,7 @@
   // a phone that does not say it is one: the first real touch turns the touch layout on
   addEventListener('pointerdown', e => {
     if (touch || e.pointerType !== 'touch') return; touch = true;
-    for (const r of document.querySelectorAll('.vac,.trr,.srt,.emi')) if (!r.hidden && r._mandoCfg) enter(r, document.documentElement.lang || 'es');
+    for (const r of document.querySelectorAll('.vac,.trr,.srt,.emi,.rvl,.drg')) if (!r.hidden && r._mandoCfg) enter(r, document.documentElement.lang || 'es');
   }, true);
   window.Mando = { get touch() { return touch; }, attach, enter, exit, stick, style, fs };
 })();

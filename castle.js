@@ -38,7 +38,7 @@
     // outside): here it stands well out, 6-7 m from the curtain, from the west tower round to the north tower
     // and its south-east stretch, from beside the keep round past the gateway to the east tower: the edge of the terrace
     // strip and the thin shadow along the wall's top, well out from the curtain by the gate (no notch: the gateway stands in the line)
-    moatSE: [[27.6, -3.4], [28.0, -1.0], [27.6, 1.2], [26.4, 3.8], [24.0, 6.6], [21.8, 9.0], [20.2, 10.6], [18.2, 12.4], [16.6, 14.2], [14.0, 15.8], [11.6, 17.4], [8.5, 18.5], [5.85, 19.2]],
+    moatSE: [[27.6, -3.4], [28.0, -1.0], [27.6, 1.2], [26.4, 3.8], [24.0, 6.6], [21.8, 9.0], [20.2, 10.6], [18.2, 12.4], [16.6, 14.2], [14.0, 15.8], [11.6, 17.4], [9.8, 18.7], [7.6, 20.3]],   // (towards the keep it swings out, clear of the path round to the green door)
     moatNW: [[-22.3, 2.0], [-22.8, -1.8], [-20.7, -5.7], [-17.4, -9.9], [-14.5, -13.5], [-11.0, -16.5], [-7.4, -19.0]],
     // neighbouring buildings [floors, ...footprint] from the same Catastro query
     town: [
@@ -1081,6 +1081,7 @@
         const [px, pz] = at(uB + LB / 2, DB - 0.12); box('stone2', LB, 0.5, 0.24, px, H, pz, e.ry);                 // parapet on the landing
         const gw = Math.min(1.2, LB - 0.7), [gx, gz] = at(uB + LB / 2, DB + 0.03);
         box('dark', gw, 1.75, 0.06, gx, 0.1, gz, e.ry);
+        (POI.games || (POI.games = [])).push({ id: 'dragon', y: 0, at: [gx, gz], front: at(uB + LB / 2, DB + 1.0) });   // behind the grille sleeps the dragon: its game opens here (Explore)
         const [bx, bz] = at(uB + LB / 2, DB + 0.08); bars(bx, 0.1, bz, e.ry, gw, 1.75);                               // iron grille
       }
       opening(e, T(uU), H, 1.0, 2.0, 'rect');                                                                     // upper door, close to the far end of the landing (photo)
@@ -1366,7 +1367,7 @@
       const e = edgesOf(DATA.walls[1]).filter(e => e.kind === 'out').sort((a, b) => Math.hypot(a.a[0] - 0.56, a.a[1] - 16.1) - Math.hypot(b.a[0] - 0.56, b.a[1] - 16.1))[0];
       const g = Math.min(...[0.2, 0.5, 0.8].map(f => ground(...along(e, e.L * f, 0.8)))) - 0.1;
       const [rx, rz] = along(e, e.L / 2, 0.02);
-      const tD = 2.18, dw = 1.3, dh = 2.2;
+      const tD = 2.6, dw = 1.3, dh = 2.2;
       opening(e, tD, g, dw, dh, 'rect', 'vistaDoor');   // painted: the leaves standing open inside, under the pointed arch
       // inside (photo taken from the passage, looking out): the rectangular doorway opens into a tall pointed-arch
       // embrasure; the two teal leaves open inwards against its sides, one panelled with black iron straps, the other
