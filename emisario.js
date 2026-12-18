@@ -368,7 +368,9 @@
     for (const L of lanes) drawLane(g, L);
     if (apple) { const L = apple.L, x = apple.it.x + L.len / 2, y = cy(L.row) - 14; g.fillStyle = '#d33a2c'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); g.strokeStyle = '#3a5a1c'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 2, y - 11); g.stroke(); }
     if (P && st !== 'intro') {
-      const k = P.t, x = P.fx + (P.x - P.fx) * k, y = cy(P.fr) + (cy(P.r) - cy(P.fr)) * k;
+      // on a log or a boat the messenger stands on top of it, a few pixels up, not with the feet in the water
+      const lift = r => { const L = lanes.find(L => L.row === r); return L && L.kind === 'log' ? 10 : L && L.kind === 'boat' ? 11 : 0; };
+      const k = P.t, x = P.fx + (P.x - P.fx) * k, y = cy(P.fr) - lift(P.fr) + (cy(P.r) - lift(P.r) - cy(P.fr) + lift(P.fr)) * k;
       if (death) {
         const d = death, X = d.x, Y = cy(d.r);
         if (d.kind === 'water') { g.strokeStyle = `rgba(255,255,255,${d.t})`; g.lineWidth = 3; for (let q = 0; q < 3; q++) { g.beginPath(); g.ellipse(X, Y, (1.1 - d.t) * 40 + q * 8, (1.1 - d.t) * 12 + q * 3, 0, 0, 7); g.stroke(); } }
