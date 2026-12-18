@@ -6,9 +6,12 @@
 (function () {
   'use strict';
   // a tall board seen from above: the walls at the top, the catapult rolling along its track at the foot
-  const W = 540, H = 900, TOP = 50, COLS = 15, BW = 30, BH = 22, GX = 2, GY = 3, X0 = (W - COLS * (BW + GX) + GX) / 2, Y0 = TOP + 26;
+  const W = 540, TOP = 50, COLS = 15, BW = 30, BH = 22, GX = 2, GY = 3, X0 = (W - COLS * (BW + GX) + GX) / 2, Y0 = TOP + 26;
   const SIDE = 22;                                                    // the stone pillars either side of the field
-  const CY = H - 84, FRONT = CY - 50, PIV = CY + 10, ARM = 46;         // the catapult: its middle, its mantlet, the arm's pivot and length
+  // the board's height: 900 on a computer; on a phone held upright it takes the screen's own shape, with a band of
+  // meadow under the catapult (BAND) where the thumb-stick and the button sit, so they never cover the play
+  let H = 900, BAND = 0, CY = H - 84, FRONT = CY - 50, PIV = CY + 10;   // the catapult: its middle, its mantlet, the arm's pivot
+  const ARM = 46;
   const A_REST = 1.2, A_BACK = Math.PI - 0.12, A_OUT = 0.55;        // the arm: upright at rest, laid back when loaded, let go here
   // the levels: '#' rubble stone, 'G' dressed granite (two blows), 'W' timber (one), 'I' iron-bound gate (three),
   // 'F' a banner (always leaves a token behind), '.' nothing
@@ -139,6 +142,16 @@
     }, true);
     addEventListener('keyup', e => { if (root.hidden) return; e.stopPropagation(); keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); }, true);
     bg = makeBg();
+    addEventListener('resize', () => { if (!root.hidden) fit(); });
+  }
+  function fit() {
+    const tall = root.classList.contains('mob') && root.classList.contains('tall') && innerHeight > innerWidth;
+    const h = tall ? Math.max(760, Math.min(1300, Math.round(W * innerHeight / innerWidth))) : 900, band = tall ? Math.round(170 * W / innerWidth) : 0;
+    if (h === H && band === BAND) return;
+    H = h; BAND = band; CY = H - 84 - BAND; FRONT = CY - 50; PIV = CY + 10;
+    cv.height = H; bg = makeBg();
+    if (load) { const k = bucket(); load.x = k.x; load.y = k.y; }
+    for (const b of balls) if (!b.held && b.y > FRONT - 14) b.y = FRONT - 20;
   }
   // the field from above, drawn once: a meadow, the dry ditch at the foot of the walls, the cart track with its ruts
   // where the catapult rolls, granite pillars either side with a banner each, and the timber board across the top
@@ -394,15 +407,15 @@
     g.globalAlpha = 1; g.restore();
     // the board across the top: level, score, stones left
     g.fillStyle = '#f3efe6'; g.font = '700 19px "Alegreya Sans",sans-serif';
-    g.fillText(t.level(Math.min(level + 1, 5)) + '   ' + t.score(score), 26, 28);
-    for (let i = 0; i < lives; i++) stone(g, W - 36 - i * 24, 21, 8);
+    const hud = t.level(Math.min(level + 1, 5)) + '   ' + t.score(score), tw = g.measureText(hud).width; g.fillText(hud, 26, 28);
+    for (let i = 0; i < lives; i++) stone(g, 26 + tw + 24 + i * 24, 21, 8);   // the stones left, on the left: a phone's ✕ sits top right
     // messages, wrapped to the board's width
     let msg = bannerT > 0 ? banner : (st === 'play' && load && load.serve ? t.launch : '');
     if (st === 'intro') msg = t.title; if (st === 'won') msg = t.win; if (st === 'lost') msg = t.lose;
     if (msg) {
       g.font = '700 24px "Alegreya Sans",sans-serif'; const lines = [];
       for (const w of msg.split(' ')) { const l = lines.length ? lines[lines.length - 1] + ' ' + w : w; if (lines.length && g.measureText(l).width < W - 100) lines[lines.length - 1] = l; else lines.push(w); }
-      const bw = Math.max(...lines.map(l => g.measureText(l).width)) + 36, bh = lines.length * 30 + 16, y0 = 560;
+      const bw = Math.max(...lines.map(l => g.measureText(l).width)) + 36, bh = lines.length * 30 + 16, y0 = Math.round((Y0 + FRONT) / 2 + 40);
       g.fillStyle = 'rgba(29,40,42,.75)'; g.fillRect(W / 2 - bw / 2, y0, bw, bh); g.fillStyle = '#f3efe6'; g.textAlign = 'center';
       lines.forEach((l, i) => g.fillText(l, W / 2, y0 + 32 + i * 30)); g.textAlign = 'left';
     }
@@ -416,7 +429,7 @@
     lang = TX[o.lang] ? o.lang : 'es'; onClose = o.onClose || null;
     st = 'intro'; level = 0; lives = 3; score = 0; tokens = []; bits = []; px = pxLast = W / 2; pv = 0; ptr = null; axis = 0; pw = 120;
     seed = 31; layBricks(); serve();
-    root.hidden = false; el['.go'].hidden = false; texts(); if (window.Mando) Mando.enter(root, lang);
+    root.hidden = false; el['.go'].hidden = false; texts(); if (window.Mando) Mando.enter(root, lang); fit();
     lastT = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     el['.go'].focus({ preventScroll: true });
   }

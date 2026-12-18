@@ -44,9 +44,11 @@
 @media (orientation:portrait){.mob:not(.tall) .mrot{display:block}}
 .mob.tall .card{justify-content:flex-start;padding-top:calc(56px + env(safe-area-inset-top))!important;overflow-y:auto!important}
 .mob.tall.playing .card{overflow:hidden!important}
-.mob.tall canvas{width:min(100vw,calc((100dvh - 230px) * 3 / 5))!important;height:auto!important;aspect-ratio:3/5}
+.mob.tall canvas{width:auto!important;height:calc(100dvh - 230px)!important;aspect-ratio:auto!important}
+.mob.tall.playing .card{padding:0!important;justify-content:center}
+.mob.tall.playing canvas{height:100dvh!important}
 .mob.tall .mmenu,.mob.tall.after .mmenu{position:static;transform:none;width:auto;max-width:min(560px,calc(100vw - 20px));max-height:none;overflow:visible;margin:10px 10px calc(16px + env(safe-area-inset-bottom));flex:none}
-@media (orientation:landscape){.mob.tall .card{padding-top:calc(8px + env(safe-area-inset-top))!important}.mob.tall canvas{width:min(100vw,calc((100dvh - 16px) * 3 / 5))!important}.mob.tall:not(.playing) .mrot{display:none!important}.mob.tall:not(.playing) .card{flex-direction:row;align-items:flex-start;justify-content:center;gap:12px;padding-right:64px!important}.mob.tall .mmenu,.mob.tall.after .mmenu{margin:0 0 calc(16px + env(safe-area-inset-bottom));max-width:min(460px,calc(100vw - 100dvh * 3 / 5 - 90px))}}
+@media (orientation:landscape){.mob.tall .card{padding-top:calc(8px + env(safe-area-inset-top))!important}.mob.tall:not(.playing) canvas{height:calc(100dvh - 16px)!important}.mob.tall:not(.playing) .mrot{display:none!important}.mob.tall:not(.playing) .card{flex-direction:row;align-items:flex-start;justify-content:center;gap:12px;padding-right:64px!important}.mob.tall .mmenu,.mob.tall.after .mmenu{margin:0 0 calc(16px + env(safe-area-inset-bottom));max-width:min(460px,calc(100vw - 100dvh * 3 / 5 - 90px))}}
 @media (orientation:landscape){.mob.tall .mrot{display:block;position:absolute;left:0;top:50%;width:calc(50vw - 100dvh * 3 / 10);transform:translateY(-50%)}}`;
   let styled = false;
   const style = () => { if (styled) return; styled = true; const s = document.createElement('style'); s.textContent = css; document.head.appendChild(s); };
