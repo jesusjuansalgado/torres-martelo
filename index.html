@@ -1768,7 +1768,7 @@ function stepFree() {
         setTimeout(() => {
           const fl = floorAt(p.b[0], p.b[1], p.yb + 0.5);
           f.x = p.b[0]; f.z = p.b[1]; f.y = fl ? fl.y : p.yb; f.eye = f.y + EYE; f.vy = 0;
-          f.yaw = Math.atan2(-(p.face[0] - p.b[0]), -(p.face[1] - p.b[1])); f.pitch = 0; f.cool = p.b;
+          f.yaw = Math.atan2(-(p.face[0] - p.b[0]), -(p.face[1] - p.b[1])); f.pitch = 0; f.cool = p.b; f.coolT = 1.0;
           fade.style.opacity = 0; f.busy = false;
         }, 450);
         mx = mz = 0; break;
@@ -1797,7 +1797,9 @@ function stepFree() {
         if (f.dist >= stride) { f.dist -= stride; f.side = -f.side; footstep(f.surf, f.side, false); }
       }
     }
-    if (f.cool && Math.hypot(f.x - f.cool[0], f.z - f.cool[1]) > 0.9) f.cool = null;
+    // the cooling-off after a doorway ends a step away from where it set you down -- or, where a stair or a sill
+    // there leaves no room for that step (the keep's top door), after a second of walking: the way back out works
+    if (f.cool && (Math.hypot(f.x - f.cool[0], f.z - f.cool[1]) > 0.9 || (f.coolT = (f.coolT || 0) - dt) <= 0)) f.cool = null;
   }
   // the link: walking through the doorway at the back of the vestibule carries you on, without a break, into the arch
   // passage (and back); you change place just before the doorway, where both sides look the same

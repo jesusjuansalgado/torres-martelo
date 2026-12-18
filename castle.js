@@ -437,6 +437,9 @@
         { const [qx, qz] = along(e, tc, proj - 0.2); if (opts.merlons !== 'square') box('stone', Lp, ph, 0.4, qx, y, qz, e.ry); }   // parapet (square merlons rise from the walk instead)
         { const [lx, lz] = along(e, tc, proj - 0.18); box('stone2', Lp, 0.12, 0.5, lx, y - 0.12, lz, e.ry); }   // lintel course under the parapet
         // where it runs on past the end of the wall, a slab closes the floor between the wall walk and the parapet
+        // and on the curtains the walk's floor runs on unbroken to the foot of the parapet: no openings between the
+        // corbels where you walk (seen from the walk they read as holes in the floor, and a foot could go through)
+        { const [fx, fz] = along(e, tc, (proj - 0.4) / 2 - 0.05); box('stone2', Lp - 0.1, 0.12, proj - 0.3, fx, y - 0.12, fz, e.ry); }
         for (const [t0, L0] of [[-eA, eA], [e.L, eB]]) if (L0 > 0.3) {
           const [sx, sz] = along(e, t0 + L0 / 2, (proj - 0.4) / 2 - 0.05); box('stone2', L0, 0.12, proj - 0.3, sx, y - 0.12, sz, e.ry); }
       }
