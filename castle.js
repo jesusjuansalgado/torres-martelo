@@ -27,8 +27,9 @@
     ],
     shed: [[-0.3, -9.9], [7.9, -9.1], [0.4, -2.8]],
     house: [[-1.2, -10.9], [-0.4, -11.1], [-0.3, -10.8], [0.4, -2.8], [-6.0, 2.4], [-0.6, 8.1], [-2.6, 10.6], [-2.1, 11.2], [-4.5, 12.9], [-12.7, 7.0], [-11.9, 6.9], [-12.0, 5.4], [-10.9, 4.7], [-11.9, -0.2], [-4.5, -10.4], [-2.0, -10.8]],
+    passN: [[0.3, -11.2], [-6.8, -10.0], [-6.575, -8.67], [0.525, -9.87]],   // orthophoto: a narrow stone way along the foot of the north tower, between the two wall walks
     houseWings: [
-      [[-0.4, -11.1], [0.4, -2.8], [-6.0, 2.4], [-11.9, -0.2], [-4.5, -10.4]],
+      [[-0.23, -9.34], [0.4, -2.8], [-6.0, 2.4], [-11.9, -0.2], [-5.98, -8.36]],   // (its north eave stops short of the north tower: see passN)
       [[-6.0, 2.4], [-2.0, 6.6], [-3.5, 9.4], [-4.5, 12.9], [-12.7, 7.0], [-11.9, -0.2]]   // corner left to the turret
     ],
     court: [[0.4, -2.8], [7.9, -9.1], [11.0, -8.3], [13.3, -7.2], [13.8, -6.9], [16.8, 1.8], [6.6, 11.9], [2.9, 11.6], [-0.6, 8.1], [-6.0, 2.4]],
@@ -938,6 +939,7 @@
 
     // residential ranges (two storeys) with green-framed windows
     extrude('stone3', DATA.house, BASE, Hs.house);
+    extrude('stone2', DATA.passN, Hs.house - 0.4, Hs.walk);   // the narrow way past the north tower, level with the wall walks
     const houseEdges = edgesOf(DATA.house);
     houseEdges.forEach(e => {
       if (e.kind === 'court' && Math.abs(e.L - 7.85) < 0.3) {   // facade facing the keep (photo from the wall walk)

@@ -51,7 +51,7 @@
 .trr button:focus-visible{outline:3px solid #1f9d55;outline-offset:2px}`;
 
   let root, cv, cx, el = {}, lang = 'es', onClose = null, raf = 0, lastT = 0, wallImg = null;
-  let st = 'intro', wave = 0, toSpawn = 0, spawnT = 0, lives = 5, score = 0, px = W / 2, target = null, queued = false, cool = 0, hurtT = 0, banner = '', bannerT = 0, shake = 0;
+  let st = 'intro', wave = 0, toSpawn = 0, spawnT = 0, lives = 5, score = 0, px = W / 2, face = 0, faceT = 0, walkPh = 0, throwT = 0, target = null, queued = false, cool = 0, hurtT = 0, banner = '', bannerT = 0, shake = 0;
   let climbers = [], apples = [], stones = [], slingers = [], bits = [];
   const keys = new Set(), hold = { l: false, r: false, t: false };
 
@@ -135,7 +135,7 @@
   }
   function throwApple() {
     if (st !== 'play' || cool > 0) return;
-    apples.push({ x: px + 10, y: WALK - 30, vx: 0, vy: 80, r: 0 }); cool = 0.3;
+    apples.push({ x: px + (face || 1) * 12, y: WALK - 34, vx: 0, vy: 80, r: 0 }); cool = 0.3; throwT = 0.28;
   }
   const behindMerlon = x => MER.some(([a, b]) => x > a + 4 && x < b - 4);
   function hit() { if (hurtT > 0) return; lives--; hurtT = 1.3; shake = 0.35; if (lives <= 0) end(false); }
@@ -148,7 +148,9 @@
     // the defender
     let mv = (keys.has('ArrowRight') || keys.has('d') || hold.r ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('a') || hold.l ? 1 : 0);
     if (target !== null && !mv) { const d = target - px; if (Math.abs(d) < 6) { target = null; if (queued) { queued = false; throwApple(); } } else mv = Math.sign(d); }
-    px = Math.max(30, Math.min(W - 30, px + mv * 330 * dt));
+    const ox = px; px = Math.max(30, Math.min(W - 30, px + mv * 330 * dt));
+    if (px !== ox) { face = Math.sign(px - ox); faceT = 0.7; walkPh += dt * 14; } else if ((faceT -= dt) <= 0) face = 0;   // walking: in profile, the way he goes; standing a while: facing out
+    throwT = Math.max(0, throwT - dt);
     if (hold.t) throwApple();
     // the wave
     if (toSpawn > 0 && (spawnT -= dt) <= 0) { if (spawn()) toSpawn--; spawnT = WAVES[wave].gap * (0.6 + Math.random() * 0.8); }
@@ -195,6 +197,53 @@
     g.fillStyle = '#e2b48c'; g.beginPath(); g.arc(x, y - 42, 8, 0, 7); g.fill();
     g.fillStyle = hood; g.beginPath(); g.arc(x, y - 44, 9, Math.PI, 0); g.fill();
   }
+  // the defender: a quilted red gambeson, a leather belt, an iron kettle hat with a broad brim, the apple basket
+  // on his hip. Walking he is seen in profile, the way he goes, his arms swinging and his step bobbing; standing
+  // a while he turns to face out; throwing, his arm comes up over the parapet. headOnly: just the head (it is
+  // drawn again over the merlons when he stands in a crenel)
+  function defender(g, headOnly) {
+    const x = px, f = face, bob = f ? Math.abs(Math.sin(walkPh)) * -2 : 0, y = WALK + bob, sw = f ? Math.sin(walkPh) : 0, thr = throwT > 0 ? throwT / 0.28 : 0;
+    const hy = y - 52, skin = '#e4b48b', iron = '#5d6366';
+    if (!headOnly) {
+      // the basket, on the hip behind him (or on his left, facing out)
+      const bx = x - (f || -1) * 17, by = y - 22;
+      g.fillStyle = '#b08848'; g.beginPath(); g.moveTo(bx - 11, by - 6); g.lineTo(bx + 11, by - 6); g.lineTo(bx + 8, by + 8); g.lineTo(bx - 8, by + 8); g.closePath(); g.fill();
+      g.strokeStyle = '#7a5a2a'; g.lineWidth = 1; for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(bx - 10, by - 2 + k * 3.5); g.lineTo(bx + 10, by - 2 + k * 3.5); g.stroke(); }
+      g.fillStyle = '#d33a2c'; for (const [ax, ay] of [[-5, -8], [1, -9], [6, -7]]) { g.beginPath(); g.arc(bx + ax, by + ay, 3.6, 0, 7); g.fill(); }
+      // the body: wider at the shoulders, the gambeson's quilting, the belt
+      const sh = f ? 10 : 14, wa = f ? 9 : 11;
+      g.fillStyle = '#8f2a1c'; g.beginPath(); g.moveTo(x - sh, y - 42); g.lineTo(x + sh, y - 42); g.lineTo(x + wa, y - 2); g.lineTo(x - wa, y - 2); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(40,10,6,.35)'; g.lineWidth = 1;
+      for (let k = 1; k < 4; k++) { const yy = y - 42 + k * 10; g.beginPath(); g.moveTo(x - sh + k * 0.8, yy); g.lineTo(x + sh - k * 0.8, yy); g.stroke(); }
+      if (!f) { g.beginPath(); g.moveTo(x, y - 42); g.lineTo(x, y - 2); g.stroke(); }
+      g.fillStyle = '#4a2e18'; g.fillRect(x - wa - 0.5, y - 14, wa * 2 + 1, 4); g.fillStyle = '#c9a54a'; g.fillRect(x - 2 + f * 3, y - 14, 4, 4);
+      // the arms: swinging as he walks; the throwing one raised
+      g.lineCap = 'round'; g.lineWidth = 6;
+      const arm = (sx, ex, ey, hand) => { g.strokeStyle = '#7a2216'; g.beginPath(); g.moveTo(sx, y - 39); g.lineTo(ex, ey); g.stroke(); if (hand) { g.fillStyle = skin; g.beginPath(); g.arc(ex, ey, 3.2, 0, 7); g.fill(); } };
+      if (f) {
+        arm(x - f * 3, x - f * 3 - sw * 7, y - 20, true);                                          // the far arm, behind
+        if (thr) arm(x + f * 3, x + f * (8 + 6 * thr), y - 44 - 20 * thr, true);                  // up and over
+        else arm(x + f * 3, x + f * 3 + sw * 7, y - 20, true);
+      } else {
+        arm(x - 12, x - 15, y - 18, true);
+        if (thr) arm(x + 12, x + 16, y - 60 * thr - 4, true); else arm(x + 12, x + 15, y - 18, true);
+      }
+      if (thr) { g.fillStyle = '#d33a2c'; g.beginPath(); g.arc(x + (f || 1) * (10 + 6 * thr), y - 48 - 20 * thr, 4, 0, 7); g.fill(); }
+    }
+    // the head: neck, face, the kettle hat
+    g.fillStyle = skin; g.fillRect(x - 3, hy + 6, 6, 6);
+    g.beginPath(); g.ellipse(x + f * 1.5, hy, 8.5, 9.5, 0, 0, 7); g.fill();
+    if (f) { g.beginPath(); g.moveTo(x + f * 8, hy - 1); g.lineTo(x + f * 11.5, hy + 3); g.lineTo(x + f * 8, hy + 4); g.fill();    // the nose, in profile
+      g.fillStyle = '#2a1d14'; g.beginPath(); g.arc(x + f * 5, hy - 1, 1.3, 0, 7); g.fill();
+      g.fillStyle = '#6b4a2a'; g.beginPath(); g.ellipse(x + f * 2, hy + 7, 6, 3, 0, 0, Math.PI); g.fill(); }                       // the beard
+    else { g.fillStyle = '#2a1d14'; g.beginPath(); g.arc(x - 3.2, hy - 1, 1.3, 0, 7); g.arc(x + 3.2, hy - 1, 1.3, 0, 7); g.fill();
+      g.fillStyle = '#6b4a2a'; g.beginPath(); g.ellipse(x, hy + 6.5, 7, 3.5, 0, 0, Math.PI); g.fill();
+      g.strokeStyle = '#8a5a3a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 2.5, hy + 4); g.lineTo(x + 2.5, hy + 4); g.stroke(); }
+    g.fillStyle = iron; g.beginPath(); g.arc(x, hy - 4, 9.5, Math.PI, 0); g.fill();                                     // the hat's crown
+    g.beginPath(); g.ellipse(x, hy - 4, 15, 3.2, 0, 0, 7); g.fill();                                                       // and its brim
+    g.fillStyle = 'rgba(255,255,255,.28)'; g.beginPath(); g.ellipse(x - 3, hy - 10, 3.5, 2, -0.5, 0, 7); g.fill();
+    g.fillStyle = '#7a8184'; g.fillRect(x - 0.8, hy - 13.5, 1.6, 9.5);                                                    // the ridge
+  }
   function draw() {
     const g = cx, t = TX[lang];
     g.save(); if (shake) g.translate((Math.random() - 0.5) * 10 * shake / 0.35, (Math.random() - 0.5) * 6 * shake / 0.35);
@@ -216,20 +265,14 @@
       const a = s.wind, hx = s.x + 10, hy = GROUND - 38; g.strokeStyle = '#3b2a17'; g.lineWidth = 2;
       g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.cos(a) * 16, hy + Math.sin(a) * 16); g.stroke();
     }
-    // the defender, behind the parapet: only head and shoulders show over the wall walk's edge
-    if (!(hurtT > 0 && Math.floor(hurtT * 10) % 2)) {
-      g.fillStyle = '#8a2418'; g.fillRect(px - 12, WALK - 42, 24, 40);
-      g.fillStyle = '#e2b48c'; g.beginPath(); g.arc(px, WALK - 50, 10, 0, 7); g.fill();
-      g.fillStyle = '#5a5f62'; g.beginPath(); g.arc(px, WALK - 53, 11, Math.PI, 0); g.fill();   // an iron cap
-      g.fillStyle = '#c9a05a'; g.beginPath(); g.ellipse(px + 18, WALK - 24, 10, 7, 0, 0, 7); g.fill();   // the apple basket
-      g.fillStyle = '#d33a2c'; g.beginPath(); g.arc(px + 15, WALK - 30, 4, 0, 7); g.arc(px + 21, WALK - 30, 4, 0, 7); g.fill();
-    }
+    // the defender, behind the parapet: only his upper half shows over the wall walk's edge
+    if (!(hurtT > 0 && Math.floor(hurtT * 10) % 2)) defender(g, false);
     // the merlons, in front of the defender
     for (const [a, b] of MER) { g.fillStyle = '#b3ada2'; g.fillRect(a, 44, b - a, 62); g.fillStyle = '#c4beb2'; g.fillRect(a - 3, 40, b - a + 6, 7); g.strokeStyle = 'rgba(60,55,45,.35)'; g.lineWidth = 1; g.strokeRect(a + 0.5, 47.5, b - a - 1, 57); }
     g.fillStyle = '#9f998d'; g.fillRect(0, 100, W, 8);
     // where you are: a gold marker over your head, and your head over the parapet whenever you stand in a crenel
     if (st === 'play' || st === 'intro') {
-      if (!behindMerlon(px) && !(hurtT > 0 && Math.floor(hurtT * 10) % 2)) { g.fillStyle = '#e2b48c'; g.beginPath(); g.arc(px, WALK - 50, 10, 0, 7); g.fill(); g.fillStyle = '#5a5f62'; g.beginPath(); g.arc(px, WALK - 53, 11, Math.PI, 0); g.fill(); }
+      if (!behindMerlon(px) && !(hurtT > 0 && Math.floor(hurtT * 10) % 2)) defender(g, true);
       g.fillStyle = '#e8b33a'; g.beginPath(); g.moveTo(px - 10, 14); g.lineTo(px + 10, 14); g.lineTo(px, 28); g.fill();
     }
     // apples, stones, bits

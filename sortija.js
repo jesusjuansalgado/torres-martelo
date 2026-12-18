@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const W = 960, H = 540, GY = 452, HX = 230, REACH = 175;          // canvas, ground line, the horse's place on screen, lance reach ahead
-  const V0 = 250, VMAX = 640, ACC = 8;                                // gallop speed (px/s): start, top, gain a second
+  const V0 = 250, VMAX = 640, ACC = 8;                                // gallop speed (px/s): start, gain a second; VMAX only fills the pace gauge: the pace has no top, it keeps rising
   const FH = 56;                                                       // a fence's height above the hooves
   const TX = {
     es: { title: 'La sortija', sub: 'Ensarta anillas y salta vallas al galope',
@@ -184,13 +184,13 @@
       return;
     }
     if (st !== 'ride') return;
-    rideT += dt; speed = Math.min(VMAX, V0 + ACC * rideT);
+    rideT += dt; speed = V0 + ACC * rideT;
     const mv = (keys.has('ArrowDown') || keys.has('s') || hold.d ? 1 : 0) - (keys.has('ArrowUp') || keys.has('w') || hold.u ? 1 : 0);
     lv = mv ? lv + mv * 1100 * dt : lv * Math.exp(-dt * 12); lv = Math.max(-260, Math.min(260, lv)); lance = clampL(lance + lv * dt);
     if (lance === 170 || lance === 360) lv = 0;
     wx += speed * dt;
     if (jy > 0) { jv -= 1500 * dt; jy += jv * dt; if (jy <= 0) { jy = 0; jv = 0; for (let k = 0; k < 10; k++) fx.push({ x: HX - 40 + Math.random() * 90, y: GY + 18, vx: -speed * (0.3 + Math.random() * 0.4), vy: -30 - Math.random() * 50, life: 0.8, c: 'rgba(200,175,130,.6)', r: 6 + Math.random() * 8, g: -10, dust: true }); } }
-    else gal += dt * speed / 26;
+    else gal += dt * (Math.min(speed, VMAX) + Math.max(0, speed - VMAX) * 0.45) / 26;   // past a hard gallop the stride lengthens more than the legs quicken
     if (jy <= 0 && Math.floor(gal / Math.PI) !== lastStep) { lastStep = Math.floor(gal / Math.PI); for (let k = 0; k < 5; k++) fx.push({ x: HX - 30 + Math.random() * 70, y: GY + 18, vx: -speed * (0.4 + Math.random() * 0.4), vy: -20 - Math.random() * 40, life: 0.8, c: 'rgba(200,175,130,.55)', r: 5 + Math.random() * 7, g: -10, dust: true }); }
     spawn();
     const tx = HX + REACH;
@@ -401,8 +401,8 @@
     g.fillStyle = 'rgba(239,232,218,.92)'; rr(12, 12, 600, 36, 10); g.fill(); g.strokeStyle = '#8a6a3a'; g.lineWidth = 2; g.stroke();
     g.fillStyle = '#3b2a17'; g.font = '700 19px "Alegreya Sans",sans-serif';
     g.fillText(t.dist(meters()) + '   ' + t.rings(total) + '   ' + t.score(score + (st === 'ride' ? meters() : 0)) + '   ' + t.best(best), 26, 37);
-    if (st === 'ride') { const k = (speed - V0) / (VMAX - V0); g.fillStyle = 'rgba(239,232,218,.92)'; rr(W - 150, 12, 136, 36, 10); g.fill(); g.strokeStyle = '#8a6a3a'; g.stroke();   // the pace
-      for (let i = 0; i < 8; i++) { g.fillStyle = i / 8 < k ? `hsl(${45 - i * 6},85%,${48 - i * 2}%)` : 'rgba(90,70,40,.2)'; g.fillRect(W - 140 + i * 15, 38 - 4 - i * 2.4, 11, 4 + i * 2.4); } }
+    if (st === 'ride') { const k = (speed - V0) / (VMAX - V0), hot = k > 1 && Math.sin(time * (6 + k * 4)) > 0;   // past the gauge's end: it flickers g.fillStyle = 'rgba(239,232,218,.92)'; rr(W - 150, 12, 136, 36, 10); g.fill(); g.strokeStyle = '#8a6a3a'; g.stroke();   // the pace
+      for (let i = 0; i < 8; i++) { g.fillStyle = i / 8 < k ? (hot ? `hsl(${10 - i},95%,${58 - i * 2}%)` : `hsl(${45 - i * 6},85%,${48 - i * 2}%)`) : 'rgba(90,70,40,.2)'; g.fillRect(W - 140 + i * 15, 38 - 4 - i * 2.4, 11, 4 + i * 2.4); } }
     let m = msgT > 0 ? msg : ''; if (st === 'intro') m = t.title; if (st === 'end') m = t.end(meters(), total, score) + (newBest ? ' · ' + t.record : '');
     if (m) { g.font = '700 26px "Alegreya SC","Alegreya Sans",serif'; const w = g.measureText(m).width;
       g.fillStyle = 'rgba(139,36,24,.92)'; rr(W / 2 - w / 2 - 26, 200, w + 52, 50, 12); g.fill(); g.strokeStyle = '#e7c66a'; g.lineWidth = 3; g.stroke();

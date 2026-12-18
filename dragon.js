@@ -2,12 +2,12 @@
 // no shortage of serpents and dragons, and this one is hungry: you steer it across the castle's meadows on a grid
 // and it eats cows, sheep, hens and knights, its tail growing with every bite. Walls, oaks, granaries, towers and
 // its own tail are to be avoided; knights are best taken from the side or behind, for head on their lance hurts.
-// Its breath roasts whatever is just ahead. Five fields. Opened from a door in Explore: Dragon.open({ lang, onClose }).
+// Its breath roasts whatever is just ahead. Ten fields. Opened from a door in Explore: Dragon.open({ lang, onClose }).
 (function () {
   'use strict';
   const W = 960, H = 540, C = 30, COLS = 30, ROWS = 15, OX = 30, OY = 66, TOP = 40;   // canvas, cell, grid, field corner, timber board
   const SX = 6, SY = 7;                                                // where the dragon starts each field, heading east
-  const GOALS = [8, 10, 12, 14, 16];                                   // bites to clear each field
+  const GOALS = [8, 10, 12, 14, 16, 16, 18, 18, 20, 22];                                   // bites to clear each field
   // the fields: '#' a dry-stone wall, 'T' an oak, 'H' a granary (hórreo, a run along a row), 'K' a tower (2x2), '.' grass
   const LEVELS = [
     { name: { es: 'El prado', gl: 'O prado', en: 'The meadow' }, pop: 4, mix: { cow: 3, sheep: 3, hen: 2 }, map: [
@@ -89,7 +89,87 @@
       '..............................',
       '..KK....##############....KK..',
       '..KK......................KK..',
-      '..............................'] }
+      '..............................'] },
+    { name: { es: 'El robledal', gl: 'A carballeira', en: 'The oak wood' }, pop: 6, mix: { cow: 2, sheep: 3, hen: 3, knight: 3 }, map: [
+      '..............................',
+      '..T......T.......T......T.....',
+      '..............................',
+      '......T.......T.......T....T..',
+      '..............................',
+      '..T.......T.........T.........',
+      '..............................',
+      '................T.......T.....',
+      '..............................',
+      '..T.......T.........T......T..',
+      '..............................',
+      '......T.......T.......T.......',
+      '..............................',
+      '..T......T.......T......T.....',
+      '..............................'] },
+    { name: { es: 'El laberinto', gl: 'O labirinto', en: 'The maze' }, pop: 6, mix: { cow: 2, sheep: 2, hen: 3, knight: 4 }, map: [
+      '..............................',
+      '..########....######....####..',
+      '..#......................#....',
+      '..#....####......####....#....',
+      '.......#..............#.......',
+      '.......#..............#.......',
+      '..............................',
+      '..............................',
+      '..............................',
+      '.......#..............#.......',
+      '.......#..............#.......',
+      '..#....####......####....#....',
+      '..#......................#....',
+      '..########....######....####..',
+      '..............................'] },
+    { name: { es: 'La aldea', gl: 'A aldea', en: 'The village' }, pop: 7, mix: { cow: 2, sheep: 2, hen: 3, knight: 4 }, map: [
+      '..............................',
+      '...HHHH.....HHHH.....HHHH.....',
+      '..............................',
+      '..............................',
+      '..T.....#.........#.......T...',
+      '........#.........#...........',
+      '........#.........#...........',
+      '..............................',
+      '..............................',
+      '...........KK........KK.......',
+      '...........KK........KK.......',
+      '..............................',
+      '.....HHHH.........HHHH........',
+      '..............................',
+      '..............................'] },
+    { name: { es: 'Las murallas', gl: 'As murallas', en: 'The ramparts' }, pop: 7, mix: { cow: 1, sheep: 2, hen: 3, knight: 5 }, map: [
+      '..............................',
+      '..KK......................KK..',
+      '..KK######.......#########KK..',
+      '...#......................#...',
+      '...#.....##########.......#...',
+      '...#.....#................#...',
+      '...#.....#................#...',
+      '..............................',
+      '...#.....#......KK........#...',
+      '...#.....#......KK........#...',
+      '...#.....##########.......#...',
+      '...#......................#...',
+      '..KK######.......#########KK..',
+      '..KK......................KK..',
+      '..............................'] },
+    { name: { es: 'El castillo de Vimianzo', gl: 'O castelo de Vimianzo', en: 'Vimianzo castle' }, pop: 8, mix: { cow: 1, sheep: 2, hen: 3, knight: 6 }, map: [
+      '..............................',
+      '..............................',
+      '....KK..##########..KK........',
+      '....KK..............KK........',
+      '....#................#........',
+      '....#....HHHH........#...T....',
+      '....#................#........',
+      '..............................',
+      '....#................#........',
+      '....#.....###........#...T....',
+      '....#................#........',
+      '....KK..............KK........',
+      '....KK..##########..KK........',
+      '..............................',
+      '..T......T.........T......T...'] }
   ];
   // what there is to eat: points, how much it adds to the tail, how often it may take a step and how likely it does
   const FOOD = {
@@ -100,21 +180,21 @@
     es: { title: 'El dragón glotón', sub: 'Cómete todo lo que pilles en el prado',
       intro: 'Un juego imaginado. En las leyendas de Galicia no faltan serpientes y dragones, y este tiene mucha hambre. Guíalo por los prados del castillo y cómete vacas, ovejas, gallinas y caballeros: con cada bocado la cola se le alarga. No choques con los muros, los árboles ni con tu propia cola. A los caballeros, mejor de lado o por detrás: de frente te pinchan con la lanza. Con el fuego 🔥 asas lo que tengas delante (hasta 3 casillas) y ya no se mueve. Si aparece un cofre, ¡corre!',
       keys: '← ↑ ↓ → o WASD para girar · Espacio para echar fuego · en el móvil, desliza el dedo o usa el mando',
-      start: 'Empezar', again: 'Jugar otra vez', close: 'Cerrar', level: n => `Nivel ${n}/5`, score: n => `Puntos: ${n}`, eaten: (a, b) => `Bocados: ${a}/${b}`,
+      start: 'Empezar', again: 'Jugar otra vez', close: 'Cerrar', level: n => `Nivel ${n}/${LEVELS.length}`, score: n => `Puntos: ${n}`, eaten: (a, b) => `Bocados: ${a}/${b}`,
       crash: '¡Ay! Te has dado un golpe.', bit: '¡Te has mordido la cola!', lance: '¡Lanzazo! De frente, no.', roast: '¡Asado!', chest: '¡Un tesoro!',
       win: '¡Qué banquete! El dragón se echa la siesta en la torre.', lose: 'Sin vidas: el dragón vuelve a su cueva con hambre.',
       left: 'Izquierda', up: 'Arriba', down: 'Abajo', right: 'Derecha', fire: 'Fuego' },
     gl: { title: 'O dragón lambón', sub: 'Cómeo todo no prado do castelo',
       intro: 'Un xogo imaxinado. Nas lendas de Galicia non faltan serpes e dragóns, e este ten moita fame. Guíao polos prados do castelo e come vacas, ovellas, galiñas e cabaleiros: con cada bocado o rabo faise máis longo. Non choques cos muros, coas árbores nin co teu propio rabo. Aos cabaleiros, mellor de lado ou por detrás: de fronte pícante coa lanza. Co lume 🔥 asas o que teñas diante (ata 3 casas) e xa non se move. Se aparece un cofre, corre!',
       keys: '← ↑ ↓ → ou WASD para virar · Espazo para botar lume · no móbil, arrastra o dedo ou usa o mando',
-      start: 'Comezar', again: 'Xogar outra vez', close: 'Pechar', level: n => `Nivel ${n}/5`, score: n => `Puntos: ${n}`, eaten: (a, b) => `Bocados: ${a}/${b}`,
+      start: 'Comezar', again: 'Xogar outra vez', close: 'Pechar', level: n => `Nivel ${n}/${LEVELS.length}`, score: n => `Puntos: ${n}`, eaten: (a, b) => `Bocados: ${a}/${b}`,
       crash: 'Ai! Batiches contra algo.', bit: 'Mordiches o rabo!', lance: 'Lanzada! De fronte, non.', roast: 'Asado!', chest: 'Un tesouro!',
       win: 'Que banquete! O dragón durme a sesta na torre.', lose: 'Sen vidas: o dragón volve á súa cova con fame.',
       left: 'Esquerda', up: 'Arriba', down: 'Abaixo', right: 'Dereita', fire: 'Lume' },
     en: { title: 'The greedy dragon', sub: 'Eat everything in the meadow',
       intro: 'An imagined game. Galician legends have no shortage of serpents and dragons, and this one is very hungry. Steer it across the castle meadows and eat cows, sheep, hens and knights: every bite makes its tail longer. Do not crash into the walls, the trees or your own tail. Take the knights from the side or from behind: head on, their lance will prick you. Your fire 🔥 roasts whatever is just ahead (up to 3 squares) and it stops moving. If a chest appears, hurry!',
       keys: '← ↑ ↓ → or WASD to turn · Space to breathe fire · on a phone, swipe or use the stick',
-      start: 'Start', again: 'Play again', close: 'Close', level: n => `Level ${n}/5`, score: n => `Score: ${n}`, eaten: (a, b) => `Bites: ${a}/${b}`,
+      start: 'Start', again: 'Play again', close: 'Close', level: n => `Level ${n}/${LEVELS.length}`, score: n => `Score: ${n}`, eaten: (a, b) => `Bites: ${a}/${b}`,
       crash: 'Ouch! You hit something.', bit: 'You bit your own tail!', lance: 'A lance! Not head on.', roast: 'Roasted!', chest: 'Treasure!',
       win: 'What a feast! The dragon takes a nap on the tower.', lose: 'Out of lives: the dragon goes back to its cave, still hungry.',
       left: 'Left', up: 'Up', down: 'Down', right: 'Right', fire: 'Fire' }
@@ -297,7 +377,7 @@
     dir = [1, 0]; pdir = [1, 0]; queue = []; grow = 0; acc = 0; dead = 0;
     mobs = mobs.filter(m => !(m.y === SY && m.x <= SX + 6) && !(m.k === 'knight' && m.y === SY));   // clear the runway
   }
-  const stepT = () => Math.max(0.075, 0.19 - level * 0.016 - (segs.length - 4) * 0.0022);
+  const stepT = () => Math.max(0.075, 0.19 - Math.min(level, 5) * 0.016 - Math.max(0, level - 5) * 0.006 - (segs.length - 4) * 0.0022);   // quicker each field, gently after the fifth
   function turn(d) {
     if (st !== 'play' || dead > 0) return;
     const last = queue.length ? queue[queue.length - 1] : dir;
@@ -561,7 +641,7 @@
     g.globalAlpha = 1; g.textAlign = 'left'; g.restore();
     // the board across the top: field, score, bites; lives and the fire gauge on the right
     g.fillStyle = '#f3efe6'; g.font = '700 19px "Alegreya Sans",sans-serif';
-    const lv = Math.min(level, 4);
+    const lv = Math.min(level, LEVELS.length - 1);
     g.fillText(t.level(lv + 1) + ' · ' + LEVELS[lv].name[lang] + '    ' + t.score(score) + '    ' + t.eaten(Math.min(eaten, GOALS[lv]), GOALS[lv]), 22, 27);
     g.font = '22px sans-serif'; for (let i = 0; i < 3; i++) { g.fillStyle = i < lives ? '#e0533a' : '#00000040'; g.fillText('♥', W - 150 + i * 24, 29); }
     flameIcon(g, W - 32, 21, st === 'play' ? 1 - cool / 1.6 : 1);

@@ -8,22 +8,72 @@
   const TS = 40, OX = 20, OY = 10, W = 960, H = 540;
   // the maze, built from its left half (11 columns) + the middle column, mirrored. # wall, . grass, o clover,
   // - barn door (farmers only), B barn, ' ' bare ground
-  const HALF = [
-    ['###########', '#'],
-    ['#o.........', '#'],
-    ['#.###.####.', '#'],
-    ['#..........', '.'],
-    ['#.###.#.###', '-'],
-    ['#.....#.#BB', 'B'],
-    ['###.#.#.###', '#'],
-    ['#...#......', '.'],
-    ['#.#.###.###', '#'],
-    ['#.#.....#..', ' '],
-    ['#.###.#.#.#', '#'],
-    ['#o....#....', '.'],
-    ['###########', '#']
+  // one maze for each meadow, in turn (the fifth is the first again, and so on); every one keeps the barn, its door, the
+  // cow's starting square and a clover in each corner in the same places
+  const HALVES = [
+    [
+      ['###########', '#'],
+      ['#o.........', '#'],
+      ['#.###.####.', '#'],
+      ['#..........', '.'],
+      ['#.###.#.###', '-'],
+      ['#.....#.#BB', 'B'],
+      ['###.#.#.###', '#'],
+      ['#...#......', '.'],
+      ['#.#.###.###', '#'],
+      ['#.#.....#..', ' '],
+      ['#.###.#.#.#', '#'],
+      ['#o....#....', '.'],
+      ['###########', '#']
+    ],
+    [
+      ['###########', '#'],
+      ['#o...#.....', '.'],
+      ['#.##.#.###.', '#'],
+      ['#..........', '.'],
+      ['##.#.##.###', '-'],
+      ['#..#..#.#BB', 'B'],
+      ['#.##..#.###', '#'],
+      ['#....#.....', '.'],
+      ['#.##.#.#.##', '#'],
+      ['#..#...#...', ' '],
+      ['#..#.###.#.', '#'],
+      ['#o.........', '.'],
+      ['###########', '#']
+    ],
+    [
+      ['###########', '#'],
+      ['#o.........', '#'],
+      ['#.#.#.###..', '#'],
+      ['#.#.#......', '.'],
+      ['#...#.#.###', '-'],
+      ['###.#.#.#BB', 'B'],
+      ['#...#.#.###', '#'],
+      ['#.###.#....', '.'],
+      ['#.....#.##.', '#'],
+      ['#.#.....#..', ' '],
+      ['#.#.#.#.#.#', '#'],
+      ['#o..#......', '.'],
+      ['###########', '#']
+    ],
+    [
+      ['###########', '#'],
+      ['#o..#......', '#'],
+      ['#.#.#.##.#.', '#'],
+      ['#.#........', '.'],
+      ['#.#.#.#.###', '-'],
+      ['#...#.#.#BB', 'B'],
+      ['#.###.#.###', '#'],
+      ['#.....#....', '.'],
+      ['###.#.#.#.#', '#'],
+      ['#...#...#..', ' '],
+      ['#.#.#.#.#.#', '#'],
+      ['#o..#......', '.'],
+      ['###########', '#']
+    ]
   ];
-  const MAP = HALF.map(([l, m]) => (l + m + l.split('').reverse().join('')).split(''));
+  const mazeOf = n => HALVES[n % HALVES.length].map(([l, m]) => (l + m + l.split('').reverse().join('')).split(''));
+  let MAP = mazeOf(0);
   const COLS = MAP[0].length, ROWS = MAP.length, START = [11, 9], DOOR = [11, 4], OUT = [11, 3];
   const BARN = [[10, 5], [11, 5], [12, 5], [11, 5]];
   const TX = {
@@ -131,6 +181,7 @@
   const mover = (c, r) => ({ from: [c, r], to: [c, r], t: 1, dir: [0, 0] });
   const pos = m => [m.from[0] + (m.to[0] - m.from[0]) * Math.min(1, m.t), m.from[1] + (m.to[1] - m.from[1]) * Math.min(1, m.t)];
   function newMeadow() {
+    MAP = mazeOf(lvl - 1); bg = makeBg();   // a new maze each meadow
     grid = MAP.map(r => r.slice()); left = 0;
     for (const r of grid) for (const ch of r) if (ch === '.' || ch === 'o') left++;
     grid[START[1]][START[0]] = ' '; left -= 0;
@@ -319,12 +370,12 @@
   function open(o = {}) {
     if (!root) build();
     lang = TX[o.lang] ? o.lang : 'es'; onClose = o.onClose || null;
-    st = 'intro'; grid = MAP.map(r => r.slice()); cow = null; farmers = []; score = 0; lives = 3; lvl = 1; moo = 0;
+    st = 'intro'; MAP = mazeOf(0); if (bg) bg = makeBg(); grid = MAP.map(r => r.slice()); cow = null; farmers = []; score = 0; lives = 3; lvl = 1; moo = 0;
     root.hidden = false; el['.go'].hidden = false; texts(); if (window.Mando) Mando.enter(root, lang);
     lastT = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     el['.go'].focus();
   }
   function close() { held.clear(); if (!root || root.hidden) return; cancelAnimationFrame(raf); if (window.Mando) Mando.exit(root); root.hidden = true; if (onClose) onClose(); }
   function setLang(l) { if (TX[l]) { lang = l; if (root && !root.hidden) texts(); } }
-  window.Vaca = { open, close, setLang, get isOpen() { return !!root && !root.hidden; }, _t: { cow: () => cow && { from: cow.from, to: cow.to, t: cow.t, dir: cow.dir }, state: () => ({ farmers: farmers.map(f => [f.to, +f.wait.toFixed(1), +f.stun.toFixed(1)]), cow: cow && cow.to, time: +time.toFixed(1), score, lives, moo: +moo.toFixed(2), bull: +bull.toFixed(1), fear: farmers.map(f => !!f.fear) }), bull: () => toBull(), MAP, field: (c, r) => { grid = MAP.map(x => x.slice()); return field(c, r); } } };
+  window.Vaca = { open, close, setLang, get isOpen() { return !!root && !root.hidden; }, _t: { get MAP() { return MAP; }, cow: () => cow && { from: cow.from, to: cow.to, t: cow.t, dir: cow.dir }, state: () => ({ farmers: farmers.map(f => [f.to, +f.wait.toFixed(1), +f.stun.toFixed(1)]), cow: cow && cow.to, time: +time.toFixed(1), score, lives, moo: +moo.toFixed(2), bull: +bull.toFixed(1), fear: farmers.map(f => !!f.fear) }), bull: () => toBull(), field: (c, r) => { grid = MAP.map(x => x.slice()); return field(c, r); } } };
 })();
