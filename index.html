@@ -52,6 +52,16 @@ input[type=range]{width:140px;accent-color:var(--acc)}
 .fx{position:absolute;top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:4;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;font-size:22px;line-height:1;border:2px solid #ffffff88;background:#1d282ae6}
 .fx[hidden]{display:none}
 .ftouch .fhud{display:none}
+/* the viewer: the picture twice, side by side, for a phone in a cardboard headset; only a sight in the middle of each eye */
+.fvr{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:4;min-height:44px;padding:0 14px;border-radius:22px;font-size:16px;background:#1d282acc;color:#f3efe6;border:2px solid #fff8}
+.stage:not(.walking) .fvr,.stage.vr .fvr{display:none}
+.stage.vr>:not(canvas):not(.vrui){display:none!important}
+.vrui{position:absolute;inset:0;z-index:6;pointer-events:none}.vrui[hidden]{display:none}
+.vret{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:conic-gradient(#f3c40f calc(var(--p,0)*1turn),#0000 0);box-shadow:0 0 0 2px #fffc,0 0 4px 2px #0006}
+.vret:first-child{left:25%}.vret:nth-child(2){left:75%}
+.vrui.go .vret{box-shadow:0 0 0 3px #3fd16b,0 0 4px 2px #0006}
+.vrx{position:absolute;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:auto;min-height:40px;padding:0 14px;border-radius:20px;background:#1d282acc;color:#f3efe6;border:2px solid #fff8;font-size:15px}
+.vrmsg{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);width:min(86%,520px);margin:0;padding:10px 14px;border-radius:10px;background:#1d282ad9;color:#f3efe6;font-size:15px;line-height:1.35;text-align:center}
 .ftouch .fhint{max-width:calc(100% - 124px)}
 .ftouch #joyz{bottom:0}   /* with the bottom bar gone, the thumb-stick may use the whole lower left */
 .fjump{position:absolute;right:22px;bottom:96px;width:72px;height:72px;border-radius:50%;font-size:30px;z-index:3;touch-action:none}.fjump[hidden]{display:none}
@@ -127,6 +137,8 @@ a{color:var(--acc)}
   <button class="fbal" id="fGame" hidden>🎲</button>
   <div class="fpanel" id="fPanel" role="region" hidden></div>
   <div class="fhurt" id="fHurt" aria-hidden="true"></div>
+  <button class="fvr" id="vrBtn">👓 <span id="vrBtnT">Visor 3D</span></button>
+  <div class="vrui" id="vrUi" hidden><i class="vret"></i><i class="vret"></i><button class="vrx" id="vrX">✕ 👓</button><p class="vrmsg" id="vrMsg" hidden></p></div>
   <div class="bar">
     <button id="free" data-t="free">Explorar</button>
     <button id="walk" data-t="walk">Paseo a pie</button>
@@ -981,6 +993,7 @@ async function startWalk() {
   wPause.focus();
 }
 function endWalk() {
+  vrOff();
   if (window.Mando && Mando.fs) Mando.fs(false, 'walk');
   if (!walk) return;
   if (synth) synth.cancel();
@@ -1343,7 +1356,7 @@ function balPanel() {                                         // just the height
   fPanel.setAttribute('aria-label', UIT[tourLang].bp.title); fPanel.innerHTML = '<span class="fwind" id="fWindB"><i id="fWind">↑</i><span id="fWs"></span></span>🎈 <span id="fAlt"></span>';
 }
 function stepBal(f, dt, now) {
-  let fw = (keys.has('w') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('s') || keys.has('ArrowDown') ? 1 : 0) + f.jv[1];
+  let fw = (keys.has('w') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('s') || keys.has('ArrowDown') ? 1 : 0) + f.jv[1] + (vr.on && vr.go ? 0.75 : 0);
   let st = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0) + f.jv[0];
   const l = Math.hypot(fw, st); if (l > 1) { fw /= l; st /= l; }
   const up = keys.has(' ') || f.burnBtn, down = !up && (keys.has('f') || f.ventBtn);
@@ -1436,6 +1449,7 @@ async function startFree() {
 }
 addEventListener('popstate', () => { if (free) endFree(true); });
 function endFree(fromBack) {
+  vrOff();
   if (fromBack !== true && history.state && history.state.vimFree) { try { history.back(); } catch (e) {} }
   symEnd();
   if (window.Mando && Mando.fs) Mando.fs(false, 'free');
@@ -1748,7 +1762,7 @@ function stepFree() {
   const turn = (keys.has('ArrowLeft') || keys.has('q') ? 1 : 0) - (keys.has('ArrowRight') || keys.has('e') ? 1 : 0);
   f.yaw += turn * 1.6 * dt;
   if (f.bal) return stepBal(f, dt, now);
-  let fw = (keys.has('w') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('s') || keys.has('ArrowDown') ? 1 : 0) + f.jv[1];
+  let fw = (keys.has('w') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('s') || keys.has('ArrowDown') ? 1 : 0) + f.jv[1] + (vr.on && vr.go ? 0.75 : 0);
   let st = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0) + f.jv[0];
   const l = Math.hypot(fw, st); if (l > 1) { fw /= l; st /= l; }
   f.stun = Math.max(0, f.stun - dt); f.hurt = Math.max(0, f.hurt - dt * 0.9);
@@ -1930,7 +1944,7 @@ function linkMatrix(A, B) {
 const portalCam = new THREE.PerspectiveCamera(); portalCam.matrixAutoUpdate = false;
 function portalPass() {
   // (not from the balloon: up there you can be on the room side of a window without being in the room at all)
-  if (!(free || walk) || (free && free.bal)) { if (wins) wins.forEach(w => (w.m.visible = false)); return; }
+  if (!(free || walk) || (free && free.bal) || vr.on) { if (wins) wins.forEach(w => (w.m.visible = false)); return; }
   if (!wins) setupWins();
   cam.updateMatrixWorld(); portalM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); portalFr.setFromProjectionMatrix(portalM);
   let best = null, bd = 14;
@@ -1988,7 +2002,7 @@ function setLang(l) {
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = UIT[l][el.dataset.t]; });
   document.querySelectorAll('main[data-l]').forEach(m => { m.hidden = m.dataset.l !== l; });
   document.getElementById('iClose').setAttribute('aria-label', UIT[l].iclose); cv.setAttribute('aria-label', UIT[l].canvas);
-  fX.setAttribute('aria-label', UIT[l].fexit);
+  fX.setAttribute('aria-label', UIT[l].fexit); vrText();
   if (free && free.bal) { document.querySelector('#fhud [data-t=fhelp]').textContent = '🎈 ' + UIT[l].fbal; balPanel(); }
   for (const id in GAMES) { const g = GAMES[id].mod(); if (g) g.setLang(l); } fGame.textContent = GAMES[gameId].icon + ' ' + GAMES[gameId].play[l];
   if (walk) { wPause.textContent = walk.paused ? UIT[l].resume : UIT[l].pause; if (walk.cap !== undefined && !wCap.hidden) say(walk.cap); }
@@ -1999,6 +2013,118 @@ langSel.addEventListener('change', () => setLang(langSel.value));
 { let l = null; try { l = localStorage.getItem('vimianzo-lang'); } catch (e) {}
   if (!l) l = /^gl/i.test(navigator.language || '') ? 'gl' : /^es/i.test(navigator.language || '') ? 'es' : /^en/i.test(navigator.language || '') ? 'en' : 'es';
   if (l !== 'es' && UIT[l]) setLang(l); }
+
+// ---------- the viewer (👓): for a phone in a cardboard headset, in the walk-through and in Explore. The picture is drawn
+// twice, one for each eye, and the phone's own sensors turn the view with the head. In the walk-through the route
+// carries you and you look about (a tap pauses it); in Explore a tap on the screen (the headset's lever) or a long look
+// at the ground sets you walking the way you look, and the same again stops you ----------
+var vrReady = false;
+const VR_TX = {
+  es: { btn: 'Visor 3D', exit: 'Salir del visor', rot: 'Gira el teléfono y ponlo en el visor.', walk: 'Mira alrededor moviendo la cabeza. Toca la pantalla (o el botón del visor) para pausar.',
+    free: 'Mira alrededor moviendo la cabeza. Para andar hacia donde miras, toca la pantalla (o el botón del visor) o mira al suelo un momento; lo mismo para pararte.',
+    nos: 'Aquí el navegador no deja leer los sensores de movimiento, así que la vista no sigue a la cabeza. Abre la página directamente (jesusjuansalgado.github.io/torres-martelo) en el móvil.' },
+  gl: { btn: 'Visor 3D', exit: 'Saír do visor', rot: 'Xira o teléfono e pono no visor.', walk: 'Mira arredor movendo a cabeza. Toca a pantalla (ou o botón do visor) para pausar.',
+    free: 'Mira arredor movendo a cabeza. Para andar cara a onde miras, toca a pantalla (ou o botón do visor) ou mira ao chan un momento; o mesmo para pararte.',
+    nos: 'Aquí o navegador non deixa ler os sensores de movemento, así que a vista non segue a cabeza. Abre a páxina directamente (jesusjuansalgado.github.io/torres-martelo) no móbil.' },
+  en: { btn: '3D viewer', exit: 'Leave the viewer', rot: 'Turn the phone sideways and put it in the headset.', walk: 'Look around by turning your head. Tap the screen (or the headset\'s button) to pause.',
+    free: 'Look around by turning your head. To walk the way you are looking, tap the screen (or the headset\'s button) or look down at the ground for a moment; the same again to stop.',
+    nos: 'Here the browser will not share the motion sensors, so the view does not follow your head. Open the page itself (jesusjuansalgado.github.io/torres-martelo) on the phone.' }
+};
+const vr = { on: false, go: false, q: null, off: null, dn: 0, armed: true, fov: 66, t0: 0, msgT: 0, tap: null };
+const vrUi = document.getElementById('vrUi'), vrMsg = document.getElementById('vrMsg'), vrRets = vrUi.querySelectorAll('.vret');
+const stereo = new THREE.StereoCamera(); stereo.aspect = 0.5; stereo.eyeSep = 0.064;
+const vrQ = new THREE.Quaternion(), vrQ1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), vrQ0 = new THREE.Quaternion(), vrZ = new THREE.Vector3(0, 0, 1),
+  vrY = new THREE.Vector3(0, 1, 0), vrE = new THREE.Euler(0, 0, 0, 'YXZ'), vrQy = new THREE.Quaternion(), vrSize = new THREE.Vector2();
+function vrOrient(e) {
+  if (e.alpha == null) return;
+  const d = Math.PI / 180, o = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * d;
+  vrE.set(e.beta * d, e.alpha * d, -e.gamma * d, 'YXZ');
+  vrQ.setFromEuler(vrE).multiply(vrQ1).multiply(vrQ0.setFromAxisAngle(vrZ, -o));
+  vr.q = vrQ;
+}
+function vrText() {
+  if (!vrReady) return;   // the saved language is set before this part of the page has run
+  const t = VR_TX[tourLang] || VR_TX.es; document.getElementById('vrBtnT').textContent = t.btn;
+  document.getElementById('vrX').setAttribute('aria-label', t.exit);
+}
+function vrSay(txt, secs) { vrMsg.textContent = txt; vrMsg.hidden = !txt; vr.msgT = secs || 0; }
+async function vrOnOff() {
+  if (vr.on) { vrOff(); return; }
+  if (!(free || walk)) return;
+  // iPhones ask first, and only inside the tap
+  try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+  addEventListener('deviceorientation', vrOrient);
+  Object.assign(vr, { on: true, go: false, q: null, off: null, dn: 0, armed: true, fov: cam.fov, t0: performance.now() });
+  if (free) { free.jv = [0, 0]; free.drag = null; }
+  if (joyStick) joyStick.release();
+  stage.classList.add('vr'); vrUi.hidden = false; vrUi.classList.remove('go');
+  cam.fov = 80; cam.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25)); size();
+  try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); p && p.catch && p.catch(() => {}); } catch (e) {}
+  const t = VR_TX[tourLang] || VR_TX.es; vrSay((innerHeight > innerWidth ? t.rot + ' ' : '') + (walk ? t.walk : t.free), 9);
+}
+function vrOff() {
+  if (!vr.on) return;
+  removeEventListener('deviceorientation', vrOrient);
+  vr.on = false; vr.go = false; vr.q = null; stage.classList.remove('vr'); vrUi.hidden = true; vrSay('');
+  cam.fov = vr.fov; cam.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 700 ? 1.25 : 2)); size();
+  if (walk) { walk.yaw = 0; walk.pitch = 0; }
+  try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {}
+  document.getElementById('vrBtn').focus();
+}
+function vrToggleGo() {
+  if (walk) { togglePause(); return; }
+  if (free) { vr.go = !vr.go; vrUi.classList.toggle('go', vr.go); }
+}
+// the head, turned into the world: a yaw offset makes the way you face as you put the viewer on the way you look
+function vrHead(wantYaw) {
+  vrE.setFromQuaternion(vr.q, 'YXZ');
+  if (vr.off === null) vr.off = wantYaw - vrE.y;
+  vrQy.setFromAxisAngle(vrY, vr.off); return vrQy.clone().multiply(vr.q);
+}
+let vrYawSet = 0;
+function vrBefore() {
+  const now = performance.now(), dt = Math.min(0.1, (now - (vr.last || now)) / 1000); vr.last = now;
+  if (vr.msgT > 0 && (vr.msgT -= dt) <= 0) vrSay('');
+  if (!vr.q) { if (now - vr.t0 > 1800 && !vr.warned) { vr.warned = true; vrSay((VR_TX[tourLang] || VR_TX.es).nos, 14); } return; }
+  if (free) {
+    const q = vrHead(free.yaw); vrE.setFromQuaternion(q, 'YXZ');
+    free.yaw = vrYawSet = vrE.y; free.pitch = Math.max(-1.2, Math.min(1.2, -vrE.x));
+    // a long look at the ground starts or stops the walk; look up again before the next one
+    if (free.pitch > 0.95 && vr.armed) { vr.dn += dt; if (vr.dn > 1.2) { vr.dn = 0; vr.armed = false; vrToggleGo(); } }
+    else { vr.dn = 0; if (free.pitch < 0.6) vr.armed = true; }
+    vrRets.forEach(r => r.style.setProperty('--p', (vr.dn / 1.2).toFixed(3)));
+  }
+}
+function vrAfter() {
+  if (!vr.q) return;
+  if (free) {
+    // the walk may have turned you (a door you went through faces you into the room): turn the head's world with it
+    if (Math.abs(free.yaw - vrYawSet) > 1e-6) vr.off += free.yaw - vrYawSet;
+    cam.quaternion.copy(vrHead(free.yaw));
+  } else if (walk) {
+    // in the walk-through the head turns about the way the route is going, as if carried along
+    vrE.setFromQuaternion(walk.base, 'YXZ'); const by = vrE.y;
+    vrE.setFromQuaternion(vr.q, 'YXZ'); if (vr.off === null) vr.off = -vrE.y;
+    vrQy.setFromAxisAngle(vrY, by + vr.off); cam.quaternion.copy(vrQy).multiply(vr.q);
+  }
+}
+function vrRender() {
+  cam.updateMatrixWorld(); stereo.update(cam); renderer.getSize(vrSize);
+  const w = vrSize.x / 2, h = vrSize.y, auto = renderer.shadowMap.autoUpdate;
+  renderer.setScissorTest(true);
+  renderer.setScissor(0, 0, w, h); renderer.setViewport(0, 0, w, h); renderer.render(scene, stereo.cameraL);
+  renderer.shadowMap.autoUpdate = false;
+  renderer.setScissor(w, 0, w, h); renderer.setViewport(w, 0, w, h); renderer.render(scene, stereo.cameraR);
+  renderer.shadowMap.autoUpdate = auto; renderer.setScissorTest(false); renderer.setViewport(0, 0, vrSize.x, h);
+}
+document.getElementById('vrBtn').addEventListener('click', vrOnOff);
+document.getElementById('vrX').addEventListener('click', vrOff);
+// a tap anywhere (the headset's lever touches the screen) walks or stops, or pauses the walk-through
+cv.addEventListener('pointerdown', e => { if (vr.on) vr.tap = [e.clientX, e.clientY, performance.now()]; });
+cv.addEventListener('pointerup', e => { if (!vr.on || !vr.tap) return; const t = vr.tap; vr.tap = null;
+  if (Math.hypot(e.clientX - t[0], e.clientY - t[1]) < 14 && performance.now() - t[2] < 500) vrToggleGo(); });
+addEventListener('keydown', e => { if (vr.on && e.key === 'Escape') { e.stopImmediatePropagation(); vrOff(); } }, true);
+vrReady = true; vrText();
 
 function size() {
   const w = cv.clientWidth, h = cv.clientHeight;
@@ -2019,10 +2145,13 @@ function loop() {
     cam.position.lerpVectors(anim.p0, anim.p1, e); ctl.target.lerpVectors(anim.t0, anim.t1, e);
     if (anim.k >= 1) anim = null;
   }
+  if (vr.on) vrBefore();
   if (walk && route) stepWalk(); else if (free) stepFree(); else ctl.update();
+  if (vr.on) vrAfter();
   bal.g.visible = !!(free || walk) && soloBtn.getAttribute('aria-pressed') !== 'true';   // the balloon is there only on foot
   portalPass();
-  renderer.render(scene, cam); requestAnimationFrame(loop);
+  if (vr.on) vrRender(); else renderer.render(scene, cam);
+  requestAnimationFrame(loop);
 }
 loop();
 document.getElementById('load').remove();
