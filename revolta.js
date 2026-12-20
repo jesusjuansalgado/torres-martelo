@@ -67,19 +67,19 @@
       keys: '← → o A D, o el ratón, para mover la catapulta · Espacio o clic para el primer disparo · en el móvil, arrastra o usa el mando',
       start: 'Empezar', again: 'Jugar otra vez', close: 'Cerrar', level: n => `Nivel ${n}/5`, score: n => `Puntos: ${n}`,
       launch: 'Espacio o toca para disparar', lost: '¡Se te ha escapado la piedra!', win: '¡Los muros han caído! El castillo es de los irmandiños.', lose: 'Sin piedras: la fortaleza resiste.',
-      left: 'Izquierda', right: 'Derecha', throw: 'Disparar', tok: { long: 'Mantelete grande', three: 'Tres piedras', slow: 'Más despacio', life: '¡Una vida más!' } },
+      left: 'Izquierda', right: 'Derecha', throw: 'Disparar', vr: '👓 Visor 3D', vrHelp: 'Inclina la cabeza a un lado y a otro para mover la catapulta. Toca la pantalla (o la palanca del visor) o da un cabezazo hacia arriba para disparar y para empezar.', vrGo: 'Toca o cabecea hacia arriba para empezar', vrShot: 'Toca o cabecea hacia arriba para disparar', vrRot: 'Pon el teléfono en horizontal dentro del visor', vrExit: 'Salir del visor', tok: { long: 'Mantelete grande', three: 'Tres piedras', slow: 'Más despacio', life: '¡Una vida más!' } },
     gl: { title: 'A revolta irmandiña', sub: 'Derruba os muros cunha pedra',
       intro: 'Un xogo imaxinado. En 1467 os irmandiños, as irmandades de Galicia, alzáronse contra os señores e derrubaron as súas fortalezas, entre elas este castelo (despois volveron levantalo). Move a catapulta dun lado a outro: o seu mantelete de madeira para a pedra, o brazo recóllea e ao momento vólvea lanzar contra os muros, nivel a nivel. Canto máis lonxe do centro a pares, máis sesgado sae o tiro, e se a catapulta vai rodando ao disparar, a pedra leva parte dese impulso. O granito labrado aguanta dous golpes e as portas con ferraxes tres. Colle o que cae: 🛡 mantelete grande, 🪨 tres pedras, ⏳ máis amodo, ♥ unha vida.',
       keys: '← → ou A D, ou o rato, para mover a catapulta · Espazo ou clic para o primeiro disparo · no móbil, arrastra ou usa o mando',
       start: 'Comezar', again: 'Xogar outra vez', close: 'Pechar', level: n => `Nivel ${n}/5`, score: n => `Puntos: ${n}`,
       launch: 'Espazo ou toca para disparar', lost: 'Escapouche a pedra!', win: 'Os muros caeron! O castelo é dos irmandiños.', lose: 'Sen pedras: a fortaleza resiste.',
-      left: 'Esquerda', right: 'Dereita', throw: 'Disparar', tok: { long: 'Mantelete grande', three: 'Tres pedras', slow: 'Máis amodo', life: 'Unha vida máis!' } },
+      left: 'Esquerda', right: 'Dereita', throw: 'Disparar', vr: '👓 Visor 3D', vrHelp: 'Inclina a cabeza dun lado a outro para mover a catapulta. Toca a pantalla (ou a panca do visor) ou dá un cabezazo cara arriba para disparar e para comezar.', vrGo: 'Toca ou cabecea cara arriba para comezar', vrShot: 'Toca ou cabecea cara arriba para disparar', vrRot: 'Pon o teléfono en horizontal dentro do visor', vrExit: 'Saír do visor', tok: { long: 'Mantelete grande', three: 'Tres pedras', slow: 'Máis amodo', life: 'Unha vida máis!' } },
     en: { title: 'The Irmandiño revolt', sub: 'Bring the walls down with a stone',
       intro: 'An imagined game. In 1467 the Irmandiños, the brotherhoods of Galicia, rose against the lords and pulled down their fortresses, this castle among them (it was rebuilt afterwards). Roll the catapult from side to side: its wooden mantlet stops the stone, the arm takes it up and at once hurls it back at the walls, level by level. The further from the middle you stop it, the more slanting the shot, and if the catapult is rolling as it shoots, the stone carries some of its way. Dressed granite takes two blows and the iron-bound gates three. Catch what falls: 🛡 big mantlet, 🪨 three stones, ⏳ slower, ♥ an extra life.',
       keys: '← → or A D, or the mouse, to move the catapult · Space or click for the first shot · on a phone, drag or use the stick',
       start: 'Start', again: 'Play again', close: 'Close', level: n => `Level ${n}/5`, score: n => `Score: ${n}`,
       launch: 'Space or tap to shoot', lost: 'The stone got away!', win: 'The walls are down! The castle belongs to the Irmandiños.', lose: 'Out of stones: the fortress holds.',
-      left: 'Left', right: 'Right', throw: 'Shoot', tok: { long: 'Big mantlet', three: 'Three stones', slow: 'Slower', life: 'An extra life!' } }
+      left: 'Left', right: 'Right', throw: 'Shoot', vr: '👓 3D viewer', vrHelp: 'Tilt your head from side to side to move the catapult. Tap the screen (or the viewer\'s lever) or nod upwards to shoot and to start.', vrGo: 'Tap or nod upwards to start', vrShot: 'Tap or nod upwards to shoot', vrRot: 'Put the phone sideways in the viewer', vrExit: 'Leave the viewer', tok: { long: 'Big mantlet', three: 'Three stones', slow: 'Slower', life: 'An extra life!' } }
   };
   const css = `
 .rvl{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#0b1214cc;padding:10px;font:16px/1.45 "Alegreya Sans",system-ui,sans-serif}
@@ -97,6 +97,10 @@
 .rvl button{font:inherit;font-weight:500;min-height:42px;padding:0 16px;border-radius:999px;border:1.5px solid #2c3a3c;background:#fff8;color:#1d1f20;cursor:pointer;touch-action:manipulation}
 .rvl button.pri{background:#b5573a;border-color:#b5573a;color:#fff}
 .rvl button.pad{min-width:64px;font-size:20px}
+.rvlvr{position:fixed;inset:0;z-index:1000;background:#000;touch-action:none;user-select:none;-webkit-user-select:none}
+.rvlvr canvas{position:absolute;inset:0;width:100%;height:100%}
+.rvlvr .vx{position:absolute;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);min-height:38px;padding:0 14px;border-radius:999px;border:1px solid #fff6;background:#0008;color:#fff;font:500 15px system-ui,sans-serif}
+.rvlvr .vm{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);max-width:90vw;margin:0;padding:6px 12px;border-radius:10px;background:#000b;color:#fff;font:15px/1.3 system-ui,sans-serif;text-align:center}
 .rvl button:focus-visible{outline:3px solid #1f9d55;outline-offset:2px}`;
 
   let root, cv, cx, el = {}, lang = 'es', onClose = null, raf = 0, lastT = 0, bg = null;
@@ -116,12 +120,14 @@
       <canvas width="${W}" height="${H}" role="img"></canvas>
       <div class="row"><button class="pad bl">◀</button><button class="pad bt">🪨</button><button class="pad br">▶</button></div>
       <p class="keys"></p>
-      <div class="row"><button class="pri go"></button><button class="close"></button></div></div>`;
+      <div class="row"><button class="pri go"></button><button class="vrb" hidden></button><button class="close"></button></div></div>`;
     document.body.appendChild(root);
     cv = root.querySelector('canvas'); cx = cv.getContext('2d');
-    ['h2', '.sub', '.intro', '.keys', '.go', '.close', '.bl', '.br', '.bt'].forEach(q => (el[q] = root.querySelector(q)));
+    ['h2', '.sub', '.intro', '.keys', '.go', '.close', '.bl', '.br', '.bt', '.vrb'].forEach(q => (el[q] = root.querySelector(q)));
     el['.go'].addEventListener('click', start);
     el['.close'].addEventListener('click', close);
+    el['.vrb'].hidden = !(window.DeviceOrientationEvent && matchMedia('(pointer:coarse)').matches);
+    el['.vrb'].addEventListener('click', vrStart);
     root.addEventListener('click', e => { if (e.target === root) close(); });
     const pad = (b, k) => {
       b.addEventListener('pointerdown', e => { e.preventDefault(); if (k === 't') launch(); else { hold[k] = true; ptr = null; } });
@@ -136,7 +142,7 @@
     addEventListener('keydown', e => {
       if (root.hidden) return; e.stopPropagation();
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      if (k === 'Escape') { e.preventDefault(); close(); return; }
+      if (k === 'Escape') { e.preventDefault(); if (vr.on) vrStop(); else close(); return; }
       if (['ArrowLeft', 'ArrowRight', 'a', 'd'].includes(k)) { keys.add(k); ptr = null; e.preventDefault(); }
       if (k === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (st === 'play') launch(); else if (!e.repeat) start(); }
     }, true);
@@ -146,7 +152,7 @@
   }
   function fit() {
     const tall = root.classList.contains('mob') && root.classList.contains('tall') && innerHeight > innerWidth;
-    const h = tall ? Math.max(760, Math.min(1300, Math.round(W * innerHeight / innerWidth))) : 900, band = tall ? Math.round(150 * W / innerWidth) : 0;
+    const h = vr.on ? 760 : tall ? Math.max(760, Math.min(1300, Math.round(W * innerHeight / innerWidth))) : 900, band = tall && !vr.on ? Math.round(150 * W / innerWidth) : 0;
     if (h === H && band === BAND) return;
     H = h; BAND = band; CY = H - 84 - BAND; FRONT = CY - 50; PIV = CY + 10;
     cv.height = H; bg = makeBg();
@@ -189,7 +195,7 @@
   function texts() {
     const t = TX[lang]; root.setAttribute('lang', lang);
     el.h2.textContent = t.title; el['.sub'].textContent = t.sub; el['.intro'].textContent = t.intro; el['.keys'].textContent = t.keys;
-    el['.go'].textContent = st === 'intro' ? t.start : t.again; el['.close'].textContent = t.close;
+    el['.go'].textContent = st === 'intro' ? t.start : t.again; el['.close'].textContent = t.close; el['.vrb'].textContent = t.vr; if (vr.ui) { vr.ui.querySelector('.vx').textContent = '✕ ' + t.vrExit; }
     el['.bl'].setAttribute('aria-label', t.left); el['.br'].setAttribute('aria-label', t.right); el['.bt'].setAttribute('aria-label', t.throw);
     cv.setAttribute('aria-label', t.title + ' — ' + t.sub);
   }
@@ -412,6 +418,7 @@
     // messages, wrapped to the board's width
     let msg = bannerT > 0 ? banner : (st === 'play' && load && load.serve ? t.launch : '');
     if (st === 'intro') msg = t.title; if (st === 'won') msg = t.win; if (st === 'lost') msg = t.lose;
+    if (vr.on) { if (st === 'play' && load && load.serve && bannerT <= 0) msg = t.vrShot; else if (st === 'intro') msg = t.vrHelp; else if (st !== 'play') msg += ' ' + t.vrGo; }
     if (msg) {
       g.font = '700 24px "Alegreya Sans",sans-serif'; const lines = [];
       for (const w of msg.split(' ')) { const l = lines.length ? lines[lines.length - 1] + ' ' + w : w; if (lines.length && g.measureText(l).width < W - 100) lines[lines.length - 1] = l; else lines.push(w); }
@@ -422,7 +429,82 @@
   }
   function loop(now) {
     const dt = Math.min(0.05, (now - lastT) / 1000 || 0.016); lastT = now;
-    step(dt); draw(); raf = requestAnimationFrame(loop);
+    if (vr.on) vrStep(dt);
+    step(dt); draw(); if (vr.on) vrDraw(); raf = requestAnimationFrame(loop);
+  }
+
+  // ---- the 3D viewer: the board drawn once for each eye, a tilt of the head rolls the catapult, a tap or a nod shoots ----
+  // the eyes sit as far apart as in the castle's own viewer (the same setting, kept in vimianzo-ipd), so the two boards
+  // fall under the lenses; the board stays still in front of the eyes, like a slate held up
+  const VR_PXMM = 6.0;
+  const vr = { on: false, ui: null, cv: null, msg: null, lock: null, q: null, roll: 0, pitch: 0, pp: null, cj: 0, t0: 0, msgT: 0 };
+  let T3 = null;
+  function vrOrient(e) {
+    if (e.alpha == null && e.beta == null) return;
+    const d = Math.PI / 180, o = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * d;
+    if (window.THREE) {
+      if (!T3) T3 = { q: new THREE.Quaternion(), q1: new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5)), q0: new THREE.Quaternion(), z: new THREE.Vector3(0, 0, 1), e: new THREE.Euler(0, 0, 0, 'YXZ'), v: new THREE.Vector3() };
+      T3.e.set((e.beta || 0) * d, (e.alpha || 0) * d, -(e.gamma || 0) * d, 'YXZ');
+      T3.q.setFromEuler(T3.e).multiply(T3.q1).multiply(T3.q0.setFromAxisAngle(T3.z, -o));
+      const r = T3.v.set(1, 0, 0).applyQuaternion(T3.q); vr.roll = Math.asin(Math.max(-1, Math.min(1, -r.y)));   // the eyes' line tipped: + to the right
+      const f = T3.v.set(0, 0, -1).applyQuaternion(T3.q); vr.pitch = Math.asin(Math.max(-1, Math.min(1, f.y)));    // + looking up
+      vr.q = true;
+    }
+  }
+  function vrSay(txt, secs) { if (!vr.msg) return; vr.msg.textContent = txt; vr.msg.hidden = !txt; vr.msgT = secs || 0; }
+  function vrTap() { if (st === 'play') launch(); else start(); }
+  async function vrStart() {
+    if (vr.on) return;
+    try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission(); } catch (e) {}
+    if (!vr.ui) {
+      vr.ui = document.createElement('div'); vr.ui.className = 'rvlvr'; vr.ui.hidden = true;
+      vr.ui.innerHTML = '<canvas></canvas><button class="vx"></button><p class="vm" hidden></p>';
+      document.body.appendChild(vr.ui); vr.cv = vr.ui.querySelector('canvas'); vr.msg = vr.ui.querySelector('.vm');
+      vr.ui.addEventListener('pointerdown', e => { if (e.target.closest('.vx')) return; e.preventDefault(); vrTap(); });
+      vr.ui.querySelector('.vx').addEventListener('click', vrStop);
+    }
+    vr.ui.querySelector('.vx').textContent = '✕ ' + TX[lang].vrExit;
+    addEventListener('deviceorientation', vrOrient);
+    Object.assign(vr, { on: true, q: null, pp: null, cj: 1.2, t0: performance.now() });
+    vr.ui.hidden = false; keys.clear(); hold.l = hold.r = false; ptr = null; fit();
+    const de = document.documentElement, rq = de.requestFullscreen || de.webkitRequestFullscreen;
+    try { if (rq && !(document.fullscreenElement || document.webkitFullscreenElement)) { const p = rq.call(de); p && p.catch && p.catch(() => {}); } } catch (e) {}
+    try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); p && p.catch && p.catch(() => {}); } catch (e) {}
+    vrWake(true);
+    const t = TX[lang]; vrSay(innerHeight > innerWidth ? t.vrRot : '', 8);
+  }
+  function vrStop() {
+    if (!vr.on) return;
+    vr.on = false; removeEventListener('deviceorientation', vrOrient); vrWake(false); vr.ui.hidden = true; vrSay(''); ptr = null;
+    if (root.classList.contains('mob')) { try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('portrait'); p && p.catch && p.catch(() => {}); } catch (e) {} }
+    fit();
+  }
+  async function vrWake(on) {
+    try {
+      if (on && navigator.wakeLock && !vr.lock) { vr.lock = await navigator.wakeLock.request('screen'); vr.lock.addEventListener('release', () => { vr.lock = null; }); }
+      if (!on && vr.lock) { const l = vr.lock; vr.lock = null; await l.release(); }
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => { if (vr.on && document.visibilityState === 'visible') vrWake(true); });
+  function vrStep(dt) {
+    if (vr.msgT > 0 && (vr.msgT -= dt) <= 0) vrSay('');
+    if (!vr.q) return;
+    // about 20 degrees of tilt reaches either end of the track
+    const span = W / 2 - SIDE - pw / 2; ptr = W / 2 + Math.max(-1, Math.min(1, vr.roll / 0.35)) * span;
+    // a quick nod upwards (from looking ahead or down) shoots, or starts
+    vr.cj = Math.max(0, vr.cj - dt);
+    if (vr.pp !== null) { const pv = (vr.pitch - vr.pp) / Math.max(dt, 1e-3); if (pv > 3.2 && vr.cj <= 0 && vr.pp < 0.6) { vr.cj = 0.9; vrTap(); } }
+    vr.pp = vr.pitch;
+  }
+  function vrDraw() {
+    const c = vr.cv, dpr = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    let ipd = 63; try { ipd = +localStorage.getItem('vimianzo-ipd') || 63; } catch (e) {}
+    const d = Math.min(w / 2, ipd * VR_PXMM), ew = d;
+    // each eye's board fits its half, a little inside, the same picture for both: it reads as a slate at arm's length
+    const s = Math.min(ew * 0.94 / W, h * 0.94 / H), bw = W * s, bh = H * s;
+    for (const cx0 of [w / 2 - d / 2, w / 2 + d / 2]) { g.drawImage(cv, cx0 - bw / 2, (h - bh) / 2, bw, bh); }
   }
   function open(o = {}) {
     if (!root) build();
@@ -433,7 +515,7 @@
     lastT = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     el['.go'].focus({ preventScroll: true });
   }
-  function close() { if (!root || root.hidden) return; cancelAnimationFrame(raf); keys.clear(); if (window.Mando) Mando.exit(root); root.hidden = true; if (onClose) onClose(); }
+  function close() { if (!root || root.hidden) return; vrStop(); cancelAnimationFrame(raf); keys.clear(); if (window.Mando) Mando.exit(root); root.hidden = true; if (onClose) onClose(); }
   function setLang(l) { if (TX[l]) { lang = l; if (root && !root.hidden) texts(); } }
   window.Revolta = { open, close, setLang, get isOpen() { return !!root && !root.hidden; }, get state() { return { st, level, lives, score, left: bricks.length, px, arm: armSt, aim, balls: balls.map(b => [b.x, b.y, b.vx, b.vy, b.held]) }; } };
 })();
