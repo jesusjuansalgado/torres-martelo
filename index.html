@@ -61,6 +61,7 @@ input[type=range]{width:140px;accent-color:var(--acc)}
 .vripd{position:absolute;top:calc(52px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;pointer-events:auto;padding:3px;border-radius:20px;background:#1d282acc;color:#f3efe6;font-size:14px;white-space:nowrap}
 .vripd button{min-height:34px;width:38px;padding:0;border-radius:17px;background:#fff2;color:#f3efe6;border:1px solid #fff6;font-size:18px}
 .vripd b{min-width:58px;text-align:center;font-weight:500}
+.vret b{position:absolute;top:30px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(36vw,220px);padding:3px 9px;border-radius:9px;background:#1d282add;color:#f3efe6;font:500 13px/1.25 system-ui,sans-serif;text-align:center}.vret b:empty{display:none}.vret b small{display:block;font-size:11px;font-weight:400;opacity:.85}
 .vrui.go .vret{box-shadow:0 0 0 3px #3fd16b,0 0 4px 2px #0006}
 .vrui.burn .vret{background:#ff8a2a;box-shadow:0 0 10px 4px #ff8a2acc}.vrui.vent .vret{background:#6fb7ff;box-shadow:0 0 10px 4px #6fb7ffcc}
 .vrx{position:absolute;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:auto;min-height:40px;padding:0 14px;border-radius:20px;background:#1d282acc;color:#f3efe6;border:2px solid #fff8;font-size:15px}
@@ -141,7 +142,7 @@ a{color:var(--acc)}
   <div class="fpanel" id="fPanel" role="region" hidden></div>
   <div class="fhurt" id="fHurt" aria-hidden="true"></div>
   <button class="fvr" id="vrBtn">👓 <span id="vrBtnT">Visor 3D</span></button>
-  <div class="vrui" id="vrUi" hidden><i class="vret"></i><i class="vret"></i><button class="vrx" id="vrX">✕ 👓</button><span class="vripd"><button id="vrI0" aria-label="−">−</button><b id="vrIpd">63 mm</b><button id="vrI1" aria-label="+">+</button></span><p class="vrmsg" id="vrMsg" hidden></p></div>
+  <div class="vrui" id="vrUi" hidden><i class="vret"><b></b></i><i class="vret"><b></b></i><button class="vrx" id="vrX">✕ 👓</button><span class="vripd"><button id="vrI0" aria-label="−">−</button><b id="vrIpd">63 mm</b><button id="vrI1" aria-label="+">+</button></span><p class="vrmsg" id="vrMsg" hidden></p></div>
   <div class="bar">
     <button id="free" data-t="free">Explorar</button>
     <button id="walk" data-t="walk">Paseo a pie</button>
@@ -1355,7 +1356,10 @@ function playGame() {
   audioInit();   // a key press or a tap: sound may start
   if (aud) { aud.birdsG.gain.setTargetAtTime(0, ac.currentTime, 0.5); aud.windG.gain.setTargetAtTime(0, ac.currentTime, 0.5); }
   Music.start();
-  g.open({ lang: tourLang, onClose: () => { Music.stop(); keys.clear(); fFocus(); } });
+  // from the castle's viewer the game opens in the viewer too, and leaving it puts you back in the castle's
+  const inVr = vr.on && window.Mando && Mando.vr; if (inVr) vrOff();
+  g.open({ lang: tourLang, onClose: () => { Music.stop(); keys.clear(); fFocus(); if (inVr && free) vrOnOff(true); } });
+  if (inVr) Mando.vr.start(Mando.vr.openGame(), { onExit: () => g.close() });
 }
 fGame.addEventListener('click', playGame);
 // the balloon's controls, shown in a card while you are in the basket
@@ -2038,13 +2042,13 @@ langSel.addEventListener('change', () => setLang(langSel.value));
 // at the ground sets you walking the way you look, and the same again stops you ----------
 var vrReady = false;
 const VR_TX = {
-  es: { btn: 'Visor 3D', exit: 'Salir del visor', rot: 'Gira el teléfono y ponlo en el visor.', ipd: 'Si las dos imágenes no se juntan en una, ajusta con − y + la distancia entre ellas.', walk: 'Mira alrededor moviendo la cabeza. Toca la pantalla (o el botón del visor) para pausar.',
+  es: { look: 'sigue mirando la señal para jugar', btn: 'Visor 3D', exit: 'Salir del visor', rot: 'Gira el teléfono y ponlo en el visor.', ipd: 'Si las dos imágenes no se juntan en una, ajusta con − y + la distancia entre ellas.', walk: 'Mira alrededor moviendo la cabeza. Toca la pantalla (o el botón del visor) para pausar.',
     free: 'Mira alrededor moviendo la cabeza. Para andar hacia donde miras, toca la pantalla (o el botón del visor) o mira al suelo un momento; lo mismo para pararte. Un cabezazo rápido hacia arriba es un salto. Junto al globo, un toque para subir: dentro, mira arriba al quemador para subir, abajo a la cesta para bajar, toca para avanzar hacia donde miras y, posado, mira abajo un rato para bajarte.',
     nos: 'Aquí el navegador no deja leer los sensores de movimiento, así que la vista no sigue a la cabeza. Abre la página directamente (jesusjuansalgado.github.io/torres-martelo) en el móvil.' },
-  gl: { btn: 'Visor 3D', exit: 'Saír do visor', rot: 'Xira o teléfono e pono no visor.', ipd: 'Se as dúas imaxes non se xuntan nunha, axusta con − e + a distancia entre elas.', walk: 'Mira arredor movendo a cabeza. Toca a pantalla (ou o botón do visor) para pausar.',
+  gl: { look: 'segue mirando o sinal para xogar', btn: 'Visor 3D', exit: 'Saír do visor', rot: 'Xira o teléfono e pono no visor.', ipd: 'Se as dúas imaxes non se xuntan nunha, axusta con − e + a distancia entre elas.', walk: 'Mira arredor movendo a cabeza. Toca a pantalla (ou o botón do visor) para pausar.',
     free: 'Mira arredor movendo a cabeza. Para andar cara a onde miras, toca a pantalla (ou o botón do visor) ou mira ao chan un momento; o mesmo para pararte. Un cabezazo rápido cara arriba é un salto. Xunto ao globo, un toque para subir: dentro, mira arriba ao queimador para subir, abaixo á cesta para baixar, toca para avanzar cara a onde miras e, pousado, mira abaixo un anaco para baixarte.',
     nos: 'Aquí o navegador non deixa ler os sensores de movemento, así que a vista non segue a cabeza. Abre a páxina directamente (jesusjuansalgado.github.io/torres-martelo) no móbil.' },
-  en: { btn: '3D viewer', exit: 'Leave the viewer', rot: 'Turn the phone sideways and put it in the headset.', ipd: 'If the two pictures do not merge into one, set the distance between them with − and +.', walk: 'Look around by turning your head. Tap the screen (or the headset\'s button) to pause.',
+  en: { look: 'keep looking at the sign to play', btn: '3D viewer', exit: 'Leave the viewer', rot: 'Turn the phone sideways and put it in the headset.', ipd: 'If the two pictures do not merge into one, set the distance between them with − and +.', walk: 'Look around by turning your head. Tap the screen (or the headset\'s button) to pause.',
     free: 'Look around by turning your head. To walk the way you are looking, tap the screen (or the headset\'s button) or look down at the ground for a moment; the same again to stop. A quick nod upwards is a jump. By the balloon, a tap gets you in: inside, look up at the burner to rise, down into the basket to sink, tap to drift the way you look and, once landed, look down for a while to get out.',
     nos: 'Here the browser will not share the motion sensors, so the view does not follow your head. Open the page itself (jesusjuansalgado.github.io/torres-martelo) on the phone.' }
 };
@@ -2066,7 +2070,7 @@ function vrText() {
   document.getElementById('vrX').setAttribute('aria-label', t.exit);
 }
 function vrSay(txt, secs) { vrMsg.textContent = txt; vrMsg.hidden = !txt; vr.msgT = secs || 0; }
-async function vrOnOff() {
+async function vrOnOff(quiet) {
   if (vr.on) { vrOff(); return; }
   if (!(free || walk)) return;
   // iPhones ask first, and only inside the tap
@@ -2078,13 +2082,13 @@ async function vrOnOff() {
   stage.classList.add('vr'); vrUi.hidden = false; vrUi.classList.remove('go'); vrWake(true);
   cam.fov = 80; cam.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25)); size(); vrPlace();
   try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); p && p.catch && p.catch(() => {}); } catch (e) {}
-  const t = VR_TX[tourLang] || VR_TX.es; vrSay((innerHeight > innerWidth ? t.rot + ' ' : '') + (walk ? t.walk : t.free) + ' ' + t.ipd, 12);
+  const t = VR_TX[tourLang] || VR_TX.es; if (quiet !== true) vrSay((innerHeight > innerWidth ? t.rot + ' ' : '') + (walk ? t.walk : t.free) + ' ' + t.ipd, 12);
 }
 function vrOff() {
   if (!vr.on) return;
   removeEventListener('deviceorientation', vrOrient);
   vrWake(false); cam.focus = 10; if (free) free.burnBtn = free.ventBtn = false; vrUi.classList.remove('burn', 'vent');
-  vr.on = false; vr.go = false; vr.q = null; stage.classList.remove('vr'); vrUi.hidden = true; vrSay('');
+  vr.on = false; vr.go = false; vr.q = null; vr.gz = null; vr.gt = 0; vrRets.forEach(r => (r.firstChild.textContent = '')); stage.classList.remove('vr'); vrUi.hidden = true; vrSay('');
   cam.fov = vr.fov; cam.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 700 ? 1.25 : 2)); size();
   if (walk) { walk.yaw = 0; walk.pitch = 0; }
   try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {}
@@ -2126,11 +2130,28 @@ function vrBefore() {
     // a quick nod upwards is a jump
     const pv = (free.pitch - pp) / Math.max(dt, 1e-3); vr.cj = Math.max(0, (vr.cj || 0) - dt);
     if (pv < -3.2 && vr.cj <= 0 && pp > -0.6) { vr.cj = 0.9; jump(); }
+    // a gold sign of a game in sight, looked at steadily for two seconds, opens the game
+    const gz = vrGaze(); if (gz !== vr.gz) { vr.gz = gz; vr.gt = 0; vrRets.forEach(r => { r.firstChild.textContent = ''; if (gz) { r.firstChild.append(GAMES[gz].icon + ' ' + GAMES[gz].name[tourLang]); const sm = document.createElement('small'); sm.textContent = (VR_TX[tourLang] || VR_TX.es).look; r.firstChild.append(sm); } }); }
+    if (gz) { vr.gt += dt; if (vr.gt > 2) { vr.gz = null; vr.gt = 0; vrRets.forEach(r => (r.firstChild.textContent = '')); vr.go = false; vrUi.classList.remove('go'); gameId = gz; playGame(); return; } }
     // a long look at the ground starts or stops the walk; look up again before the next one
     if (free.pitch > 0.95 && vr.armed) { vr.dn += dt; if (vr.dn > 1.2) { vr.dn = 0; vr.armed = false; vrToggleGo(); } }
     else { vr.dn = 0; if (free.pitch < 0.6) vr.armed = true; }
-    vrRets.forEach(r => r.style.setProperty('--p', (vr.dn / 1.2).toFixed(3)));
+    vrRets.forEach(r => r.style.setProperty('--p', Math.max(vr.dn / 1.2, (vr.gt || 0) / 2).toFixed(3)));
   }
+}
+const vrV = new THREE.Vector3(), vrV2 = new THREE.Vector3();
+// the game whose gold sign is right ahead of the eyes, near enough and not behind a wall
+function vrGaze() {
+  if (!marks || !free || free.busy) return null;
+  cam.getWorldDirection(vrV); let best = null, bd = 1e9;
+  for (const m of marks.list) {
+    if (m.kind !== 'game' || !m.sp) continue;
+    vrV2.copy(m.sp.position).sub(cam.position); const d = vrV2.length(); if (d > 9 || d < 0.3) continue;
+    const tol = Math.max(0.09, 0.4 / d); if (vrV2.dot(vrV) / d < Math.cos(tol)) continue;
+    const L = Math.hypot(vrV2.x, vrV2.z); if (L > 0.8 && wallDist(cam.position.x, m.sp.position.y, cam.position.z, vrV2.x / L, vrV2.z / L, L) < L - 0.9) continue;
+    if (d < bd) { bd = d; best = m.id; }
+  }
+  return best;
 }
 function vrAfter() {
   if (!vr.q) return;
