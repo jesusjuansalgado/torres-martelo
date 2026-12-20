@@ -132,7 +132,7 @@
     const toX = e => { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) / r.width * W; };
     cv.addEventListener('pointermove', e => { if (st === 'play' && (e.pointerType === 'mouse' || e.buttons)) ptr = toX(e); });
     cv.addEventListener('pointerdown', e => { if (st !== 'play') return; ptr = toX(e); launch(); });
-    if (window.Mando) Mando.attach(root, { tall: true, stick: { mode: 'x', onAxis: ax => { axis = Math.abs(ax) > 0.12 ? ax : 0; if (axis) ptr = null; } }, action: { icon: '🪨', onDown: () => launch(), onUp: () => {} } });
+    if (window.Mando) Mando.attach(root, { tall: true, pads: { on: (side, down) => { hold[side] = down; if (down) ptr = null; }, tap: () => launch() } });   // ◀ ▶ low on the edges, a tap for the first shot
     addEventListener('keydown', e => {
       if (root.hidden) return; e.stopPropagation();
       const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -146,7 +146,7 @@
   }
   function fit() {
     const tall = root.classList.contains('mob') && root.classList.contains('tall') && innerHeight > innerWidth;
-    const h = tall ? Math.max(760, Math.min(1300, Math.round(W * innerHeight / innerWidth))) : 900, band = tall ? Math.round(170 * W / innerWidth) : 0;
+    const h = tall ? Math.max(760, Math.min(1300, Math.round(W * innerHeight / innerWidth))) : 900, band = tall ? Math.round(150 * W / innerWidth) : 0;
     if (h === H && band === BAND) return;
     H = h; BAND = band; CY = H - 84 - BAND; FRONT = CY - 50; PIV = CY + 10;
     cv.height = H; bg = makeBg();

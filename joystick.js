@@ -30,6 +30,10 @@
 .mhud .mz-stick{left:0;width:58%}
 .mhud .mz-act{right:0;width:42%}
 .mhud .mz-stick.full{width:100%}
+.mhud .mz-tap{left:0;right:0}
+.mhud .mpad{top:auto;bottom:calc(34px + env(safe-area-inset-bottom));width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:40px;color:#fff;background:radial-gradient(circle at 40% 35%,#ffffff40,#ffffff18 70%);border:3px solid #fff8;box-shadow:0 4px 14px #0007;z-index:3}
+.mhud .mpad.l{left:calc(8px + env(safe-area-inset-left))}.mhud .mpad.r{right:calc(8px + env(safe-area-inset-right))}
+.mhud .mpad.on{background:radial-gradient(circle at 40% 35%,#f3c40fcc,#b5573acc 70%)}
 .mhud .mbase{position:absolute;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;background:radial-gradient(circle,#fff1 40%,#fff3 70%,#fff0 72%);border:2px solid #fff7;box-shadow:0 0 0 1px #0003 inset;opacity:.35;transition:opacity .15s;pointer-events:none}
 .mhud .mbase.on{opacity:.95;transition:none}
 .mhud .mbase.max{border-color:#f3c40f;box-shadow:0 0 16px #f3c40faa}
@@ -98,7 +102,8 @@
     return { rest, release: () => { if (id !== null) up({ pointerId: id }); } };
   }
 
-  // o: { stick: {mode, onDir, onAxis, repeat}, action: {icon, label, onDown, onUp}, menuSel: [...], tall: a portrait board }
+  // o: { stick: {mode, onDir, onAxis, repeat}, action: {icon, label, onDown, onUp}, menuSel: [...], tall: a portrait board,
+  //      pads: {on(side 'l'|'r', down), tap()} two edge buttons in place of the stick and the action button }
   function attach(root, o) { root._mandoCfg = o; }
   function build(root, o) {
     style();
@@ -109,9 +114,23 @@
     const row = go.parentNode; if (!row.contains(close)) row.appendChild(close); menu.appendChild(row); card.appendChild(menu);
     const rot = document.createElement('p'); rot.className = 'mrot'; card.appendChild(rot);
     const hud = document.createElement('div'); hud.className = 'mhud';
-    const zs = document.createElement('div'); zs.className = 'mzone mz-stick' + (o.action ? '' : ' full'); hud.appendChild(zs);
-    let za = null, btn = null;
-    if (o.action) {
+    let zs = null, za = null, btn = null;
+    if (o.pads) {
+      // two big buttons low on either edge, where the thumbs holding the phone already are: ◀ on the left, ▶ on the
+      // right; a tap anywhere else is the game's action
+      const zt = document.createElement('div'); zt.className = 'mzone mz-tap'; hud.appendChild(zt);
+      zt.addEventListener('pointerdown', e => { e.preventDefault(); buzz(8); o.pads.tap && o.pads.tap(); });
+      for (const [side, icon] of [['l', '◀'], ['r', '▶']]) {
+        const b = document.createElement('div'); b.className = 'mzone mpad ' + side; b.textContent = icon; b.setAttribute('aria-hidden', 'true'); hud.appendChild(b);
+        const ids = new Set();
+        b.addEventListener('pointerdown', e => { e.preventDefault(); ids.add(e.pointerId); try { b.setPointerCapture(e.pointerId); } catch (er) {} b.classList.add('on'); buzz(6); o.pads.on(side, true); });
+        const up = e => { if (!ids.delete(e.pointerId)) return; if (!ids.size) { b.classList.remove('on'); o.pads.on(side, false); } };
+        b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+      }
+    } else {
+    zs = document.createElement('div'); zs.className = 'mzone mz-stick' + (o.action ? '' : ' full'); hud.appendChild(zs);
+    }
+    if (o.action && !o.pads) {
       za = document.createElement('div'); za.className = 'mzone mz-act';
       btn = document.createElement('div'); btn.className = 'mbtn'; btn.textContent = o.action.icon; btn.setAttribute('aria-hidden', 'true');
       za.appendChild(btn); hud.appendChild(za);
@@ -123,7 +142,7 @@
     const x = document.createElement('button'); x.className = 'mx'; x.textContent = '✕'; x.addEventListener('click', () => close.click());
     hud.appendChild(x);
     card.appendChild(hud);
-    const st = stick(zs, o.stick || {});
+    const st = zs ? stick(zs, o.stick || {}) : { rest() {}, release() { if (o.pads) { o.pads.on('l', false); o.pads.on('r', false); } } };
     // playing = the start button is hidden
     const sync = () => {
       const p = go.hidden; root.classList.toggle('playing', p); if (p) card.scrollTop = 0;

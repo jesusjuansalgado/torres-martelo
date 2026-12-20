@@ -62,6 +62,7 @@ input[type=range]{width:140px;accent-color:var(--acc)}
 .vripd button{min-height:34px;width:38px;padding:0;border-radius:17px;background:#fff2;color:#f3efe6;border:1px solid #fff6;font-size:18px}
 .vripd b{min-width:58px;text-align:center;font-weight:500}
 .vrui.go .vret{box-shadow:0 0 0 3px #3fd16b,0 0 4px 2px #0006}
+.vrui.burn .vret{background:#ff8a2a;box-shadow:0 0 10px 4px #ff8a2acc}.vrui.vent .vret{background:#6fb7ff;box-shadow:0 0 10px 4px #6fb7ffcc}
 .vrx{position:absolute;top:calc(6px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);pointer-events:auto;min-height:40px;padding:0 14px;border-radius:20px;background:#1d282acc;color:#f3efe6;border:2px solid #fff8;font-size:15px}
 .vrmsg{position:absolute;left:50%;bottom:14%;transform:translateX(-50%);width:min(86%,520px);margin:0;padding:10px 14px;border-radius:10px;background:#1d282ad9;color:#f3efe6;font-size:15px;line-height:1.35;text-align:center}
 .ftouch .fhint{max-width:calc(100% - 124px)}
@@ -1082,7 +1083,7 @@ function stepWalk() {
 
 // ---------- "Explorar": walk freely, with keys or a touch joystick; the eye follows the real floors (ray casts
 // against a 1 m grid of the model's triangles), walls stop you, and walking into a doorway takes you through it ----------
-const FREE_SKIP = /^(leaf|trunk|vista|light)/, FSURF = { ground: 0, earth: 0, path: 1, road: 1, steel: 4, cobble: 3, woodfloor: 5, woodI: 5, wood: 5 };
+const FREE_SKIP = /^(leaf|trunk|vista|light)/, FSURF = { ground: 0, earth: 0, path: 1, road: 1, steel: 4, cobble: 3, woodfloor: 5, woodI: 5, wood: 5, roof: 6 };
 let free = null, grid = null;
 const fhud = document.getElementById('fhud'), joy = document.getElementById('joy');
 function buildGrid() {
@@ -1117,6 +1118,11 @@ function floorAt(x, z, yTop) {
     if (y <= yTop && (best === null || y > best)) { best = y; surf = T[id + 12]; }
   }
   return best === null ? null : { y: best, s: surf };
+}
+// the room over a floor at height y, looked for a little all round (a sloping roof can sit right on a wall's top)
+function headroom(x, z, y) {
+  let m = 9e9; for (const [ox, oz] of [[0, 0], [0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]]) { const c = ceilAt(x + ox, z + oz, y + 0.02); if (c !== null) m = Math.min(m, c - y); }
+  return m;
 }
 // lowest surface above (x, yBot, z): the ceiling a jump bumps against
 function ceilAt(x, z, yBot) {
@@ -1794,7 +1800,11 @@ function stepFree() {
     // (only the body counts: under a low lintel or arch you stoop and go on, the eye dropping below it)
     const RAD = 0.3, hit = (dx, dz, hs) => { const L = Math.hypot(dx, dz); if (L < 1e-6) return false; const ux = dx / L, uz = dz / L;
       return hs.some(h => wallDist(f.x, f.y + h, f.z, ux, uz, L + RAD) < L + RAD); };
-    const blocked = (dx, dz) => hit(dx, dz, [0.52, 0.97]);
+    // a step up with no room over it counts as a wall too (the eave of the shed over the top of its stair, the top of
+    // its wall tucked under the roof), so you slide along it instead of climbing in under the tiles
+    const lowRoom = (dx, dz) => { const L = Math.hypot(dx, dz); if (L < 1e-6) return false; const k = (L + 0.15) / L, x = f.x + dx * k, z = f.z + dz * k;
+      const q = floorAt(x, z, f.y + 0.48); if (!q || q.y <= f.y + 0.02) return false; return headroom(x, z, q.y) < 0.9; };
+    const blocked = (dx, dz) => hit(dx, dz, [0.52, 0.97]) || lowRoom(dx, dz);
     if (blocked(mx, mz)) {
       const tries = [[mx, 0], [0, mz]];
       for (const a of [0.6, -0.6, 1.2, -1.2]) { const c = Math.cos(a), s = Math.sin(a); tries.push([(mx * c - mz * s) * c, (mx * s + mz * c) * c]); }
@@ -1802,7 +1812,13 @@ function stepFree() {
     }
     if ((mx || mz) && hit(mx, mz, [1.45, EYE])) f.duck = 0.6;          // head would knock: stoop
     if (mx || mz) {
-      const fl = floorAt(f.x + mx, f.z + mz, f.y + 0.48);
+      let fl = floorAt(f.x + mx, f.z + mz, f.y + 0.48);
+      // a roof's eave is no step: from a stair under it (the shed's, by the east tower) you would climb onto the tiles
+      // and drop between the roof and the wall. Walking on a roof you landed on (balloon, a jump) still works
+      for (let i = 0; i < 6 && fl && fl.s === 6 && f.surf !== 6 && fl.y > f.y + 0.02; i++) fl = floorAt(f.x + mx, f.z + mz, fl.y - 0.03);
+      // and no step up onto a ledge with no room over it (the top of the shed's wall, tucked under its eave, beside
+      // the landing of its stair): you would end up inside the roof
+      if (fl && fl.y > f.y + 0.02 && headroom(f.x + mx, f.z + mz, fl.y) < 0.9) fl = null;
       if (fl) {                                           // no floor at all is the edge of the model; any drop is allowed (mind the edges!)
         f.x += mx; f.z += mz;
         if (f.fallFrom === null) { if (fl.y >= f.y - 0.02) { f.y = fl.y; f.vy = 0; } }
@@ -2023,13 +2039,13 @@ langSel.addEventListener('change', () => setLang(langSel.value));
 var vrReady = false;
 const VR_TX = {
   es: { btn: 'Visor 3D', exit: 'Salir del visor', rot: 'Gira el teléfono y ponlo en el visor.', ipd: 'Si las dos imágenes no se juntan en una, ajusta con − y + la distancia entre ellas.', walk: 'Mira alrededor moviendo la cabeza. Toca la pantalla (o el botón del visor) para pausar.',
-    free: 'Mira alrededor moviendo la cabeza. Para andar hacia donde miras, toca la pantalla (o el botón del visor) o mira al suelo un momento; lo mismo para pararte.',
+    free: 'Mira alrededor moviendo la cabeza. Para andar hacia donde miras, toca la pantalla (o el botón del visor) o mira al suelo un momento; lo mismo para pararte. Un cabezazo rápido hacia arriba es un salto. Junto al globo, un toque para subir: dentro, mira arriba al quemador para subir, abajo a la cesta para bajar, toca para avanzar hacia donde miras y, posado, mira abajo un rato para bajarte.',
     nos: 'Aquí el navegador no deja leer los sensores de movimiento, así que la vista no sigue a la cabeza. Abre la página directamente (jesusjuansalgado.github.io/torres-martelo) en el móvil.' },
   gl: { btn: 'Visor 3D', exit: 'Saír do visor', rot: 'Xira o teléfono e pono no visor.', ipd: 'Se as dúas imaxes non se xuntan nunha, axusta con − e + a distancia entre elas.', walk: 'Mira arredor movendo a cabeza. Toca a pantalla (ou o botón do visor) para pausar.',
-    free: 'Mira arredor movendo a cabeza. Para andar cara a onde miras, toca a pantalla (ou o botón do visor) ou mira ao chan un momento; o mesmo para pararte.',
+    free: 'Mira arredor movendo a cabeza. Para andar cara a onde miras, toca a pantalla (ou o botón do visor) ou mira ao chan un momento; o mesmo para pararte. Un cabezazo rápido cara arriba é un salto. Xunto ao globo, un toque para subir: dentro, mira arriba ao queimador para subir, abaixo á cesta para baixar, toca para avanzar cara a onde miras e, pousado, mira abaixo un anaco para baixarte.',
     nos: 'Aquí o navegador non deixa ler os sensores de movemento, así que a vista non segue a cabeza. Abre a páxina directamente (jesusjuansalgado.github.io/torres-martelo) no móbil.' },
   en: { btn: '3D viewer', exit: 'Leave the viewer', rot: 'Turn the phone sideways and put it in the headset.', ipd: 'If the two pictures do not merge into one, set the distance between them with − and +.', walk: 'Look around by turning your head. Tap the screen (or the headset\'s button) to pause.',
-    free: 'Look around by turning your head. To walk the way you are looking, tap the screen (or the headset\'s button) or look down at the ground for a moment; the same again to stop.',
+    free: 'Look around by turning your head. To walk the way you are looking, tap the screen (or the headset\'s button) or look down at the ground for a moment; the same again to stop. A quick nod upwards is a jump. By the balloon, a tap gets you in: inside, look up at the burner to rise, down into the basket to sink, tap to drift the way you look and, once landed, look down for a while to get out.',
     nos: 'Here the browser will not share the motion sensors, so the view does not follow your head. Open the page itself (jesusjuansalgado.github.io/torres-martelo) on the phone.' }
 };
 const vr = { ipd: (() => { try { return +localStorage.getItem('vimianzo-ipd') || 63; } catch (e) { return 63; } })(), lock: null, on: false, go: false, q: null, off: null, dn: 0, armed: true, fov: 66, t0: 0, msgT: 0, tap: null };
@@ -2067,7 +2083,7 @@ async function vrOnOff() {
 function vrOff() {
   if (!vr.on) return;
   removeEventListener('deviceorientation', vrOrient);
-  vrWake(false); cam.focus = 10;
+  vrWake(false); cam.focus = 10; if (free) free.burnBtn = free.ventBtn = false; vrUi.classList.remove('burn', 'vent');
   vr.on = false; vr.go = false; vr.q = null; stage.classList.remove('vr'); vrUi.hidden = true; vrSay('');
   cam.fov = vr.fov; cam.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 700 ? 1.25 : 2)); size();
   if (walk) { walk.yaw = 0; walk.pitch = 0; }
@@ -2076,7 +2092,11 @@ function vrOff() {
 }
 function vrToggleGo() {
   if (walk) { togglePause(); return; }
-  if (free) { vr.go = !vr.go; vrUi.classList.toggle('go', vr.go); }
+  if (free) {
+    // by the balloon, standing still, a tap gets you in
+    if (!free.bal && !vr.go && balNear(free)) { balToggle(); return; }
+    vr.go = !vr.go; vrUi.classList.toggle('go', vr.go);
+  }
 }
 // the head, turned into the world: a yaw offset makes the way you face as you put the viewer on the way you look
 function vrHead(wantYaw) {
@@ -2091,7 +2111,21 @@ function vrBefore() {
   if (!vr.q) { if (now - vr.t0 > 1800 && !vr.warned) { vr.warned = true; vrSay((VR_TX[tourLang] || VR_TX.es).nos, 14); } return; }
   if (free) {
     const q = vrHead(free.yaw); vrE.setFromQuaternion(q, 'YXZ');
-    free.yaw = vrYawSet = vrE.y; free.pitch = Math.max(-1.2, Math.min(1.2, -vrE.x));
+    const pp = free.pitch; free.yaw = vrYawSet = vrE.y; free.pitch = Math.max(-1.2, Math.min(1.2, -vrE.x));
+    if (free.bal) {
+      // in the balloon: look up at the burner to fire it, down into the basket to open the vent; once landed, a long
+      // look down gets you out
+      free.burnBtn = free.pitch < -0.7; free.ventBtn = free.pitch > 0.95;
+      vrUi.classList.toggle('burn', free.burnBtn); vrUi.classList.toggle('vent', free.ventBtn);
+      if (free.ventBtn && balLanded() && vr.armed) { vr.dn += dt; if (vr.dn > 1.5) { vr.dn = 0; vr.armed = false; vr.go = false; vrUi.classList.remove('go'); balToggle(); } }
+      else { vr.dn = 0; if (free.pitch < 0.6) vr.armed = true; }
+      vrRets.forEach(r => r.style.setProperty('--p', (vr.dn / 1.5).toFixed(3)));
+      return;
+    }
+    vrUi.classList.remove('burn', 'vent');
+    // a quick nod upwards is a jump
+    const pv = (free.pitch - pp) / Math.max(dt, 1e-3); vr.cj = Math.max(0, (vr.cj || 0) - dt);
+    if (pv < -3.2 && vr.cj <= 0 && pp > -0.6) { vr.cj = 0.9; jump(); }
     // a long look at the ground starts or stops the walk; look up again before the next one
     if (free.pitch > 0.95 && vr.armed) { vr.dn += dt; if (vr.dn > 1.2) { vr.dn = 0; vr.armed = false; vrToggleGo(); } }
     else { vr.dn = 0; if (free.pitch < 0.6) vr.armed = true; }
