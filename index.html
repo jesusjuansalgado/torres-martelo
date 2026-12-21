@@ -1454,6 +1454,9 @@ async function startFree() {
   const p0 = route.pts[0], p1 = route.pts[12];
   free = { x: p0[0], y: p0[1], z: p0[2], eye: p0[1] + EYE, vy: 0, yaw: Math.atan2(-(p1[0] - p0[0]), -(p1[2] - p0[2])), pitch: 0, dist: 0, side: 1,
     last: performance.now(), drag: null, joy: null, jv: [0, 0], cool: null, busy: false, P: portals(), fallFrom: null, hurt: 0, stun: 0, bal: false };
+  // the walk-through's first point sits a hand under the ground there: stand on the ground itself, or the first step
+  // forward would be a climb out of it (and a jump would hit your head on it)
+  { const q = floorAt(free.x, free.z, free.y + 0.6); if (q) { free.y = q.y; free.eye = q.y + EYE; free.surf = q.s; } }
   if (bal.home) { const q = floorAt(BAL_HOME[0], BAL_HOME[2], 99); if (q) { bal.y = q.y; bal.g.position.y = q.y; } }
   stage.classList.add('walking'); fhud.hidden = false; fade.style.opacity = 0;
   joy.hidden = true; fX.hidden = true; stage.classList.remove('ftouch');
