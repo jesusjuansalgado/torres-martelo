@@ -1122,7 +1122,13 @@ function floorAt(x, z, yTop) {
 }
 // the room over a floor at height y, looked for a little all round (a sloping roof can sit right on a wall's top)
 function headroom(x, z, y) {
-  let m = 9e9; for (const [ox, oz] of [[0, 0], [0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]]) { const c = ceilAt(x + ox, z + oz, y + 0.02); if (c !== null) m = Math.min(m, c - y); }
+  let m = 9e9; for (const [ox, oz] of [[0, 0], [0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]]) {
+    const c = ceilAt(x + ox, z + oz, y + 0.02); if (c === null) continue;
+    // the ground going on uphill a hand away (a slope, the next step) is no ceiling: only what is not the floor there,
+    // or is a roof's eave, counts
+    const q = floorAt(x + ox, z + oz, y + 0.48); if (q && q.s !== 6 && Math.abs(q.y - c) < 0.05) continue;
+    m = Math.min(m, c - y);
+  }
   return m;
 }
 // lowest surface above (x, yBot, z): the ceiling a jump bumps against
@@ -1778,7 +1784,7 @@ function stepFree() {
   let st = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0) + f.jv[0];
   const l = Math.hypot(fw, st); if (l > 1) { fw /= l; st /= l; }
   f.stun = Math.max(0, f.stun - dt); f.hurt = Math.max(0, f.hurt - dt * 0.9);
-  const sp = (keys.has('Shift') || f.jrun ? 3.84 : 1.68) * (f.busy || f.stun > 0 ? 0 : 1) * (sym && sym.fast > 0 ? 1.5 : 1);   // the Wuivre: faster
+  const sp = (keys.has('Shift') || f.jrun ? 3.84 : 1.68) * (f.busy || f.stun > 0 ? 0 : 1) * (sym && sym.fast > 0 ? 1.5 : 1) * (f.surf === 6 ? 0.7 : 1);   // the Wuivre: faster; on the tiles, carefully
   const sy = Math.sin(f.yaw), cy = Math.cos(f.yaw);
   let mx = (-sy * fw + cy * st) * sp * dt, mz = (-cy * fw - sy * st) * sp * dt;
   const ml = Math.hypot(mx, mz);
@@ -1806,7 +1812,7 @@ function stepFree() {
       return hs.some(h => wallDist(f.x, f.y + h, f.z, ux, uz, L + RAD) < L + RAD); };
     // a step up with no room over it counts as a wall too (the eave of the shed over the top of its stair, the top of
     // its wall tucked under the roof), so you slide along it instead of climbing in under the tiles
-    const lowRoom = (dx, dz) => { const L = Math.hypot(dx, dz); if (L < 1e-6) return false; const k = (L + 0.15) / L, x = f.x + dx * k, z = f.z + dz * k;
+    const lowRoom = (dx, dz) => { const L = Math.hypot(dx, dz); if (L < 1e-6 || f.surf === 6) return false; const k = (L + 0.15) / L, x = f.x + dx * k, z = f.z + dz * k;
       const q = floorAt(x, z, f.y + 0.48); if (!q || q.y <= f.y + 0.02) return false; return headroom(x, z, q.y) < 0.9; };
     const blocked = (dx, dz) => hit(dx, dz, [0.52, 0.97]) || lowRoom(dx, dz);
     if (blocked(mx, mz)) {
@@ -1822,7 +1828,8 @@ function stepFree() {
       for (let i = 0; i < 6 && fl && fl.s === 6 && f.surf !== 6 && fl.y > f.y + 0.02; i++) fl = floorAt(f.x + mx, f.z + mz, fl.y - 0.03);
       // and no step up onto a ledge with no room over it (the top of the shed's wall, tucked under its eave, beside
       // the landing of its stair): you would end up inside the roof
-      if (fl && fl.y > f.y + 0.02 && headroom(f.x + mx, f.z + mz, fl.y) < 0.9) fl = null;
+      // (once on a roof, the roof above is no lid: you walk it, only more slowly)
+      if (fl && f.surf !== 6 && fl.y > f.y + 0.02 && headroom(f.x + mx, f.z + mz, fl.y) < 0.9) fl = null;
       if (fl) {                                           // no floor at all is the edge of the model; any drop is allowed (mind the edges!)
         f.x += mx; f.z += mz;
         if (f.fallFrom === null) { if (fl.y >= f.y - 0.02) { f.y = fl.y; f.vy = 0; } }
