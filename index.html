@@ -480,7 +480,7 @@ new THREE.TextureLoader().load('granito_ia.jpg', t0 => {
   for (let i = 0; i < px.length; i += 4) { const l = (px[i] + px[i + 1] + px[i + 2]) / 3; for (let c = 0; c < 3; c++) { const v = (l + (px[i + c] - l) * 0.3) / 255; px[i + c] = 255 * (0.18 + 0.82 * Math.pow(v, 0.68)); } }
   g2.putImageData(id, 0, 0);
   const t = new THREE.CanvasTexture(cv2);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2.4, 2.4); t.anisotropy = 8; t.encoding = THREE.sRGBEncoding;   // ~1.7 m per image: courses of ~40 cm
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3.4, 3.4); t.anisotropy = 8; t.encoding = THREE.sRGBEncoding;   // ~1.2 m per image: courses of ~30 cm
   const tint = { stone: '#ffffff', stone2: '#c9c4ba', stone3: '#f2ead8', moat: '#c9c4ba', moatC: '#e6e0d0', cobble: null, intstone: '#c9bda8' };
   for (const k in tint) if (tint[k] && mats[k]) { mats[k].map = t; mats[k].color.set(tint[k]); if (k === 'intstone') { mats[k].emissiveMap = t; mats[k].emissiveIntensity = 0.18; } mats[k].needsUpdate = true; }
 });
@@ -511,7 +511,7 @@ function weather(m, amt, moss = 0) {
     vec3 c = diffuseColor.rgb; float wD = wAmt * 0.5;               // the dirt at half strength: the walls are fairly clean (photos)
     // stone to stone and patch to patch the granite is lighter or darker: a noise along the face that never repeats,
     // so the texture's tiling does not show as a pattern from afar (the picture itself is evened out)
-    c *= 0.84 + 0.32 * wf(hp * vec2(1.3, 2.1) + wPos.xz * 0.11 + 31.0);
+    c *= 0.84 + 0.32 * wf(hp * vec2(1.8, 2.9) + wPos.xz * 0.15 + 31.0);
     c *= 1.0 - wD * (0.38 * blot + 0.45 * streak * side + 0.2 * north);
     c = mix(c, c * vec3(0.72, 0.6, 0.52), wD * foot * side);                 // reddish-brown stained foot
     c = mix(c, c * vec3(0.62, 0.68, 0.55), wD * 0.5 * north * blot);
