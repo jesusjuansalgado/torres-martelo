@@ -76,7 +76,7 @@
     const push = (key, g) => (parts[key] || (parts[key] = [])).push(g.index ? g.toNonIndexed() : g);
     function add(key, g, x, y, z, ry = 0, rx = 0) {
       E.set(rx, ry, 0, 'YXZ'); Q.setFromEuler(E); M.compose(V.set(x, y, z), Q, S);
-      g = g.index ? g.toNonIndexed() : g; g.applyMatrix4(M); push(key, g);
+      g = g.index ? g.toNonIndexed() : g; g.applyMatrix4(M); g.userData.ry = ry; push(key, g);   // ry: its flat faces take their texture along its own axes
     }
     // ---------- worn stone: nothing of granite keeps a sharp arris for five centuries. Stone blocks get their edges and
     // corners rounded off by a few centimetres, more on some stones than others and a little unevenly, and the walls and
@@ -1656,9 +1656,10 @@
       const gs = parts[key];
       let n = 0; gs.forEach(g => (n += g.attributes.position.count));
       const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
-      let o = 0; const eaveOf = new Float32Array(n).fill(NaN), pitchOf = new Float32Array(n);
+      let o = 0; const eaveOf = new Float32Array(n).fill(NaN), pitchOf = new Float32Array(n), ryOf = new Float32Array(n);
       for (const g of gs) {
         if (!g.attributes.normal) g.computeVertexNormals();
+        if (g.userData.ry) ryOf.fill(g.userData.ry, o, o + g.attributes.position.count);
         if (g.userData.eave !== undefined) { eaveOf.fill(g.userData.eave, o, o + g.attributes.position.count); pitchOf.fill(g.userData.pitch, o, o + g.attributes.position.count); }
         pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3);
         o += g.attributes.position.count;
@@ -1673,7 +1674,8 @@
           // on the hipped roofs v counts back up the slope from the eave instead, so that every eave ends on the rounded lip
           // of a whole row of tiles (0.0674: where the lip ends in the picture, 69 px down its 1024)
           const pe = pitchOf[i]; if (!isNaN(eaveOf[i]) && pe > 0) uv[i * 2 + 1] = 0.0674 - (y - eaveOf[i]) / pe * Math.hypot(1, pe) * sc;
-        } else if (Math.abs(ny) > 0.6) { uv[i * 2] = x * sc; uv[i * 2 + 1] = z * sc; }
+        } else if (Math.abs(ny) > 0.6) {   // flat faces: along the piece's own axes, so the slabs of a deck, a landing or a step lie square to it
+          const c = Math.cos(ryOf[i]), s = Math.sin(ryOf[i]); uv[i * 2] = (x * c - z * s) * sc; uv[i * 2 + 1] = (x * s + z * c) * sc; }
         else { const h = Math.hypot(nx, nz) || 1; uv[i * 2] = (-x * nz + z * nx) / h * sc; uv[i * 2 + 1] = y * sc; }
       }
       const m = new THREE.BufferGeometry();
