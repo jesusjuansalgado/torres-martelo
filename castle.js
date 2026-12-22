@@ -78,9 +78,39 @@
       E.set(rx, ry, 0, 'YXZ'); Q.setFromEuler(E); M.compose(V.set(x, y, z), Q, S);
       g = g.index ? g.toNonIndexed() : g; g.applyMatrix4(M); push(key, g);
     }
-    const box = (key, w, h, d, x, y, z, ry = 0) => add(key, new THREE.BoxGeometry(w, h, d), x, y + h / 2, z, ry);
+    // ---------- worn stone: nothing of granite keeps a sharp arris for five centuries. Stone blocks get their edges and
+    // corners rounded off by a few centimetres, more on some stones than others and a little unevenly, and the walls and
+    // parapets a softened arris along their tops, foot and corners ----------
+    const STONEK = new Set(['stone', 'stone2', 'stone3', 'moat', 'moatC', 'rubble', 'intstone', 'dressed']);
+    const hash3 = (x, y, z) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return v - Math.floor(v); };
+    const jitter = (g, a) => { if (a <= 0) return g; const P = g.attributes.position;   // the same corner moves the same way in every face it belongs to
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), q = hash3(x, y, z);
+        P.setXYZ(i, x + (hash3(z, x, y) - 0.5) * a, y + (q - 0.5) * a, z + (hash3(y, z, x) - 0.5) * a); } P.needsUpdate = true; return g; };
+    // a rounded rectangle w x h, corner radius r
+    const rrect = (w, h, r) => { const s = new THREE.Shape(), a = w / 2, b = h / 2; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r);
+      s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b); s.lineTo(-a + r, b); s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b); return s; };
+    let wornN = 0;
+    function wornBox(w, h, d) {
+      const m = Math.min(w, h, d); if (m < 0.06) return new THREE.BoxGeometry(w, h, d);
+      const r = Math.min(0.05, m * 0.16) * (0.6 + 0.8 * hash3(++wornN, w, d));
+      const g = new THREE.ExtrudeGeometry(rrect(w, h, r), { depth: d - 2 * r, curveSegments: 2, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelOffset: -r, bevelSegments: 2 });
+      g.translate(0, 0, -d / 2 + r); g.computeVertexNormals(); return jitter(g, r * 0.5);
+    }
+    const box = (key, w, h, d, x, y, z, ry = 0) => add(key, STONEK.has(key) ? wornBox(w, h, d) : new THREE.BoxGeometry(w, h, d), x, y + h / 2, z, ry);
     const shape = pts => new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], -p[1])));
-    const extrude = (key, pts, y0, y1) => add(key, new THREE.ExtrudeGeometry(shape(pts), { depth: y1 - y0, bevelEnabled: false }), 0, y0, 0, 0, -Math.PI / 2);
+    // the outline with its corners taken off (r along each edge, and the corner itself drawn in between)
+    const softCorners = (pts, r) => pts.flatMap((p, i) => {
+      const a = pts[(i + pts.length - 1) % pts.length], b = pts[(i + 1) % pts.length], la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
+      if (la < 4 * r || lb < 4 * r) return [p];
+      const A = [p[0] + (a[0] - p[0]) * r / la, p[1] + (a[1] - p[1]) * r / la], B = [p[0] + (b[0] - p[0]) * r / lb, p[1] + (b[1] - p[1]) * r / lb];
+      return [A, [(A[0] + B[0]) / 4 + p[0] / 2, (A[1] + B[1]) / 4 + p[1] / 2], B];
+    });
+    const WR = 0.05;   // the wear of a wall's arrises
+    const extrude = (key, pts, y0, y1) => {
+      if (!STONEK.has(key) || y1 - y0 < 4 * WR) return add(key, new THREE.ExtrudeGeometry(shape(pts), { depth: y1 - y0, bevelEnabled: false }), 0, y0, 0, 0, -Math.PI / 2);
+      const g = new THREE.ExtrudeGeometry(shape(softCorners(pts, WR)), { depth: y1 - y0 - 2 * WR, bevelEnabled: true, bevelThickness: WR, bevelSize: WR, bevelOffset: -WR, bevelSegments: 2, curveSegments: 2 });
+      g.translate(0, 0, WR); add(key, g, 0, y0, 0, 0, -Math.PI / 2);
+    };
     const flat = (key, shp, y) => add(key, new THREE.ShapeGeometry(shp), 0, y, 0, 0, -Math.PI / 2);
     function tris(key, list) {
       const g = new THREE.BufferGeometry();
@@ -270,7 +300,8 @@
       const t = 0.3, s = new THREE.Shape();
       s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h); s.lineTo(0, h + p); s.lineTo(-w / 2, h); s.lineTo(-w / 2, 0);
       if (hole) { const a = archShape(hole[0], hole[1]); s.holes.push(new THREE.Path(a.getPoints(16).reverse())); }   // arch through the foot of the slab
-      const g = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false, curveSegments: 10 }); g.translate(0, 0, -t / 2); return g;
+      const r = 0.035, g = new THREE.ExtrudeGeometry(s, { depth: t - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelOffset: -r, bevelSegments: 2, curveSegments: 10 });
+      g.translate(0, 0, -t / 2 + r); return g;   // its arrises worn too
     };
     const merlonGeo = mkMerlon(0.62, 0.72, 0.42);
     // curtain merlons (photo from the SE wall walk): broader and taller, with a small round-headed arch at the foot
@@ -471,7 +502,9 @@
       const sh = shape(grow(h, d1)), hp = shape(grow(h, d0)).getPoints(), cw = THREE.ShapeUtils.isClockWise;
       if (cw(hp) === cw(sh.getPoints())) hp.reverse();
       sh.holes.push(new THREE.Path(hp));
-      add(key, new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false }), 0, y0, 0, 0, -Math.PI / 2);
+      const r = STONEK.has(key) && y1 - y0 > 4 * WR ? WR : 0;   // the parapet's top and foot worn like the walls
+      const g = new THREE.ExtrudeGeometry(sh, r ? { depth: y1 - y0 - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelOffset: -r, bevelSegments: 2, curveSegments: 2 } : { depth: y1 - y0, bevelEnabled: false });
+      g.translate(0, 0, r); add(key, g, 0, y0, 0, 0, -Math.PI / 2);
     }
     function archShape(w, h) { // opening w wide, h to the crown
       const r = w / 2, s = new THREE.Shape();
