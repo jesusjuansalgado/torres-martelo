@@ -541,6 +541,21 @@ photoTex('empedrado_cc.jpg', [1.3, 1.3], t => {     // about 3 m of cobbles per 
 // each tree's own green to tint them; floor tiles of ~30 cm, boards of ~18 cm, a whitewashed wall
 for (const [k, url] of [['leaf', 'follaje_ia.jpg'], ['tile', 'baldosa_ia.jpg'], ['woodfloor', 'tarima_ia.jpg'], ['intwall', 'cal_ia.jpg'], ['bark', 'corteza_ia.jpg']])
   new THREE.ImageLoader().load(url, img => { T[k].image = img; T[k].needsUpdate = true; if (k === 'bark' && mats.trunk) mats.trunk.color.set('#d2ccc4'); });   // the bark photo has its own colour
+// light timber for the bridge's railings and the posts in the ground: the floorboards turned on end, the grain running
+// up the posts
+photoTex('tarima_ia.jpg', [1, 1], t => { t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; mats.rail.map = t; mats.rail.color.set('#ffffff'); mats.rail.needsUpdate = true; });
+// the bark wraps the trunks and branches whichever way they face: the picture is laid on from the three directions and
+// blended by the way the surface turns (the trunks' own coordinates stretch it into streaks on half of each trunk)
+mats.trunk.onBeforeCompile = sh => {
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 tPos; varying vec3 tNrm;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\ntPos = (modelMatrix * vec4(transformed, 1.0)).xyz; tNrm = normalize(mat3(modelMatrix) * objectNormal);');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 tPos; varying vec3 tNrm;')
+    .replace('#include <map_fragment>', `#ifdef USE_MAP
+  { vec3 bw = pow(abs(normalize(tNrm)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z); float s = 0.45;
+    vec4 c = texture2D(map, vec2(tPos.z, tPos.y) * s) * bw.x + texture2D(map, tPos.xz * s) * bw.y + texture2D(map, vec2(tPos.x, tPos.y) * s) * bw.z;
+    diffuseColor *= mapTexelToLinear(c); }
+#endif`);
+};
 const geo = Vimianzo.build(THREE), meshes = {};
 for (const k in geo) {
   if (k === 'guard') continue;                       // unseen barriers along railings, only for walking in Explore

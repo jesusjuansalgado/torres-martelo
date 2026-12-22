@@ -1140,7 +1140,7 @@
         upIn1: at(uU, -0.8), upIn2: at(uU, -1.8), upView: at(6.0, -1.5) };
       { const l = at(3.0, -4.6); POI.nw.look = [l[0], 1.3, l[1]]; const m = at(4.0, -2.7); POI.nw.upLook = [m[0], H + 1.0, m[1]]; }
       // rusty iron lamp posts, as along the courtyard paths
-      for (const [u, o] of [[u0 - 0.25, 2.0], [uD - 0.9, 1.9], [uD + 0.9, 1.9]]) { const [x, z] = at(u, o); box('rust', 0.13, 0.85, 0.13, x, 0, z, e.ry); }
+      for (const [u, o] of [[u0 - 0.25, 2.0], [uD - 0.9, 1.9], [uD + 0.9, 1.9]]) { const [x, z] = at(u, o); box('rail', 0.13, 0.85, 0.13, x, 0, z, e.ry); }   // light timber posts
     }
 
     // shed against the north curtain (courtyard photo): a door with a stone step, a bench beside it
@@ -1342,7 +1342,7 @@
         opening(fe, T(0.74), 0, 0.85, 1.7, 'arch');
         (POI.games || (POI.games = [])).push({ id: 'torre', at: along(fe, T(0.74), 0), front: along(fe, T(0.74), 1.1) });   // the defend-the-tower game opens at this door (Explore)
         { const [lx, lz] = along(fe, T(0.4), 0.05); box('dark', 0.42, 0.3, 0.06, lx, 1.2, lz, ef.ry); }    // small box on the wall
-        { const [lx, lz] = along(fe, T(0.65), 0.6); box('rust', 0.13, 0.85, 0.13, lx, 0, lz, ef.ry); const [mx, mz] = along(fe, T(0.86), 0.6); box('rust', 0.13, 0.85, 0.13, mx, 0, mz, ef.ry); }
+        { const [lx, lz] = along(fe, T(0.65), 0.6); box('rail', 0.13, 0.85, 0.13, lx, 0, lz, ef.ry); const [mx, mz] = along(fe, T(0.86), 0.6); box('rail', 0.13, 0.85, 0.13, mx, 0, mz, ef.ry); }
         // the old stone trough lying in the courtyard in front of it (photos): one long, rough granite block with rounded
         // edges, hollowed into a long basin, and a red sign post standing in front of it
         { const rr = (w, d, r) => { const s = new THREE.Shape(), x = w / 2, y = d / 2;
@@ -1452,7 +1452,7 @@
       blk(x0 + 0.5, z1 - 0.45, x1 - 0.6, z1 - 0.45, 0.2, 0.32);
       box('earth', w - 0.4, 0.02, d - 0.4, c[0], -0.03, c[1], ry);
       for (let i = 0; i < 9; i++) box('ground', 0.18, 0.06, 0.12, c[0] - 0.7 + (i * 0.37) % 1.5, -0.02, c[1] - 0.6 + (i * 0.53) % 1.3, i);
-      { const sx = x1 + 0.15, sz = z0 - 0.45; box('rust', 0.08, 0.95, 0.06, sx, -0.04, sz, 0.3); box('plate', 0.5, 0.42, 0.02, sx, 0.62, sz - 0.05, 0.3); }
+      { const sx = x1 + 0.15, sz = z0 - 0.45; box('rail', 0.08, 0.95, 0.06, sx, -0.04, sz, 0.3); box('plate', 0.5, 0.42, 0.02, sx, 0.62, sz - 0.05, 0.3); }
     }
     function ribbonFlat(key, pts, w, y) {
       const out = [];
