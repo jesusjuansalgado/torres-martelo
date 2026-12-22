@@ -1153,7 +1153,7 @@
       (POI.games || (POI.games = [])).push({ id: 'vaca', at: along(se, T(3.6), 0), front: along(se, T(3.6), 1.3) });   // the cow game opens at this door (Explore)
       { const [x, z] = along(se, T(3.6), 0.45); box('stone3', 1.4, 0.15, 0.9, x, 0, z, se.ry); }
       for (const u of [1.0, 2.2]) { const [x, z] = along(se, T(u), 0.4); box('stone3', 0.25, 0.4, 0.4, x, 0, z, se.ry); }   // the bench, clear of the door
-      { const [x, z] = along(se, T(1.6), 0.4); box('wood', 1.6, 0.1, 0.45, x, 0.4, z, se.ry); }
+      { const [x, z] = along(se, T(1.6), 0.4); box('bench', 1.6, 0.1, 0.45, x, 0.4, z, se.ry); }
     }
 
     // inner arched gateway (courtyard photos): a low wall, ≈4.4 m, between the keep and the turret, with an open
@@ -1235,7 +1235,7 @@
         for (const y of [Y + 1.0, Y + 0.5]) { seg(tT, o, tT - LL, o, y); seg(tT - LL, o, tT - LL, 0.02, y); }
       }
       // benches along the same wall
-      for (const t of [3.0, 6.0]) { const [x, z] = along(e, t, 0.4); box('wood', 1.8, 0.08, 0.38, x, 0.42, z, e.ry); box('wood', 0.08, 0.42, 0.3, x, 0, z, e.ry); }
+      for (const t of [3.0, 6.0]) { const [x, z] = along(e, t, 0.4); box('bench', 1.8, 0.08, 0.38, x, 0.42, z, e.ry); box('bench', 0.08, 0.42, 0.3, x, 0, z, e.ry); }
     }
 
     // north side (drone photos): east of the shed a flat terrace at mid-height against the north curtain, with a
@@ -1654,7 +1654,7 @@
 
   const COLORS = {
     stone: '#a9a49a', stone2: '#8a857b', stone3: '#b8b2a5', moat: '#8a857b', moatC: '#b8b2a5', cobble: '#8f897c', ground: '#6f8f4a',
-    road: '#55575a', path: '#a89a7c', paving: '#a7a196', wood: '#6b5a44', roof: '#b4603f', roof2: '#9c5a45', glassT: '#d6e6ea', dressed: '#cdc6b6', rubble: '#8f897f', vistaDoor: '#ffffff', lightC: '#ffffff', doorG: '#3e7d6f', doorGi: '#4b8c7d', camino: '#f3c40f', caminoB: '#03176e', vista: '#ffffff', rail: '#b39a78', rust: '#7b4a2e', steel: '#3c3f41',
+    road: '#55575a', path: '#a89a7c', paving: '#a7a196', wood: '#6b5a44', bench: '#ffffff', roof: '#b4603f', roof2: '#9c5a45', glassT: '#d6e6ea', dressed: '#cdc6b6', rubble: '#8f897f', vistaDoor: '#ffffff', lightC: '#ffffff', doorG: '#3e7d6f', doorGi: '#4b8c7d', camino: '#f3c40f', caminoB: '#03176e', vista: '#ffffff', rail: '#b39a78', rust: '#7b4a2e', steel: '#3c3f41',
     // interiors
     tile: '#b8673f', intwall: '#dcd8ce', intwallY: '#cbb873', intstone: '#bdb3a2', woodfloor: '#8c6a47', beam: '#4b3b2c', loomwood: '#b0602c',
     thread: '#ece6da', clay: '#7c3a1b', panelY: '#e3c42a', scarfR: '#b4223a', scarfP: '#d65a9c', scarfV: '#6c2c70', scarfK: '#26262a',
