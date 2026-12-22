@@ -598,7 +598,7 @@
         }
       }
       // at each bend a round joint, or a wedge of grass opens on the outside of the turn between the two square ends
-      for (let i = 1; i < pts.length - 1; i++) {
+      if (key === 'path' || key === 'road') for (let i = 1; i < pts.length - 1; i++) {   // only on the open ground; the ledge's cobbles have their own
         const [cx, cz] = pts[i], r = w / 2, K = 14, C = [cx, ground(cx, cz) + lift, cz];
         for (let k = 0; k < K; k++) {
           const a0 = k / K * 6.2832, a1 = (k + 1) / K * 6.2832, x0 = cx + Math.cos(a0) * r, z0 = cz + Math.sin(a0) * r, x1 = cx + Math.cos(a1) * r, z1 = cz + Math.sin(a1) * r;
