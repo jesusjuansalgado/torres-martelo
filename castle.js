@@ -158,6 +158,7 @@
         }
       });
       tris(key, out);
+      { const g = parts[key][parts[key].length - 1]; g.userData.eave = eave; g.userData.pitch = pitch; }   // so its tile rows can start at the eave
       const s = [], c = centroid(h);
       for (let i = 0; i < h.length; i++) {   // the soffit under the eaves: it must face down, to be seen from below
         const A = [h[i][0], eave, h[i][1]], C = [c[0], eave, c[1]], B = [h[(i + 1) % h.length][0], eave, h[(i + 1) % h.length][1]];
@@ -842,9 +843,9 @@
         for (let k = 1; k <= 3; k++) b('woodfloor', uf - 0.15 - (3 - k) * 0.3, TD.v, Y2 - 0.02, 0.3, 0.18 * k + 0.02, TD.w + 0.2);
         for (const sd of [-1, 1]) {
           const v = TD.v + sd * 0.6, A = [uf - 0.95, Y2], Bp = [uf - 0.05, TD.y];
-          for (const q of [A, Bp]) b('rail', q[0], v, q[1], 0.04, 0.95, 0.04);
+          for (const q of [A, Bp]) b('iron', q[0], v, q[1], 0.04, 0.95, 0.04);
           const L = Math.hypot(A[0] - Bp[0], A[1] - Bp[1]), g = new THREE.BoxGeometry(L, 0.04, 0.04); g.rotateZ(Math.atan2(Bp[1] - A[1], Bp[0] - A[0]));
-          const c = at((A[0] + Bp[0]) / 2, v); add('rail', g, c[0], (A[1] + Bp[1]) / 2 + 0.95, c[1], ry);
+          const c = at((A[0] + Bp[0]) / 2, v); add('iron', g, c[0], (A[1] + Bp[1]) / 2 + 0.95, c[1], ry);
         }
         const hg = [uf - 0.06, TD.v + TD.w / 2], th = Math.PI / 6;
         b('doorG', hg[0] - Math.cos(th) * 0.42, hg[1] - Math.sin(th) * 0.42, TD.y, 0.85, TD.h - 0.3, 0.05, -th);
@@ -1215,22 +1216,22 @@
       }
       for (let k = 0; k <= n; k += 2) { // handrail posts
         const [x, z] = along(e, tStart - k * run, w - 0.05);
-        box('rail', 0.04, 1.0, 0.04, x, k * rise, z, e.ry);
+        box('iron', 0.04, 1.0, 0.04, x, k * rise, z, e.ry);
       }
       const a = new THREE.Vector3(...[along(e, tStart, w - 0.05)].map(([x, z]) => [x, 1.0, z])[0]);
       const b = new THREE.Vector3(...[along(e, tStart - n * run, w - 0.05)].map(([x, z]) => [x, n * rise + 1.0, z])[0]);
       const len = a.distanceTo(b), cyl = new THREE.CylinderGeometry(0.025, 0.025, len, 5);
       cyl.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize())));
-      cyl.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); push('rail', cyl);
+      cyl.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); push('iron', cyl);
       // at the head of the flight, a stone landing at the level of the walk, railed in on its two open sides with posts, a top
       // rail and a middle rail; the stair handrail runs into its corner post (photo from above)
       {
         const tT = tStart - n * run, LL = 1.1, Y = Hs.walk, o = w - 0.05;
         { const [x, z] = along(e, tT - LL / 2, w / 2); box('stone2', LL, 0.3, w, x, Y - 0.3, z, e.ry); }
         const P = [[tT, o], [tT - LL / 2, o], [tT - LL, o], [tT - LL, o / 2], [tT - LL, 0.02]];
-        P.forEach(([t, of], i) => { const [x, z] = along(e, t, of); box('rail', 0.05, i ? 1.0 : 1.12, 0.05, x, i ? Y : Y - 0.12, z, e.ry); });   // the first is the corner post the handrail runs into
+        P.forEach(([t, of], i) => { const [x, z] = along(e, t, of); box('iron', 0.05, i ? 1.0 : 1.12, 0.05, x, i ? Y : Y - 0.12, z, e.ry); });   // the first is the corner post the handrail runs into
         const seg = (t0, o0, t1, o1, y) => { const a = along(e, t0, o0), b = along(e, t1, o1), L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-          const g = new THREE.CylinderGeometry(0.02, 0.02, L, 5); g.rotateZ(Math.PI / 2); add('rail', g, (a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2, Math.atan2(-(b[1] - a[1]), b[0] - a[0])); };
+          const g = new THREE.CylinderGeometry(0.02, 0.02, L, 5); g.rotateZ(Math.PI / 2); add('iron', g, (a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2, Math.atan2(-(b[1] - a[1]), b[0] - a[0])); };
         for (const y of [Y + 1.0, Y + 0.5]) { seg(tT, o, tT - LL, o, y); seg(tT - LL, o, tT - LL, 0.02, y); }
       }
       // benches along the same wall
@@ -1244,7 +1245,7 @@
       const rail = pts => { for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1], b = pts[i], cyl = new THREE.CylinderGeometry(0.025, 0.025, a.distanceTo(b), 5);
         cyl.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize())));
-        cyl.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); push('rail', cyl);
+        cyl.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); push('iron', cyl);
       } };
       // solid stone steps along edge e from t0 (bottom, height y0) by dt per step, n steps of rise, w wide
       const flight = (e, t0, dt, y0, n, rise, w, noRail) => {
@@ -1252,7 +1253,7 @@
         for (let k = 0; k < n; k++) {
           const t = t0 + (k + 0.5) * dt, [x, z] = along(e, t, w / 2), top = y0 + (k + 1) * rise;
           box('stone2', Math.abs(dt) + 0.04, top - y0 + (y0 > 0 ? 0.02 : 0), w, x, y0 > 0 ? y0 - 0.02 : 0, z, e.ry);   // solid masonry under each step
-          if (!noRail && (k % 3 === 0 || k === n - 1)) { const [rx, rz] = along(e, t, w - 0.05); box('rail', 0.04, 1.0, 0.04, rx, top, rz, e.ry); pts.push(new THREE.Vector3(rx, top + 1.0, rz)); }
+          if (!noRail && (k % 3 === 0 || k === n - 1)) { const [rx, rz] = along(e, t, w - 0.05); box('iron', 0.04, 1.0, 0.04, rx, top, rz, e.ry); pts.push(new THREE.Vector3(rx, top + 1.0, rz)); }
         }
         rail(pts);
       };
@@ -1328,7 +1329,7 @@
         for (let i = 0; i < C.length - 1; i++) {
           const [p, q] = [C[i], C[i + 1]], L2 = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(L2 / 1.4)), ry = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
           for (let k = (i ? 1 : 0); k <= n; k++) { const rx = p[0] + (q[0] - p[0]) * k / n, rz = p[1] + (q[1] - p[1]) * k / n;
-            box('rail', 0.04, 1.0, 0.04, rx, TH, rz, ry); pts.push(new THREE.Vector3(rx, TH + 1.0, rz)); }
+            box('iron', 0.04, 1.0, 0.04, rx, TH, rz, ry); pts.push(new THREE.Vector3(rx, TH + 1.0, rz)); }
           box('guard', L2, 1.0, 0.06, (p[0] + q[0]) / 2, TH, (p[1] + q[1]) / 2, ry);   // unseen: keeps you from climbing the bars in Explore
         }
         rail(pts); rail(pts.map(p => p.clone().setY(TH + 0.5)));
@@ -1622,9 +1623,10 @@
       const gs = parts[key];
       let n = 0; gs.forEach(g => (n += g.attributes.position.count));
       const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2);
-      let o = 0;
+      let o = 0; const eaveOf = new Float32Array(n).fill(NaN), pitchOf = new Float32Array(n);
       for (const g of gs) {
         if (!g.attributes.normal) g.computeVertexNormals();
+        if (g.userData.eave !== undefined) { eaveOf.fill(g.userData.eave, o, o + g.attributes.position.count); pitchOf.fill(g.userData.pitch, o, o + g.attributes.position.count); }
         pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3);
         o += g.attributes.position.count;
       }
@@ -1635,6 +1637,9 @@
         const nx = nor[i * 3], ny = nor[i * 3 + 1], nz = nor[i * 3 + 2];
         if (isRoof && ny > 0.3 && ny < 0.995) {        // roof planes: u along the eave, v down the slope (tile channels follow the fall)
           const h = Math.hypot(nx, nz); uv[i * 2] = (-x * nz + z * nx) / h * sc; uv[i * 2 + 1] = (x * nx + z * nz) / h / ny * sc;
+          // on the hipped roofs v counts back up the slope from the eave instead, so that every eave ends on the rounded lip
+          // of a whole row of tiles (0.0674: where the lip ends in the picture, 69 px down its 1024)
+          const pe = pitchOf[i]; if (!isNaN(eaveOf[i]) && pe > 0) uv[i * 2 + 1] = 0.0674 - (y - eaveOf[i]) / pe * Math.hypot(1, pe) * sc;
         } else if (Math.abs(ny) > 0.6) { uv[i * 2] = x * sc; uv[i * 2 + 1] = z * sc; }
         else { const h = Math.hypot(nx, nz) || 1; uv[i * 2] = (-x * nz + z * nx) / h * sc; uv[i * 2 + 1] = y * sc; }
       }
