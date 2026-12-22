@@ -1161,8 +1161,8 @@ function headroom(x, z, y) {
   let m = 9e9; for (const [ox, oz] of [[0, 0], [0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]]) {
     const c = ceilAt(x + ox, z + oz, y + 0.02); if (c === null) continue;
     // the ground going on uphill a hand away (a slope, the next step) is no ceiling: only what is not the floor there,
-    // or is a roof's eave, counts
-    const q = floorAt(x + ox, z + oz, y + 0.48); if (q && q.s !== 6 && Math.abs(q.y - c) < 0.05) continue;
+    // or is a roof's eave, counts; nor does the underside of the next open tread of a wooden stair, whose top is the step
+    const q = floorAt(x + ox, z + oz, y + 0.48); if (q && q.s !== 6 && q.y - c > -0.05 && q.y - c < 0.3) continue;
     m = Math.min(m, c - y);
   }
   return m;
