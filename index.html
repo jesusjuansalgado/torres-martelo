@@ -5,7 +5,7 @@
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Castelo de Vimianzo en 3D</title>
-<meta name="claude:search" content="An interactive 3D model of a medieval Galician castle that you can orbit, zoom and view from preset angles. Its footprint follows cadastral building outlines and an aerial photo, which can be draped on the ground for comparison. It shows stone curtain walls with pyramid-capped merlons, towers with tiled hip roofs, a crenellated tower, a dry moat, a courtyard and the neighbouring houses. Similar to a museum's virtual reconstruction or a low-poly architectural model.">
+<meta name="claude:search" content="An interactive 3D model of a medieval Galician castle, opening on a game-style title screen: play by walking it in first person, with hidden symbols and mini-games at its doors, a guided walk, or orbit, zoom and view it from preset angles. Its footprint follows cadastral building outlines and an aerial photo, which can be draped on the ground for comparison. It shows stone curtain walls with pyramid-capped merlons, towers with tiled hip roofs, a crenellated tower, a dry moat, a courtyard and the neighbouring houses. Similar to a museum's virtual reconstruction or a low-poly architectural model.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -99,12 +99,62 @@ ul{margin:0;padding-inline-start:1.1em}li{margin-bottom:6px}
 small,.note{color:var(--mute);font-size:14px}
 a{color:var(--acc)}
 .dl{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.dl a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);text-decoration:none;color:var(--ink)}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* title screen: the castle turns behind, the menu on the left (at the foot on a phone) */
+.title{position:absolute;inset:0;z-index:30;display:flex;align-items:center;pointer-events:none;color:#f3ecdf;
+  background:linear-gradient(90deg,#141d1fee 0,#141d1fc4 34%,#141d1f00 62%),linear-gradient(#141d1f00 70%,#141d1f99)}
+.title[hidden]{display:none}
+.tbox{pointer-events:auto;width:min(560px,100%);padding:clamp(20px,4vw,56px);display:grid;gap:14px;justify-items:start;animation:tin .9s ease-out both}
+@keyframes tin{from{opacity:0;transform:translateY(14px)}}
+.temb{width:76px;height:76px;filter:drop-shadow(0 4px 10px #0008)}
+.tkick{margin:0;font-size:15px;color:#d9c9ad}
+.tname{margin:-6px 0 0;font:700 clamp(40px,6.4vw,76px)/1 "Alegreya SC",Georgia,serif;color:#fff8ea;text-shadow:0 3px 0 #7a3220,0 10px 28px #000a}
+.ttag{margin:0;font-size:17px;line-height:1.5;max-width:40ch;color:#e9e1d2}
+.tbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.tbtns button{min-height:48px;padding:0 20px;border-radius:26px;border:1px solid #f3ecdf55;background:#141d1f99;color:#f3ecdf;font:500 16px "Alegreya Sans",system-ui,sans-serif;cursor:pointer}
+.tbtns button:hover{background:#2c3a3c}
+.tbtns .tplay{min-height:60px;padding:0 34px;border:0;border-radius:30px;background:#b5573a;color:#fff;font-weight:700;font-size:22px;box-shadow:0 5px 0 #7a3220,0 12px 26px #0007;display:inline-flex;align-items:center;gap:12px}
+.tbtns .tplay:hover{background:#c4613f}.tbtns .tplay:active{transform:translateY(3px);box-shadow:0 2px 0 #7a3220,0 6px 14px #0007}
+.tplay svg{width:18px;height:18px;fill:currentColor}
+.tbtns button:disabled{opacity:.55;cursor:wait}
+.tbtns button:focus-visible,.tlang button:focus-visible{outline:3px solid #ffd9a8;outline-offset:3px}
+.tgl{margin:10px 0 0;font-size:15px;color:#d9c9ad}
+.tgames{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.tgames li{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:18px;background:#f3ecdf1a;border:1px solid #f3ecdf2e;font-size:15px}
+.thow{margin:4px 0 0;font-size:14px;color:#bfb6a6}
+.tlang{position:absolute;top:clamp(12px,2vw,24px);right:clamp(12px,2vw,24px);display:flex;gap:6px;pointer-events:auto}
+.tlang button{min-width:44px;min-height:44px;border-radius:22px;border:1px solid #f3ecdf55;background:#141d1f99;color:#f3ecdf;font:500 15px "Alegreya Sans",system-ui,sans-serif;cursor:pointer}
+.tlang button[aria-pressed=true]{background:#f3ecdf;color:#141d1f}
+.titled .head,.titled .bar,.titled .fvr{opacity:0;pointer-events:none}
+@media(max-width:700px){.title{align-items:flex-end;background:linear-gradient(#141d1f00 18%,#141d1fd9 52%,#141d1ff5)}
+  .tbox{gap:10px;padding-bottom:max(20px,env(safe-area-inset-bottom,0px))}.temb{width:48px;height:48px}.ttag{font-size:16px}.tkick,.thow,.tgl{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.tbox{animation:none}}
 </style>
 </head>
 <body>
-<section class="stage">
+<section class="stage titled" id="stage">
   <canvas id="c" aria-label="Modelo 3D del Castelo de Vimianzo: arrastra para girar, rueda o pellizco para acercar"></canvas>
+  <div class="title" id="title" role="dialog" aria-labelledby="tName">
+    <div class="tbox">
+      <svg class="temb" viewBox="0 0 80 80" aria-hidden="true">
+        <circle cx="40" cy="40" r="38" fill="#b5573a"/><circle cx="40" cy="40" r="33" fill="none" stroke="#f3ecdf" stroke-opacity=".45" stroke-width="1.5"/>
+        <path fill="#f3ecdf" d="M24 64V33h-3v-9h5v4h4v-4h5v4h4v-4h5v4h4v-4h5v9h-3v31z"/>
+        <path fill="#7a3220" d="M35 64V53a5 5 0 0 1 10 0v11zM38 38h4v7h-4z"/>
+        <path fill="#d9c9ad" d="M18 64h44v3H18z"/>
+      </svg>
+      <p class="tkick" data-t="tKick">Terra de Soneira · A Coruña</p>
+      <p class="tname" id="tName">Castelo de Vimianzo</p>
+      <p class="ttag" data-t="tTag">Unha fortaleza medieval para percorrer a pé.</p>
+      <div class="tbtns">
+        <button class="tplay" id="tPlay" disabled><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 1.5v15L16.5 9z"/></svg><span data-t="tPlay">Xogar</span></button>
+        <button id="tTour" disabled data-t="tTour">Paseo guiado</button>
+        <button id="tView" disabled data-t="tView">Ver a maqueta</button>
+      </div>
+      <p class="tgl" data-t="tGames">Nas súas portas</p>
+      <ul class="tgames" id="tGames"></ul>
+      <p class="thow" data-t="tHow">Teclado e rato, mando táctil ou visor 3D</p>
+    </div>
+    <div class="tlang" role="group" aria-label="Lingua / Idioma / Language"><button data-lang="gl">GL</button><button data-lang="es">ES</button><button data-lang="en">EN</button></div>
+  </div>
   <div class="load" id="load">Cargando el modelo…</div>
   <div class="head">
     <h1>Castelo de Vimianzo</h1>
@@ -144,6 +194,7 @@ a{color:var(--acc)}
   <button class="fvr" id="vrBtn">👓 <span id="vrBtnT">Visor 3D</span></button>
   <div class="vrui" id="vrUi" hidden><i class="vret"><b></b></i><i class="vret"><b></b></i><button class="vrx" id="vrX">✕ 👓</button><span class="vripd"><button id="vrI0" aria-label="−">−</button><b id="vrIpd">63 mm</b><button id="vrI1" aria-label="+">+</button></span><p class="vrmsg" id="vrMsg" hidden></p></div>
   <div class="bar">
+    <button id="home" data-t="home">Inicio</button>
     <button id="free" data-t="free">Explorar</button>
     <button id="walk" data-t="walk">Paseo a pie</button>
     <button data-v="history" data-t="history">Historia</button>
@@ -2077,16 +2128,19 @@ const UIT = {
     history: 'Historia', court: 'Patio de armas', top: 'Planta', sun: 'Sol',
     walk: 'Paseo a pie', info: 'Información', gate: 'Entrada y puente', keep: 'Torre del homenaje', east: 'Torre este', ortho: 'Ortofoto en el suelo', solo: 'Solo ortofoto', spin: 'Girar', lang: 'Idioma',
     hear: '🔊 Toca para oír la narración', free: 'Explorar', fexit: 'Salir', wind: 'Viento', fhelp: 'W A S D o flechas para andar · Q E o ← → para girar · Mayús para correr · Espacio para saltar · arrastra para mirar · las flechas verdes marcan puertas y escaleras · ¡cuidado con los bordes!', fdoor: 'Puerta: camina hacia ella para entrar', fstair: 'Escalera', fno: 'Por esta puerta no se puede pasar', fboard: 'Subir al globo', fleave: 'Bajar del globo', fbaln: 'Globo: pulsa B o el botón para subir', fgame: 'pulsa G o el botón para jugar', bp: { title: 'Globo', space: 'Espacio', shift: 'Mayús', up: 'Subir: el quemador calienta el aire (mantén pulsado)', down: 'Bajar: abre la válvula (mantén pulsado)', move: 'Avanzar, retroceder, de lado', turn: 'Girar', fast: 'Más rápido', look: 'Arrastra para mirar; mira abajo para asomarte', air: 'Para bajar del globo, primero posa la barquilla en el suelo (F o ⤓).', landed: 'Posado: pulsa B o «Bajar del globo».' }, fbal: 'Espacio o ⤒: quemador, sube · F o ⤓: abre la válvula, baja · W A S D: avanza · Q E: gira · posado en el suelo, B para bajar', narr: 'Narración', exit: 'Salir del paseo', look: 'Arrastra para mirar alrededor', end: 'Fin del paseo', back: 'Volver al modelo', pause: 'Pausa', resume: 'Seguir',
+    tKick: 'Tierra de Soneira · A Coruña', tTag: 'Una fortaleza medieval para recorrer a pie. Busca los símbolos escondidos, sube a la torre, vuela en globo y juega en sus puertas.', tPlay: 'Jugar', tTour: 'Paseo guiado', tView: 'Ver la maqueta', tGames: 'En sus puertas', tHow: 'Teclado y ratón, mando táctil o visor 3D', home: 'Inicio',
     iclose: 'Cerrar información', canvas: 'Modelo 3D del Castelo de Vimianzo: arrastra para girar, rueda o pellizco para acercar' },
   gl: { sub: 'Planta do Catastro, alturas e terreo do LiDAR do IGN, detalles segundo fotografías. Arrastra para xirar, usa a roda ou belisca para achegar.',
     history: 'Historia', court: 'Patio de armas', top: 'Planta', sun: 'Sol',
     walk: 'Paseo a pé', info: 'Información', gate: 'Entrada e ponte', keep: 'Torre da homenaxe', east: 'Torre leste', ortho: 'Ortofoto no chan', solo: 'Só ortofoto', spin: 'Xirar', lang: 'Lingua',
     hear: '🔊 Toca para escoitar a narración', free: 'Explorar', fexit: 'Saír', wind: 'Vento', fhelp: 'W A S D ou frechas para andar · Q E ou ← → para xirar · Maiús para correr · Espazo para saltar · arrastra para mirar · as frechas verdes marcan portas e escaleiras · coidado cos bordos!', fdoor: 'Porta: camiña cara a ela para entrar', fstair: 'Escaleira', fno: 'Por esta porta non se pode pasar', fboard: 'Subir ao globo', fleave: 'Baixar do globo', fbaln: 'Globo: preme B ou o botón para subir', fgame: 'preme G ou o botón para xogar', bp: { title: 'Globo', space: 'Espazo', shift: 'Maiús', up: 'Subir: o queimador quenta o aire (mantén premido)', down: 'Baixar: abre a válvula (mantén premido)', move: 'Avanzar, recuar, de lado', turn: 'Xirar', fast: 'Máis rápido', look: 'Arrastra para mirar; mira abaixo para asomarte', air: 'Para baixar do globo, primeiro pousa a barquiña no chan (F ou ⤓).', landed: 'Pousado: preme B ou «Baixar do globo».' }, fbal: 'Espazo ou ⤒: queimador, sobe · F ou ⤓: abre a válvula, baixa · W A S D: avanza · Q E: xira · pousado no chan, B para baixar', narr: 'Narración', exit: 'Saír do paseo', look: 'Arrastra para mirar arredor', end: 'Fin do paseo', back: 'Volver ao modelo', pause: 'Pausa', resume: 'Seguir',
+    tKick: 'Terra de Soneira · A Coruña', tTag: 'Unha fortaleza medieval para percorrer a pé. Busca os símbolos agochados, sube á torre, voa en globo e xoga nas súas portas.', tPlay: 'Xogar', tTour: 'Paseo guiado', tView: 'Ver a maqueta', tGames: 'Nas súas portas', tHow: 'Teclado e rato, mando táctil ou visor 3D', home: 'Inicio',
     iclose: 'Pechar información', canvas: 'Modelo 3D do Castelo de Vimianzo: arrastra para xirar, roda ou belisco para achegar' },
   en: { sub: 'Plan from the Spanish Land Registry, heights and terrain from IGN LiDAR, details from photographs. Drag to turn, use the wheel or pinch to zoom.',
     history: 'History', court: 'Parade ground', top: 'Plan', sun: 'Sun',
     walk: 'Walk-through', info: 'Information', gate: 'Entrance and bridge', keep: 'Keep', east: 'East tower', ortho: 'Orthophoto on the ground', solo: 'Orthophoto only', spin: 'Rotate', lang: 'Language',
     hear: '🔊 Tap to hear the narration', free: 'Explore', fexit: 'Exit', wind: 'Wind', fhelp: 'W A S D or arrow keys to walk · Q E or ← → to turn · Shift to run · Space to jump · drag to look · green arrows mark doors and stairs · mind the edges!', fdoor: 'Door: walk into it to go in', fstair: 'Stairs', fno: 'You cannot go through this door', fboard: 'Get in the balloon', fleave: 'Get out', fbaln: 'Balloon: press B or the button to get in', fgame: 'press G or the button to play', bp: { title: 'Balloon', space: 'Space', shift: 'Shift', up: 'Rise: the burner heats the air (hold)', down: 'Sink: open the vent (hold)', move: 'Forward, back, sideways', turn: 'Turn', fast: 'Faster', look: 'Drag to look; look down to lean over the rim', air: 'To get out, first set the basket down on the ground (F or ⤓).', landed: 'Down: press B or “Get out”.' }, fbal: 'Space or ⤒: burner, rise · F or ⤓: open the vent, sink · W A S D: drift · Q E: turn · once down on the ground, B to get out', narr: 'Narration', exit: 'Leave the walk', look: 'Drag to look around', end: 'End of the walk', back: 'Back to the model', pause: 'Pause', resume: 'Resume',
+    tKick: 'Terra de Soneira · A Coruña, Galicia', tTag: 'A medieval fortress to roam on foot. Hunt the hidden symbols, climb the keep, fly the balloon and play at its doors.', tPlay: 'Play', tTour: 'Guided walk', tView: 'View the model', tGames: 'At its doors', tHow: 'Keyboard and mouse, touch stick or 3D viewer', home: 'Home',
     iclose: 'Close information', canvas: '3D model of Vimianzo Castle: drag to turn, wheel or pinch to zoom' }
 };
 const langSel = document.getElementById('langSel');
@@ -2101,6 +2155,8 @@ function setLang(l) {
   if (walk) { wPause.textContent = walk.paused ? UIT[l].resume : UIT[l].pause; if (walk.cap !== undefined && !wCap.hidden) say(walk.cap); }
   if (tourKey && !panel.hidden) showTour(tourKey); else stopSpeech();
   try { localStorage.setItem('vimianzo-lang', l); } catch (e) {}
+  document.getElementById('tGames').innerHTML = Object.values(GAMES).map(g => `<li><span aria-hidden="true">${g.icon}</span>${g.name[l]}</li>`).join('');
+  document.querySelectorAll('.tlang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
 }
 langSel.addEventListener('change', () => setLang(langSel.value));
 { let l = null; try { l = localStorage.getItem('vimianzo-lang'); } catch (e) {}
@@ -2312,6 +2368,20 @@ function loop() {
 }
 loop();
 document.getElementById('load').remove();
+// ---------- the title screen: shown at the start (and from Inicio); the castle turns slowly behind it
+{
+  const title = document.getElementById('title'), stage = document.getElementById('stage');
+  const show = () => { title.hidden = false; stage.classList.add('titled'); ctl.autoRotate = true; ctl.autoRotateSpeed = 0.5; };
+  const hide = () => { title.hidden = true; stage.classList.remove('titled'); ctl.autoRotate = false; ctl.autoRotateSpeed = 0.8; spin.setAttribute('aria-pressed', 'false'); };
+  setLang(tourLang); document.querySelectorAll('.tbtns button').forEach(b => b.disabled = false);
+  document.getElementById('tPlay').addEventListener('click', () => { hide(); document.getElementById('free').click(); });
+  document.getElementById('tTour').addEventListener('click', () => { hide(); document.getElementById('walk').click(); });
+  document.getElementById('tView').addEventListener('click', hide);
+  document.querySelectorAll('.tlang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+  document.getElementById('home').addEventListener('click', show);
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !title.hidden) hide(); });
+  show();
+}
 }
 </script>
 </body>
