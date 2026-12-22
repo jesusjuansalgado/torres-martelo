@@ -462,6 +462,7 @@ for (const k in Vimianzo.COLORS) {
   if (k === 'roof2') opt.map = T.roof, opt.color = '#e2cbbd';
   if (k === 'iron') opt.metalness = 0.6;
   if (k === 'steel') Object.assign(opt, { metalness: 0.5, roughness: 0.55 });
+  if (k === 'deck') Object.assign(opt, { metalness: 0.55, roughness: 0.5 });
   if (k === 'hatch') Object.assign(opt, { metalness: 0.45, roughness: 0.5 });   // the metal covering of the stair exit on the keep
   // interiors sit in the shade of the ranges: a little self-light stands in for the lamps of the rooms
   if (['tile', 'intwall', 'intwallY', 'intstone', 'woodfloor', 'beam', 'loomwood', 'thread', 'clay', 'panelY', 'scarfR', 'scarfP', 'scarfV', 'scarfK',
@@ -570,6 +571,10 @@ photoTex('tarima_ia.jpg', [2, 2], t => { mats.bench.map = t; mats.bench.color.se
 // the retaining wall of the moat: dry-laid rubble of flat granite stones with moss in the joints, AI-generated texture
 // (ChatGPT, CC0); about 2.2 m per image, stones of 10-40 cm; the weathering and its moss still go on over it
 photoTex('foso_ia.jpg', [1.8, 1.8], t => { mats.moat.map = t; mats.moat.color.set('#f4f0e8'); mats.moat.needsUpdate = true; });
+// the ramp's deck: grey tread plate with raised grains, drawn procedurally after a reference picture so it repeats
+// exactly; about 0.65 m per image, grains some 5 cm apart, with a relief map from the same shapes
+photoTex('chapa_ia.jpg', [6, 6], t => { mats.deck.map = t; mats.deck.needsUpdate = true; });
+new THREE.TextureLoader().load('chapa_n.jpg', n => { n.wrapS = n.wrapT = THREE.RepeatWrapping; n.repeat.set(6, 6); n.anisotropy = 8; mats.deck.normalMap = n; mats.deck.normalScale.set(1.2, 1.2); mats.deck.needsUpdate = true; });
 // the earth paths outside the walls: AI-generated texture (ChatGPT, shared as CC0), packed earth with gravel and a little
 // moss, about 2.5 m per image
 photoTex('camino_ia.jpg', [1.6, 1.6], t => { mats.path.map = t; mats.path.color.set('#ffffff'); mats.path.needsUpdate = true; });
@@ -1140,7 +1145,7 @@ function stepWalk() {
 
 // ---------- "Explorar": walk freely, with keys or a touch joystick; the eye follows the real floors (ray casts
 // against a 1 m grid of the model's triangles), walls stop you, and walking into a doorway takes you through it ----------
-const FREE_SKIP = /^(leaf|trunk|vista|light)/, FSURF = { ground: 0, earth: 0, path: 1, road: 1, steel: 4, cobble: 3, woodfloor: 5, woodI: 5, wood: 5, bench: 5, roof: 6 };
+const FREE_SKIP = /^(leaf|trunk|vista|light)/, FSURF = { ground: 0, earth: 0, path: 1, road: 1, steel: 4, deck: 4, cobble: 3, woodfloor: 5, woodI: 5, wood: 5, bench: 5, roof: 6 };
 let free = null, grid = null;
 const fhud = document.getElementById('fhud'), joy = document.getElementById('joy');
 function buildGrid() {

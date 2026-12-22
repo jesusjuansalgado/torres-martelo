@@ -1017,7 +1017,7 @@
           const ta = t(u0), tb = t(u1), [mx, mz] = along(e, (ta + tb) / 2, off);
           const g = new THREE.BoxGeometry(L, 1, rw).toNonIndexed(), P = g.attributes.position, sgn = Math.sign(tb - ta);
           for (let i = 0; i < P.count; i++) { const f = (P.getX(i) * sgn + L / 2) / L, yd = y0 + (y1 - y0) * f; P.setY(i, P.getY(i) > 0 ? yd : yd - 0.08); }
-          g.computeVertexNormals(); add('steel', g, mx, 0, mz, e.ry);
+          g.computeVertexNormals(); add('deck', g, mx, 0, mz, e.ry);   // tread plate (its own material)
           for (const so of [off - rw / 2 + 0.04, off + rw / 2 - 0.04]) {
             const pts = [];
             const uE = so < off ? 4.75 : u1, Ls = uE - u0;   // the railing next to the wall stops short of the door
@@ -1579,7 +1579,21 @@
       bridgeEnd = [G[0] + ux * (L + 0.4), G[1] + uz * (L + 0.4)];
       moatRevetment();
       POI.G = G; POI.u = [ux, uz]; POI.bridgeEnd = bridgeEnd; POI.ledge = [at(0, -0.4), at(-1.2, -1.6), [8.0, 18.2], [5.5, 19.4], [2.4, 19.8], [-0.4, 18.9]];
-      ribbon('path', [bridgeEnd, [bridgeEnd[0] + ux * 4, bridgeEnd[1] + uz * 4], [22, 36], [28, 52], [31, 58]], 2.4, 0.11);   // as wide as the bridge it leads onto
+      // as wide as the bridge it leads onto; it stops at the edge of the road, cut along it (not over the asphalt, no gap of grass)
+      {
+        const R = DATA.roads[0].pts, ra = R[1], rb = R[2], rl = Math.hypot(rb[0] - ra[0], rb[1] - ra[1]);
+        const rn = [-(rb[1] - ra[1]) / rl, (rb[0] - ra[0]) / rl], dist = (q) => (q[0] - ra[0]) * rn[0] + (q[1] - ra[1]) * rn[1];
+        const edge = DATA.roads[0].w / 2, P = [22, 36], far = [28, 52], dl = Math.hypot(far[0] - P[0], far[1] - P[1]);
+        const dx = (far[0] - P[0]) / dl, dz = (far[1] - P[1]) / dl, hw = 1.2;
+        // how far along the path each side reaches the road's edge
+        const reach = (sg) => { const c = [P[0] - dz * hw * sg, P[1] + dx * hw * sg], d0 = dist(c), d1 = dist([c[0] + dx, c[1] + dz]); return [(d0 - edge) / (d0 - d1), c]; };
+        const [tA, cA] = reach(1), [tB, cB] = reach(-1), t0 = Math.min(tA, tB);
+        ribbon('path', [bridgeEnd, [bridgeEnd[0] + ux * 4, bridgeEnd[1] + uz * 4], P, [P[0] + dx * t0, P[1] + dz * t0]], 2.4, 0.11);
+        const v = (q) => [q[0], ground(q[0], q[1]) + 0.11, q[1]], at = (c, t) => [c[0] + dx * t, c[1] + dz * t];
+        const [cS, tS] = tA > tB ? [cA, tA] : [cB, tB], [cE] = tA > tB ? [cB] : [cA];   // the side still short of the road, and the other
+        const tri = [v(at(cS, t0)), v(at(cS, tS)), v(at(cE, t0))];
+        tris('path', tri);
+      }
       // paved path on the ledge, from the gateway round the south face of the keep to the green door
       // the path is cobbled (rounded pebbles) with a strip of granite slabs along one side (photo)
       const lp = [at(0, -0.4), at(-1.2, -1.6), [8.0, 18.2], [5.5, 19.4], [2.4, 19.8], [-0.4, 18.9], doorFront];
@@ -1701,7 +1715,7 @@
 
   const COLORS = {
     stone: '#a9a49a', stone2: '#8a857b', stone3: '#b8b2a5', moat: '#8a857b', moatC: '#b8b2a5', cobble: '#8f897c', ground: '#6f8f4a',
-    road: '#55575a', path: '#a89a7c', paving: '#a7a196', wood: '#6b5a44', bench: '#ffffff', roof: '#b4603f', roof2: '#9c5a45', glassT: '#d6e6ea', dressed: '#cdc6b6', rubble: '#8f897f', vistaDoor: '#ffffff', lightC: '#ffffff', doorG: '#3e7d6f', doorGi: '#4b8c7d', camino: '#f3c40f', caminoB: '#03176e', vista: '#ffffff', rail: '#b39a78', rust: '#7b4a2e', steel: '#3c3f41',
+    road: '#55575a', path: '#a89a7c', paving: '#a7a196', wood: '#6b5a44', bench: '#ffffff', deck: '#ffffff', roof: '#b4603f', roof2: '#9c5a45', glassT: '#d6e6ea', dressed: '#cdc6b6', rubble: '#8f897f', vistaDoor: '#ffffff', lightC: '#ffffff', doorG: '#3e7d6f', doorGi: '#4b8c7d', camino: '#f3c40f', caminoB: '#03176e', vista: '#ffffff', rail: '#b39a78', rust: '#7b4a2e', steel: '#3c3f41',
     // interiors
     tile: '#b8673f', intwall: '#dcd8ce', intwallY: '#cbb873', intstone: '#bdb3a2', woodfloor: '#8c6a47', beam: '#4b3b2c', loomwood: '#b0602c',
     thread: '#ece6da', clay: '#7c3a1b', panelY: '#e3c42a', scarfR: '#b4223a', scarfP: '#d65a9c', scarfV: '#6c2c70', scarfK: '#26262a',
