@@ -597,9 +597,17 @@
           }
         }
       }
+      // at each bend a round joint, or a wedge of grass opens on the outside of the turn between the two square ends
+      for (let i = 1; i < pts.length - 1; i++) {
+        const [cx, cz] = pts[i], r = w / 2, K = 14, C = [cx, ground(cx, cz) + lift, cz];
+        for (let k = 0; k < K; k++) {
+          const a0 = k / K * 6.2832, a1 = (k + 1) / K * 6.2832, x0 = cx + Math.cos(a0) * r, z0 = cz + Math.sin(a0) * r, x1 = cx + Math.cos(a1) * r, z1 = cz + Math.sin(a1) * r;
+          out.push(C, [x1, ground(x1, z1) + lift, z1], [x0, ground(x0, z0) + lift, z0]);
+        }
+      }
       tris(key, out);
     }
-    DATA.roads.forEach(r => ribbon(r.w > 5 ? 'road' : 'path', r.pts, r.w, 0.08));
+    DATA.roads.forEach(r => ribbon(r.w > 5 ? 'road' : 'path', r.pts, r.w, r.w > 5 ? 0.08 : 0.11));   // paths a little over the road where they meet it, or the two flicker
     // retaining wall of the terrace along the line of the old moat, with a gap where the entrance bridge crosses (built after the bridge)
     function moatRevetment() {
       // one continuous granite wall with a single coping all round, its outer face on the line, its top following the
@@ -1571,7 +1579,7 @@
       bridgeEnd = [G[0] + ux * (L + 0.4), G[1] + uz * (L + 0.4)];
       moatRevetment();
       POI.G = G; POI.u = [ux, uz]; POI.bridgeEnd = bridgeEnd; POI.ledge = [at(0, -0.4), at(-1.2, -1.6), [8.0, 18.2], [5.5, 19.4], [2.4, 19.8], [-0.4, 18.9]];
-      ribbon('path', [bridgeEnd, [bridgeEnd[0] + ux * 4, bridgeEnd[1] + uz * 4], [22, 36], [28, 52], [31, 58]], 2.4, 0.08);   // as wide as the bridge it leads onto
+      ribbon('path', [bridgeEnd, [bridgeEnd[0] + ux * 4, bridgeEnd[1] + uz * 4], [22, 36], [28, 52], [31, 58]], 2.4, 0.11);   // as wide as the bridge it leads onto
       // paved path on the ledge, from the gateway round the south face of the keep to the green door
       // the path is cobbled (rounded pebbles) with a strip of granite slabs along one side (photo)
       const lp = [at(0, -0.4), at(-1.2, -1.6), [8.0, 18.2], [5.5, 19.4], [2.4, 19.8], [-0.4, 18.9], doorFront];
