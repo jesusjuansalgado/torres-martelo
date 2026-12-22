@@ -583,14 +583,18 @@
       const out = [];
       for (let i = 0; i < pts.length - 1; i++) {
         const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        const n = Math.max(1, Math.ceil(L / 2));
+        // following the ground closely, every half metre along and across, or the grass shows through between its points
+        const n = Math.max(1, Math.ceil(L / 0.5)), m = Math.max(2, Math.ceil(w / 0.6));
         const nx = -(b[1] - a[1]) / L * w / 2, nz = (b[0] - a[0]) / L * w / 2;
         for (let k = 0; k < n; k++) {
           const p = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
           const [x0, z0] = p(k / n), [x1, z1] = p((k + 1) / n);
           const v = (x, z) => [x, ground(x, z) + lift, z];
-          const A = v(x0 + nx, z0 + nz), B = v(x0 - nx, z0 - nz), C = v(x1 + nx, z1 + nz), D = v(x1 - nx, z1 - nz);
-          out.push(A, B, C, C, B, D);
+          for (let j = 0; j < m; j++) {
+            const s0 = 1 - 2 * j / m, s1 = 1 - 2 * (j + 1) / m;
+            const A = v(x0 + nx * s0, z0 + nz * s0), B = v(x0 + nx * s1, z0 + nz * s1), C = v(x1 + nx * s0, z1 + nz * s0), D = v(x1 + nx * s1, z1 + nz * s1);
+            out.push(A, B, C, C, B, D);
+          }
         }
       }
       tris(key, out);
@@ -1567,7 +1571,7 @@
       bridgeEnd = [G[0] + ux * (L + 0.4), G[1] + uz * (L + 0.4)];
       moatRevetment();
       POI.G = G; POI.u = [ux, uz]; POI.bridgeEnd = bridgeEnd; POI.ledge = [at(0, -0.4), at(-1.2, -1.6), [8.0, 18.2], [5.5, 19.4], [2.4, 19.8], [-0.4, 18.9]];
-      ribbon('path', [bridgeEnd, [bridgeEnd[0] + ux * 4, bridgeEnd[1] + uz * 4], [22, 36], [28, 52], [31, 58]], 3, 0.08);
+      ribbon('path', [bridgeEnd, [bridgeEnd[0] + ux * 4, bridgeEnd[1] + uz * 4], [22, 36], [28, 52], [31, 58]], 2.4, 0.08);   // as wide as the bridge it leads onto
       // paved path on the ledge, from the gateway round the south face of the keep to the green door
       // the path is cobbled (rounded pebbles) with a strip of granite slabs along one side (photo)
       const lp = [at(0, -0.4), at(-1.2, -1.6), [8.0, 18.2], [5.5, 19.4], [2.4, 19.8], [-0.4, 18.9], doorFront];
