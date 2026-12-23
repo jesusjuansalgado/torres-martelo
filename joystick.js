@@ -18,6 +18,11 @@
       go: 'Tap or nod upwards to start · look down to leave', out: 'Leaving…' }
   };
   let css = `
+.mob:not(.desk) .mmenu .keys{display:none}
+.desk .mhud .mzone,.desk .mrot,.desk .mvrb{display:none!important}
+.desk .mmenu .keys{display:block!important;margin:8px 0 0}
+.desk.tall .card{justify-content:center!important;padding:0!important}
+.desk.tall canvas{height:100vh!important;height:100dvh!important;width:auto!important;aspect-ratio:3/5!important;max-height:100dvh}
 .mob{padding:0!important;background:#000!important;place-items:stretch!important}
 .mob .card{position:relative;width:100vw!important;height:100vh;height:100dvh;max-height:none!important;border-radius:0!important;padding:0!important;margin:0;background:#000!important;box-shadow:none!important;overflow:hidden!important;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .mob canvas{width:min(100vw,calc(100dvh * 16 / 9))!important;min-width:0!important;max-height:100dvh;border-radius:0!important;margin:0!important;flex:none}
@@ -125,6 +130,7 @@
     const menu = document.createElement('div'); menu.className = 'mmenu';
     ['h2', '.sub', '.intro'].forEach(q => { const n = card.querySelector(':scope > ' + q); if (n) menu.appendChild(n); });
     const row = go.parentNode; if (!row.contains(close)) row.appendChild(close); menu.appendChild(row); card.appendChild(menu);
+    { const kk = card.querySelector(':scope > .keys'); if (kk) menu.insertBefore(kk, row); }   // the keyboard hints, shown in the panel on a computer
     const vb = document.createElement('button'); vb.className = 'mvrb'; vb.hidden = !window.DeviceOrientationEvent; row.insertBefore(vb, close);
     vb.addEventListener('click', () => VR.start(root));
     const rot = document.createElement('p'); rot.className = 'mrot'; card.appendChild(rot);
@@ -192,13 +198,16 @@
     }
   }
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(t => document.addEventListener(t, () => { if (!fsEl()) fsOwner = null; }));
+  // on a computer too the game takes the whole window, its texts in the same panel over the board, without the
+  // touch controls; a game that stands upright (the revolt) keeps its tall board, as high as the window
   function enter(root, lang) {
-    if (!root || !touch) return;
+    if (!root) return;
+    const desk = !touch;
     if (!root._mando && root._mandoCfg) build(root, root._mandoCfg);
     const m = root._mando; if (!m) return;
     const tall = !!root._mandoCfg.tall, t = TX[lang] || TX.es; m.rot.textContent = tall ? t.tall : t.rot; m.x.setAttribute('aria-label', t.close); m.vb.textContent = t.vr; m.lang = TX[lang] ? lang : 'es';
-    root.classList.add('mob'); root.classList.toggle('tall', tall); m.played = false; m.sync();
-    orient = tall ? 'portrait' : 'landscape'; fs(true, root, true);
+    root.classList.add('mob'); root.classList.toggle('tall', tall); root.classList.toggle('desk', desk); m.played = false; m.sync();
+    orient = tall ? 'portrait' : 'landscape'; if (!desk) fs(true, root, true);
     addEventListener('resize', m.st.rest);
   }
   function exit(root) {

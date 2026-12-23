@@ -581,6 +581,16 @@
     }
     function ribbon(key, pts, w, lift = 0.06) {
       const out = [];
+      // an earth path's edges wander, each its own way (trodden wider here, grass creeping in there), the swing fading
+      // out at both ends so that it still meets the bridge and the road cleanly; roads keep their kerbs straight
+      const total = pts.reduce((t, q, i) => i ? t + Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0, 0);
+      const ph = [0, 1, 2, 3, 4, 5].map(i => hash3(i + 7, pts[0][0], pts[0][1]) * 6.2832);
+      const wob = (d, side) => {
+        if (key !== 'path') return 0;
+        const o = side * 3, fade = Math.min(1, d / 2.5, (total - d) / 1.5);
+        return Math.max(0, fade) * (0.2 * Math.sin(d * 0.7 + ph[o]) + 0.11 * Math.sin(d * 1.9 + ph[o + 1]) + 0.06 * Math.sin(d * 4.3 + ph[o + 2]));
+      };
+      let run = 0;
       for (let i = 0; i < pts.length - 1; i++) {
         const a = pts[i], b = pts[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]);
         // following the ground closely, every half metre along and across, or the grass shows through between its points
@@ -590,16 +600,21 @@
           const p = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
           const [x0, z0] = p(k / n), [x1, z1] = p((k + 1) / n);
           const v = (x, z) => [x, ground(x, z) + lift, z];
+          const d0 = run + L * k / n, d1 = run + L * (k + 1) / n, ux = nx / (w / 2), uz = nz / (w / 2);
+          const lat = (sv, d) => sv * w / 2 + (sv > 0 ? sv * wob(d, 0) : sv * wob(d, 1));   // across the path, the edges swung out or in
+          const P = (x, z, sv, d) => { const o = lat(sv, d); return v(x + ux * o, z + uz * o); };
           for (let j = 0; j < m; j++) {
             const s0 = 1 - 2 * j / m, s1 = 1 - 2 * (j + 1) / m;
-            const A = v(x0 + nx * s0, z0 + nz * s0), B = v(x0 + nx * s1, z0 + nz * s1), C = v(x1 + nx * s0, z1 + nz * s0), D = v(x1 + nx * s1, z1 + nz * s1);
+            const A = P(x0, z0, s0, d0), B = P(x0, z0, s1, d0), C = P(x1, z1, s0, d1), D = P(x1, z1, s1, d1);
             out.push(A, B, C, C, B, D);
           }
         }
+        run += L;
       }
       // at each bend a round joint, or a wedge of grass opens on the outside of the turn between the two square ends
       if (key === 'path' || key === 'road') for (let i = 1; i < pts.length - 1; i++) {   // only on the open ground; the ledge's cobbles have their own
-        const [cx, cz] = pts[i], r = w / 2, K = 14, C = [cx, ground(cx, cz) + lift, cz];
+        let dc = 0; for (let j = 1; j <= i; j++) dc += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]);
+        const [cx, cz] = pts[i], r = w / 2 + Math.min(wob(dc, 0), wob(dc, 1)), K = 14, C = [cx, ground(cx, cz) + lift, cz];   // no wider than the narrower edge there
         for (let k = 0; k < K; k++) {
           const a0 = k / K * 6.2832, a1 = (k + 1) / K * 6.2832, x0 = cx + Math.cos(a0) * r, z0 = cz + Math.sin(a0) * r, x1 = cx + Math.cos(a1) * r, z1 = cz + Math.sin(a1) * r;
           out.push(C, [x1, ground(x1, z1) + lift, z1], [x0, ground(x0, z0) + lift, z0]);
