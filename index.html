@@ -124,6 +124,7 @@ a{color:var(--acc)}
 .tlang{position:absolute;top:clamp(12px,2vw,24px);right:clamp(12px,2vw,24px);display:flex;gap:6px;pointer-events:auto}
 .tlang button{min-width:44px;min-height:44px;border-radius:22px;border:1px solid #f3ecdf55;background:#141d1f99;color:#f3ecdf;font:500 15px "Alegreya Sans",system-ui,sans-serif;cursor:pointer}
 .tlang button[aria-pressed=true]{background:#f3ecdf;color:#141d1f}
+.tmus svg{width:20px;height:20px;fill:currentColor;vertical-align:middle}.tmus .off{stroke:currentColor;display:none}.tmus[aria-pressed=false] .off{display:inline}
 .titled .head,.titled .bar,.titled .fvr{opacity:0;pointer-events:none}
 @media(max-width:700px){.title{align-items:flex-end;background:linear-gradient(#141d1f00 18%,#141d1fd9 52%,#141d1ff5)}
   .tbox{gap:10px;padding-bottom:max(20px,env(safe-area-inset-bottom,0px))}.temb{width:48px;height:48px}.ttag{font-size:16px}.tkick,.thow,.tgl{display:none}}
@@ -153,7 +154,7 @@ a{color:var(--acc)}
       <ul class="tgames" id="tGames"></ul>
       <p class="thow" data-t="tHow">Teclado e rato, mando táctil ou visor 3D</p>
     </div>
-    <div class="tlang" role="group" aria-label="Lingua / Idioma / Language"><button data-lang="gl">GL</button><button data-lang="es">ES</button><button data-lang="en">EN</button></div>
+    <div class="tlang" role="group" aria-label="Lingua / Idioma / Language"><button id="tMus" class="tmus" aria-pressed="true" aria-label="Música"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3.5l10-2v11.2a2.6 2.6 0 1 1-1.6-2.4V5.2L8.6 6.6v8.1A2.6 2.6 0 1 1 7 12.3z"/><path class="off" d="M2 2l16 16" stroke-width="2"/></svg></button><button data-lang="gl">GL</button><button data-lang="es">ES</button><button data-lang="en">EN</button></div>
   </div>
   <div class="load" id="load">Cargando el modelo…</div>
   <div class="head">
@@ -610,14 +611,17 @@ photoTex('empedrado_cc.jpg', [1.3, 1.3], t => {     // about 3 m of cobbles per 
 });
 // the drawn textures that get a picture in their place, at the same scale (4 m per image): the leaves stay grey, for
 // each tree's own green to tint them; floor tiles of ~30 cm, boards of ~18 cm, a whitewashed wall
-for (const [k, url] of [['leaf', 'follaje_ia.jpg'], ['tile', 'baldosa_ia.jpg'], ['woodfloor', 'tarima_ia.jpg'], ['intwall', 'cal_ia.jpg'], ['bark', 'corteza_ia.jpg']])
-  new THREE.ImageLoader().load(url, img => { T[k].image = img; T[k].needsUpdate = true; if (k === 'bark' && mats.trunk) mats.trunk.color.set('#d2ccc4'); });   // the bark photo has its own colour
+for (const [k, url] of [['leaf', 'follaje_ia.jpg'], ['tile', 'baldosa_ia.jpg'], ['woodfloor', 'tarima_ia.jpg'], ['intwall', 'estuco_ia.jpg'], ['bark', 'corteza_ia.jpg']])
+  new THREE.ImageLoader().load(url, img => { T[k].image = img; T[k].needsUpdate = true; if (k === 'bark' && mats.trunk) mats.trunk.color.set('#d2ccc4'); if (k === 'intwall') T[k].repeat.set(3, 3); });   // the bark photo has its own colour; the plaster, calmed and finer (about 1.3 m per image)
 // and the same light timber, grain along the boards, for the keep's inner stairs, galleries and their handrails and beams
 photoTex('tarima_ia.jpg', [1, 1], t => { const m = mats.woodI; m.map = t; m.emissiveMap = t; m.color.set('#ffffff'); m.emissive.set('#5a5048'); m.needsUpdate = true; });
 // the dressed granite of the door and window surrounds (jambs, voussoirs, lintels) and sills: the face of one block of
 // an AI-generated texture (ChatGPT, CC0), tooled and joint-free, since each of those stones is its own piece; ~45 cm per image
 photoTex('labrado_ia.jpg', [9, 9], t => { mats.dressed.map = t; mats.dressed.color.set('#f4efe6'); mats.dressed.needsUpdate = true; });
 // the wooden benches: the light timber of the floorboards
+// the timber of the rooms: dark for the ceiling boards and the furniture, light for the beams
+photoTex('tarima_ia.jpg', [1, 1], t => { mats.wood.map = t; mats.wood.color.set('#6a4c38'); mats.wood.needsUpdate = true; });
+photoTex('tarima_ia.jpg', [1, 1], t => { const m = mats.beam; m.map = t; m.emissiveMap = t; m.color.set('#fff6ea'); m.emissive.set('#6a625a'); m.needsUpdate = true; });
 photoTex('tarima_ia.jpg', [2, 2], t => { mats.bench.map = t; mats.bench.color.set('#ffffff'); mats.bench.needsUpdate = true; });
 // the retaining wall of the moat: dry-laid rubble of flat granite stones with moss in the joints, AI-generated texture
 // (ChatGPT, CC0); about 2.2 m per image, stones of 10-40 cm; the weathering and its moss still go on over it
@@ -2156,7 +2160,7 @@ function setLang(l) {
   if (tourKey && !panel.hidden) showTour(tourKey); else stopSpeech();
   try { localStorage.setItem('vimianzo-lang', l); } catch (e) {}
   document.getElementById('tGames').innerHTML = Object.values(GAMES).map(g => `<li><span aria-hidden="true">${g.icon}</span>${g.name[l]}</li>`).join('');
-  document.querySelectorAll('.tlang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
+  document.querySelectorAll('.tlang button[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
 }
 langSel.addEventListener('change', () => setLang(langSel.value));
 { let l = null; try { l = localStorage.getItem('vimianzo-lang'); } catch (e) {}
@@ -2371,13 +2375,22 @@ document.getElementById('load').remove();
 // ---------- the title screen: shown at the start (and from Inicio); the castle turns slowly behind it
 {
   const title = document.getElementById('title'), stage = document.getElementById('stage');
-  const show = () => { title.hidden = false; stage.classList.add('titled'); ctl.autoRotate = true; ctl.autoRotateSpeed = 0.5; };
-  const hide = () => { title.hidden = true; stage.classList.remove('titled'); ctl.autoRotate = false; ctl.autoRotateSpeed = 0.8; spin.setAttribute('aria-pressed', 'false'); };
+  // background music on the cover: the castle's own tune (the one of the mini-games); browsers let it play only after a
+  // first tap or key, so it starts then; the note button turns it off, and the choice is remembered
+  const mus = document.getElementById('tMus'); let musOn = true;
+  try { musOn = localStorage.getItem('vimianzo-music') !== 'off'; } catch (e) {}
+  const musSync = () => { mus.setAttribute('aria-pressed', musOn); mus.setAttribute('aria-label', { es: 'Música', gl: 'Música', en: 'Music' }[tourLang]);
+    if (musOn && !title.hidden && ac) Music.start(); else Music.stop(); };
+  const wake = () => { if (title.hidden) return; audioInit(); musSync(); };
+  addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+  mus.addEventListener('click', () => { musOn = !musOn; try { localStorage.setItem('vimianzo-music', musOn ? 'on' : 'off'); } catch (e) {} audioInit(); musSync(); });
+  const show = () => { title.hidden = false; stage.classList.add('titled'); ctl.autoRotate = true; ctl.autoRotateSpeed = 0.5; musSync(); };
+  const hide = () => { if (!title.hidden) Music.stop(); title.hidden = true; stage.classList.remove('titled'); ctl.autoRotate = false; ctl.autoRotateSpeed = 0.8; spin.setAttribute('aria-pressed', 'false'); };
   setLang(tourLang); document.querySelectorAll('.tbtns button').forEach(b => b.disabled = false);
   document.getElementById('tPlay').addEventListener('click', () => { hide(); document.getElementById('free').click(); });
   document.getElementById('tTour').addEventListener('click', () => { hide(); document.getElementById('walk').click(); });
   document.getElementById('tView').addEventListener('click', hide);
-  document.querySelectorAll('.tlang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+  document.querySelectorAll('.tlang button[data-lang]').forEach(b => b.addEventListener('click', () => { setLang(b.dataset.lang); musSync(); }));
   document.getElementById('home').addEventListener('click', show);
   addEventListener('keydown', e => { if (e.key === 'Escape' && !title.hidden) hide(); });
   show();
