@@ -106,8 +106,8 @@
       return [A, [(A[0] + B[0]) / 4 + p[0] / 2, (A[1] + B[1]) / 4 + p[1] / 2], B];
     });
     const WR = 0.05;   // the wear of a wall's arrises
-    const extrude = (key, pts, y0, y1) => {
-      if (!STONEK.has(key) || y1 - y0 < 4 * WR) return add(key, new THREE.ExtrudeGeometry(shape(pts), { depth: y1 - y0, bevelEnabled: false }), 0, y0, 0, 0, -Math.PI / 2);
+    const extrude = (key, pts, y0, y1, worn = true) => {   // worn = false: a piece another one carries on above, with no arris between them
+      if (!worn || !STONEK.has(key) || y1 - y0 < 4 * WR) return add(key, new THREE.ExtrudeGeometry(shape(pts), { depth: y1 - y0, bevelEnabled: false }), 0, y0, 0, 0, -Math.PI / 2);
       const g = new THREE.ExtrudeGeometry(shape(softCorners(pts, WR)), { depth: y1 - y0 - 2 * WR, bevelEnabled: true, bevelThickness: WR, bevelSize: WR, bevelOffset: -WR, bevelSegments: 2, curveSegments: 2 });
       g.translate(0, 0, WR); add(key, g, 0, y0, 0, 0, -Math.PI / 2);
     };
@@ -790,7 +790,7 @@
       const p = DATA.towerS, top = Hs.keep;
       // the tower is solid below the floor of its hall, then a shell round the hall up to the top course (added below with the
       // stair pit cut into it), so that nothing closes over the stairs that climb through the hall's ceiling to the roof
-      extrude('stone', p, BASE, 0.09);
+      extrude('stone', p, BASE, 0.09, false);   // the shell goes straight on up from it: no worn edge at their joint
       { const kat = (u, v) => [0.991 * u + 0.135 * v, 12 - 0.135 * u + 0.991 * v], e = 0.03, sh = shape(p);
         sh.holes.push(new THREE.Path([[1 - e, 1 - e], [5.6 + e, 1 - e], [5.6 + e, 4.8 + e], [1 - e, 4.8 + e]].map(([u, v]) => { const q = kat(u, v); return new THREE.Vector2(q[0], -q[1]); })));
         add('stone', new THREE.ExtrudeGeometry(sh, { depth: top - 1.15 - 0.09, bevelEnabled: false }), 0, 0.09, 0, 0, -Math.PI / 2); }
