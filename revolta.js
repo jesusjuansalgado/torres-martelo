@@ -148,7 +148,7 @@
   }
   function fit() {
     const tall = root.classList.contains('mob') && root.classList.contains('tall') && innerHeight > innerWidth;
-    const vrOn = !!(window.Mando && Mando.vr && Mando.vr.active(root)), h = vrOn ? 760 : tall ? Math.max(760, Math.min(1300, Math.round(W * innerHeight / innerWidth))) : 900, band = tall && !vrOn ? Math.round(150 * W / innerWidth) : 0;
+    const vrOn = !!(window.Mando && Mando.vr && Mando.vr.active(root)), h = vrOn ? 760 : tall ? Math.max(760, Math.min(1300, Math.round(W * innerHeight / innerWidth))) : 900, band = tall && !vrOn ? Math.round(40 * W / innerWidth) : 0;   // the catapult low, near the foot of the screen (it runs under the ◀ ▶ buttons only at the very ends)
     if (h === H && band === BAND) return;
     H = h; BAND = band; CY = H - 84 - BAND; FRONT = CY - 50; PIV = CY + 10;
     cv.height = H; bg = makeBg();
