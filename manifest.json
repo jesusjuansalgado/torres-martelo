@@ -1,0 +1,20 @@
+{
+  "name": "Castelo de Vimianzo",
+  "short_name": "Vimianzo",
+  "description": "Xoga no castelo de Vimianzo en 3D: percórreo a pé, busca os símbolos agochados e xoga nas súas portas.",
+  "lang": "gl",
+  "start_url": "./?app=1",
+  "scope": "./",
+  "id": "./?app=1",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#141d1f",
+  "theme_color": "#141d1f",
+  "categories": ["games", "education", "travel"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
