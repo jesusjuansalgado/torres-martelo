@@ -2,7 +2,7 @@
 // The page and its scripts come from the network when there is one (so a new version shows at once) and from the
 // cache when there is not; textures, sounds and the libraries from their CDNs come from the cache first.
 // Bump VERSION when a texture or sound changes, so the new one replaces the cached one.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'vimianzo-' + VERSION;
 const CORE = ['./', 'index.html', 'manifest.json', 'castle.js', 'joystick.js', 'sortija.js', 'emisario.js', 'torre.js', 'vaca.js', 'revolta.js', 'dragon.js', 'paseo.json',
   'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'icon-180.png',
@@ -28,7 +28,8 @@ self.addEventListener('fetch', e => {
   if (!own && !/cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(u.host)) return;
   if (r.mode === 'navigate' || (own && fresh.test(u.pathname))) {
     // network first, the cached copy if offline (the start address carries ?app=1: the page is the same)
-    e.respondWith(fetch(r).then(res => { if (res.ok) { const k = r.mode === 'navigate' ? './' : r, cp = res.clone(); caches.open(CACHE).then(c => c.put(k, cp)); } return res; })
+    // no-cache: ask the server whether the page changed, past the browser's own copy (GitHub Pages lets it keep one 10 minutes)
+    e.respondWith(fetch(r, { cache: 'no-cache' }).then(res => { if (res.ok) { const k = r.mode === 'navigate' ? './' : r, cp = res.clone(); caches.open(CACHE).then(c => c.put(k, cp)); } return res; })
       .catch(() => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match('./'))));
     return;
   }
