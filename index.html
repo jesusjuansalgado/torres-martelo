@@ -2173,7 +2173,8 @@ function setLang(l) {
   document.querySelectorAll('.tlang button[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
 }
 langSel.addEventListener('change', () => setLang(langSel.value));
-{ let l = null; try { l = localStorage.getItem('vimianzo-lang'); } catch (e) {}
+{ let l = (/[?&]lang=(gl|es|en)\b/.exec(location.search) || [])[1] || null;   // ?lang= from a page that links to or embeds the castle
+  if (!l) try { l = localStorage.getItem('vimianzo-lang'); } catch (e) {}
   if (!l) l = /^gl/i.test(navigator.language || '') ? 'gl' : /^es/i.test(navigator.language || '') ? 'es' : /^en/i.test(navigator.language || '') ? 'en' : 'es';
   if (l !== 'es' && UIT[l]) setLang(l); }
 
