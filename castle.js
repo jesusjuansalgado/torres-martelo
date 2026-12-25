@@ -1,4 +1,4 @@
-// Castelo de Vimianzo: reconstruction from open geodata and photographs.
+// Torres de Martelo (the castle of Vimianzo): reconstruction from open geodata and photographs.
 // Footprints: Dirección General del Catastro (INSPIRE BuildingPart, parcel 7533501MH9773S).
 // Heights: PNOA-LiDAR building/vegetation heights and MDT02 terrain (© IGN, CC BY 4.0),
 //          checked against shadows in the PNOA 2023 orthophoto and a person for scale in photos.

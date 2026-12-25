@@ -1,6 +1,6 @@
-# Torres de Martelo — Castelo de Vimianzo en 3D
+# Torres de Martelo en 3D
 
-An interactive 3D model of the Castle of Vimianzo (Torres de Martelo, A Coruña) that runs in the browser, on a phone or a laptop.
+Torres de Martelo: an interactive 3D model of the castle of Vimianzo (A Coruña) that runs in the browser, on a phone or a laptop.
 
 - **Paseo / Walk-through**: a guided first-person walk with narration (Galician, Spanish or English).
 - **Explorar / Explore**: walk freely with W A S D or the arrow keys, or with the on-screen joystick on a phone.

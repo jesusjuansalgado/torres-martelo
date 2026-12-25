@@ -2,7 +2,7 @@
 // The page and its scripts come from the network when there is one (so a new version shows at once) and from the
 // cache when there is not; textures, sounds and the libraries from their CDNs come from the cache first.
 // Bump VERSION when a texture or sound changes, so the new one replaces the cached one.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'vimianzo-' + VERSION;
 const CORE = ['./', 'index.html', 'manifest.json', 'castle.js', 'joystick.js', 'sortija.js', 'emisario.js', 'torre.js', 'vaca.js', 'revolta.js', 'dragon.js', 'paseo.json',
   'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'icon-180.png',
