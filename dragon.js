@@ -154,7 +154,7 @@
       '..KK######.......#########KK..',
       '..KK......................KK..',
       '..............................'] },
-    { name: { es: 'Las Torres de Martelo', gl: 'As Torres de Martelo', en: 'Torres de Martelo' }, pop: 8, mix: { cow: 1, sheep: 2, hen: 3, knight: 6 }, map: [
+    { name: { es: 'Las Torres de Martelo', gl: 'As Torres de Martelo', en: 'Martelo Towers' }, pop: 8, mix: { cow: 1, sheep: 2, hen: 3, knight: 6 }, map: [
       '..............................',
       '..............................',
       '....KK..##########..KK........',
