@@ -5,11 +5,11 @@
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Torres de Martelo en 3D</title>
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json" id="manifest">
 <meta name="theme-color" content="#141d1f">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="T. de Martelo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Torres de Martelo" id="appleTitle">
 <meta name="claude:search" content="An interactive 3D model of a medieval Galician castle, opening on a game-style title screen: play by walking it in first person, with hidden symbols and mini-games at its doors, a guided walk, or orbit, zoom and view it from preset angles. Its footprint follows cadastral building outlines and an aerial photo, which can be draped on the ground for comparison. It shows stone curtain walls with pyramid-capped merlons, towers with tiled hip roofs, a crenellated tower, a dry moat, a courtyard and the neighbouring houses. It can be installed as an app on a phone and played offline. A one-piece model for 3D printing can be downloaded. Similar to a museum's virtual reconstruction or a low-poly architectural model.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -2166,7 +2166,7 @@ const UIT = {
     history: 'History', court: 'Parade ground', top: 'Plan', sun: 'Sun',
     walk: 'Walk-through', info: 'Information', gate: 'Entrance and bridge', keep: 'Keep', east: 'East tower', ortho: 'Orthophoto on the ground', solo: 'Orthophoto only', spin: 'Rotate', lang: 'Language',
     hear: '🔊 Tap to hear the narration', free: 'Explore', fexit: 'Exit', wind: 'Wind', fhelp: 'W A S D or arrow keys to walk · Q E or ← → to turn · Shift to run · Space to jump · drag to look · green arrows mark doors and stairs · mind the edges!', fdoor: 'Door: walk into it to go in', fstair: 'Stairs', fno: 'You cannot go through this door', fboard: 'Get in the balloon', fleave: 'Get out', fbaln: 'Balloon: press B or the button to get in', fgame: 'press G or the button to play', bp: { title: 'Balloon', space: 'Space', shift: 'Shift', up: 'Rise: the burner heats the air (hold)', down: 'Sink: open the vent (hold)', move: 'Forward, back, sideways', turn: 'Turn', fast: 'Faster', look: 'Drag to look; look down to lean over the rim', air: 'To get out, first set the basket down on the ground (F or ⤓).', landed: 'Down: press B or “Get out”.' }, fbal: 'Space or ⤒: burner, rise · F or ⤓: open the vent, sink · W A S D: drift · Q E: turn · once down on the ground, B to get out', narr: 'Narration', exit: 'Leave the walk', look: 'Drag to look around', end: 'End of the walk', back: 'Back to the model', pause: 'Pause', resume: 'Resume',
-    appName: 'Martelo Towers', tInst: 'Install the app', tIos: 'On an iPhone or iPad: open this page in Safari (if you opened it from another app, such as WhatsApp or Mail, look for “Open in Safari”). Tap Share, the square with the arrow (on iOS 26 it is inside the ··· button of the bar), scroll down the list and choose “Add to Home Screen”.', tIosC: 'On an iPhone, in this browser: tap the Share button in the address bar and choose “Add to Home Screen”. If it is not there, open this page in Safari and do it from there.', tAnd: 'On Android: the browser’s ⋮ menu, then “Install app” or “Add to Home screen”.', tDesk: 'On a computer, in Chrome or Edge: the install icon in the address bar, or the ⋮ menu, then “Install Torres de Martelo”.', tKick: 'Terra de Soneira · A Coruña, Galicia', tTag: 'A medieval fortress to roam on foot. Hunt the hidden symbols, climb the keep, fly the balloon and play at its doors.', tPlay: 'Play', tTour: 'Guided walk', tView: 'View the model', tGames: 'At its doors', tHow: 'Keyboard and mouse, touch stick or 3D viewer', home: 'Home',
+    appName: 'Martelo Towers', tInst: 'Install the app', tIos: 'On an iPhone or iPad: open this page in Safari (if you opened it from another app, such as WhatsApp or Mail, look for “Open in Safari”). Tap Share, the square with the arrow (on iOS 26 it is inside the ··· button of the bar), scroll down the list and choose “Add to Home Screen”.', tIosC: 'On an iPhone, in this browser: tap the Share button in the address bar and choose “Add to Home Screen”. If it is not there, open this page in Safari and do it from there.', tAnd: 'On Android: the browser’s ⋮ menu, then “Install app” or “Add to Home screen”.', tDesk: 'On a computer, in Chrome or Edge: the install icon in the address bar, or the ⋮ menu, then “Install Martelo Towers”.', tKick: 'Terra de Soneira · A Coruña, Galicia', tTag: 'A medieval fortress to roam on foot. Hunt the hidden symbols, climb the keep, fly the balloon and play at its doors.', tPlay: 'Play', tTour: 'Guided walk', tView: 'View the model', tGames: 'At its doors', tHow: 'Keyboard and mouse, touch stick or 3D viewer', home: 'Home',
     iclose: 'Close information', canvas: '3D model of Martelo Towers: drag to turn, wheel or pinch to zoom' }
 };
 const langSel = document.getElementById('langSel');
@@ -2174,6 +2174,9 @@ function setLang(l) {
   tourLang = l; langSel.value = l; document.documentElement.lang = l;
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = UIT[l][el.dataset.t]; });
   document.title = { es: 'Torres de Martelo en 3D', gl: 'Torres de Martelo en 3D', en: 'Martelo Towers in 3D' }[l];
+  // the installed app takes the name of the language it is installed in (one manifest each), and opens in it
+  document.getElementById('manifest').href = l === 'gl' ? 'manifest.json' : 'manifest-' + l + '.json';
+  document.getElementById('appleTitle').content = UIT[l].appName;
   document.querySelectorAll('main[data-l]').forEach(m => { m.hidden = m.dataset.l !== l; });
   document.getElementById('iClose').setAttribute('aria-label', UIT[l].iclose); cv.setAttribute('aria-label', UIT[l].canvas);
   fX.setAttribute('aria-label', UIT[l].fexit); vrText();
@@ -2187,7 +2190,8 @@ function setLang(l) {
 }
 langSel.addEventListener('change', () => setLang(langSel.value));
 { let l = (/[?&]lang=(gl|es|en)\b/.exec(location.search) || [])[1] || null;   // ?lang= from a page that links to or embeds the castle
-  if (!l) try { l = localStorage.getItem('vimianzo-lang'); } catch (e) {}
+  let saved = null; try { saved = localStorage.getItem('vimianzo-lang'); } catch (e) {}
+  if (!l || (saved && /[?&]app=1\b/.test(location.search))) l = saved || l;   // the installed app: the language last chosen in it wins over the one it was installed in
   if (!l) l = /^gl/i.test(navigator.language || '') ? 'gl' : /^es/i.test(navigator.language || '') ? 'es' : /^en/i.test(navigator.language || '') ? 'en' : 'es';
   if (l !== 'es' && UIT[l]) setLang(l); }
 

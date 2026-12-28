@@ -1,9 +1,9 @@
 {
   "name": "Torres de Martelo",
-  "short_name": "T. de Martelo",
+  "short_name": "Torres de Martelo",
   "description": "Xoga nas Torres de Martelo, o castelo de Vimianzo, en 3D: percórreo a pé, busca os símbolos agochados e xoga nas súas portas.",
   "lang": "gl",
-  "start_url": "./?app=1",
+  "start_url": "./?app=1&lang=gl",
   "scope": "./",
   "id": "./?app=1",
   "display": "fullscreen",

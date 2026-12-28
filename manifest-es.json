@@ -1,0 +1,42 @@
+{
+  "name": "Torres de Martelo",
+  "short_name": "Torres de Martelo",
+  "description": "Juega en las Torres de Martelo, el castillo de Vimianzo, en 3D: recórrelo a pie, busca los símbolos escondidos y juega en sus puertas.",
+  "lang": "es",
+  "start_url": "./?app=1&lang=es",
+  "scope": "./",
+  "id": "./?app=1",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#141d1f",
+  "theme_color": "#141d1f",
+  "categories": [
+    "games",
+    "education",
+    "travel"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
