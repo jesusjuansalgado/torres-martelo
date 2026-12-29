@@ -1893,7 +1893,7 @@
       const cx = Math.cos(ry), cz = -Math.sin(ry);                     // across the gateway
       const at = (s, o, y = 0) => [G[0] + cx * s + ux * o, G[1] + cz * s + uz * o];
       // a compact gatehouse of granite ashlar (photo from the path): a block ≈2.6 × 1.6 m and 2.9 m high, its
-      // lintelled passage 1.1 m wide with an iron grille gate standing open inside, ivy over the top; low rubble
+      // lintelled passage 1.1 m wide with an iron grille gate standing open inside, its top bare; low rubble
       // walls with flat copings run off along the edge of the ledge, and a litter bin stands beside it
       // it stands in the line of the terrace wall, no deeper than the wall itself (photos): its centre where the wall's is
       const gw = 1.1, gh = 2.1, gd = 0.72, gH = 2.9, pw = 0.65, oc = 0.85 + 0.3;
@@ -1901,8 +1901,6 @@
       { const [px, pz] = at(0, oc); box('stone3', gw + 0.1, gH - gh, gd, px, yb + gh, pz, ry); box('dressed', gw + 0.04, 0.3, gd + 0.04, px, yb + gh - 0.02, pz, ry); }
       { const [px, pz] = at(0, oc); box('stone2', gw + 2 * pw + 0.1, 0.08, gd + 0.1, px, yb + gH, pz, ry); }
       { const [px, pz] = at(0, oc - 0.2); box('stone3', gw + 0.04, 0.5, gd + 0.45, px, yb - 0.5, pz, ry); }   // the threshold: a granite slab through the passage, flush with the deck
-      for (let i = 0; i < 6; i++) { const [px, pz] = at(-1.0 + (i * 0.43) % 2.0, oc - 0.25 + (i * 0.23) % 0.5); box(i % 2 ? 'leaf1' : 'leaf2', 0.5, 0.18 + (i % 3) * 0.08, 0.36, px, yb + gH + 0.05, pz, ry + i * 0.3); }   // ivy
-      for (let i = 0; i < 3; i++) { const [px, pz] = at(-(gw / 2 + pw) - 0.05, oc + 0.2 - i * 0.2); box('leaf1', 0.1, 0.9 - i * 0.2, 0.3, px, yb + gH - 0.8 + i * 0.2, pz, ry); }   // ivy spilling down one side
       { const [gx, gz] = at(gw / 2 - 0.06, oc - gd / 2 - 0.45); bars(gx, yb, gz, ry + Math.PI / 2, 0.9, 2.0); }   // grille swung open, back against the inside
       // (the low walls either side of the gatehouse are the parapet of the terrace wall, built with it)
       // the town's own sign on the curtain wall facing the gateway (photo): a square terracotta plaque, screwed on at its corners,
