@@ -1179,7 +1179,7 @@ function footstep(surf, side, soft) {
     for (let i = 0; i < (surf === 3 ? 6 : 3); i++) burst(t + r() * 0.12, 0.012, 'bandpass', 3000 + r() * 3000, 1.5, 0.05 * k, pan);
   }
 }
-const EYE = 1.76;                                   // eye height over the floor in the walk-through and Explore (a tall adult: you see over the parapets)
+const EYE = 1.6;                                    // eye height over the floor in the walk-through and Explore (someone 1.72 m tall: clear of the old low lintels, and still seeing over the parapets)
 // walk-through eye: the full height, lower a little ahead of a low lintel or arch (as if stooping), from the ceilings over the route
 function walkEye(s) {
   if (!grid) grid = buildGrid();
