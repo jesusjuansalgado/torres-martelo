@@ -481,6 +481,7 @@
           return best; };
         const eA = ext(-1), eB = ext(1), Lp = e.L + eA + eB, tc = e.L / 2 + (eB - eA) / 2;
         { const [qx, qz] = along(e, tc, proj - 0.2); if (opts.merlons !== 'square') box('stone', Lp, ph, 0.4, qx, y, qz, e.ry); }   // parapet (square merlons rise from the walk instead)
+        if (opts.merlons === 'square') { const [qx, qz] = along(e, tc, proj - 0.09); box('stone', Lp, 0.58, 0.2, qx, y, qz, e.ry); }   // and between them only a lower, thinner wall, flush with their outer face (photo from the keep)
         { const [lx, lz] = along(e, tc, proj - 0.18); box('stone2', Lp, 0.12, 0.5, lx, y - 0.12, lz, e.ry); }   // lintel course under the parapet
         // where it runs on past the end of the wall, a slab closes the floor between the wall walk and the parapet
         // and on the curtains the walk's floor runs on unbroken to the foot of the parapet: no openings between the
@@ -500,7 +501,7 @@
         if (opts.skip && opts.skip(t)) continue;
         const [mx, mz] = along(e, t, proj - 0.2);
         if (opts.merlons === 'square') {                          // broad, low, flat-topped merlon (drone and courtyard photos): about as high as the walk's railing
-          const mw = Math.min(1.8, e.L / m - 1.1), mh = 1.0; if (mw < 0.6) continue;
+          const mw = Math.min(2.4, e.L / m - 0.85), mh = 1.0; if (mw < 0.6) continue;
           box('stone', mw, mh, 0.46, mx, y, mz, e.ry); box('stone2', mw + 0.06, 0.08, 0.52, mx, y + mh, mz, e.ry);   // from the walk floor up
         }
         else {
@@ -716,8 +717,8 @@
     const NICHE = (() => {
       const e = edgesOf(DATA.walls[3]).filter(e => e.kind === 'court' && e.L > 2 && Math.min(e.a[0], e.b[0]) > 7)
         .sort((a, b) => a.a[0] + a.b[0] - b.a[0] - b.b[0])[0];
-      // (it opens right at the head of the shed's stair, a hand's breadth from the corner: photo from the keep)
-      const W = 1.55, D = 1.95, tm = e.a[0] < e.b[0] ? 0.35 + W / 2 : e.L - 0.35 - W / 2, t0 = tm - W / 2, t1 = tm + W / 2, pts = DATA.walls[3].slice();
+      // (it opens right at the head of the shed's stair, just clear of the shed's eaves: photo from the keep)
+      const W = 1.55, D = 1.95, tm = e.a[0] < e.b[0] ? 0.62 + W / 2 : e.L - 0.62 - W / 2, t0 = tm - W / 2, t1 = tm + W / 2, pts = DATA.walls[3].slice();
       pts.splice(pts.indexOf(e.a) + 1, 0, along(e, t0, 0), along(e, t0, -D), along(e, t1, -D), along(e, t1, 0));
       return { e, tm, W, D, pts, y: Hs.shed - 0.2, H: 1.85 };
     })();
@@ -1382,8 +1383,8 @@
           blk('glassT', t, a + 0.04, b - 0.04, wy + 0.04, wh - 0.08, 0.01);
         }
         { const c = along(e, tm, -(d1 - 0.046)); (POI.wins || (POI.wins = [])).push({ c: [c[0], wy + wh / 2, c[1]], n: [-e.ox, -e.oz], w: ww, h: wh }); }
-        // the two seats, facing each other along the sides
-        for (const sd of [-1, 1]) { blk('stone2', tm + sd * (W / 2 - 0.2), 0.12, d0, TH, 0.44, 0.4); blk('dressed', tm + sd * (W / 2 - 0.21), 0.1, d0, TH + 0.44, 0.05, 0.44); }
+        // the two seats, facing each other: thick slabs that come out of the side walls, with nothing under them
+        for (const sd of [-1, 1]) blk('stone2', tm + sd * (W / 2 - 0.19), 0.1, d0, TH + 0.33, 0.16, 0.42);
         // and the window as it shows on the outer face of the wall
         const eo = edgesOf(DATA.walls[3]).filter(q => q.kind === 'out').sort((a, b) => b.L - a.L)[0], P = along(e, tm, -2.0);
         const to = (P[0] - eo.a[0]) * eo.dx + (P[1] - eo.a[1]) * eo.dz, [ox, oz] = along(eo, to, 0.03);
@@ -1434,8 +1435,8 @@
         { const [lx, lz] = along(fe, T(0.4), 0.05); box('dark', 0.42, 0.3, 0.06, lx, 1.2, lz, ef.ry); }    // small box on the wall
         { const [lx, lz] = along(fe, T(0.65), 0.6); box('rail', 0.13, 0.85, 0.13, lx, 0, lz, ef.ry); const [mx, mz] = along(fe, T(0.86), 0.6); box('rail', 0.13, 0.85, 0.13, mx, 0, mz, ef.ry); }
       }
-      // the shed's stair: from the courtyard against the shed's face, thick granite slabs let into the wall at one end, each
-      // resting a little on the one below, up to the lookout and nowhere else (photo from the keep)
+      // the shed's stair: from the courtyard against the shed's face, thick granite slabs on solid masonry, their ends standing
+      // a little proud of it, up to the lookout and nowhere else (photo from the keep)
       { const se = edgesOf(DATA.shed).filter(e => e.kind === 'court').sort((a, b) => b.L - a.L)[0];
         const n = Math.round(TH / 0.3), rise = TH / n, run = 0.37, w = 1.2;
         const towardB = Math.hypot(se.b[0] - et.a[0], se.b[1] - et.a[1]) < 1 || Math.hypot(se.b[0] - et.b[0], se.b[1] - et.b[1]) < 1;
@@ -1443,7 +1444,14 @@
         for (let k = 0; k < n - 1; k++) { const [x, z] = along(se, T(d0 + (n - 2 - k + 0.5) * run), w / 2), th = k ? 0.25 : rise; box('stone2', run + 0.1, th, w, x, (k + 1) * rise - th, z, se.ry); }
         // the last slab, filled out to the curtain under the opening of the lookout
         const q = along(se, T(d0), w), dir = et.a[0] < et.b[0] ? [et.dx, et.dz] : [-et.dx, -et.dz], k = w / (dir[0] * se.ox + dir[1] * se.oz);
-        extrude('stone2', [c, along(se, T(d0), 0), q, [c[0] + dir[0] * k, c[1] + dir[1] * k]], TH - 0.3, TH + 0.03); }
+        extrude('stone2', [c, along(se, T(d0), 0), q, [c[0] + dir[0] * k, c[1] + dir[1] * k]], TH - 0.3, TH + 0.03);
+        // the masonry under it all, its face a hand's breadth behind the ends of the slabs
+        const wm = w - 0.12, km = wm / (dir[0] * se.ox + dir[1] * se.oz), sg = Math.sign(se.oz * se.dx - se.ox * se.dz), P = [[d0, 0]];
+        extrude('stone', [c, along(se, T(d0), 0), along(se, T(d0), wm), [c[0] + dir[0] * km, c[1] + dir[1] * km]], BASE, TH - 0.28, false);
+        for (let k = n - 2; k > 0; k--) { const y = (k + 1) * rise - 0.23, d = d0 + (n - 2 - k) * run; P.push([d, y], [d + run, y]); }
+        P.push([d0 + (n - 2) * run, 0]);
+        let sh = P.map(([d, y]) => new THREE.Vector2(sg * T(d), y)); if (THREE.ShapeUtils.isClockWise(sh)) sh.reverse();
+        const [mx, mz] = along(se, 0, 0); add('stone', new THREE.ExtrudeGeometry(new THREE.Shape(sh), { depth: wm, bevelEnabled: false }), mx, 0, mz, faceRy(se)); }
     }
 
     buildWalkRails();
