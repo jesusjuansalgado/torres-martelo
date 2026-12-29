@@ -721,12 +721,29 @@
       pts.splice(pts.indexOf(e.a) + 1, 0, along(e, t0, 0), along(e, t0, -D), along(e, t1, -D), along(e, t1, 0));
       return { e, W, D, pts };
     })();
+    // at the far end of the south-east walk (photo from the keep) a narrow flight sunk in the thickness of the curtain, close
+    // against the east tower, goes down to the raised walkway along the tower's courtyard face, in front of its upper door
+    const SUNK = (() => {
+      const w = DATA.walls[0], c = w[0], q = w[1], l = Math.hypot(q[0] - c[0], q[1] - c[1]), d = [(c[0] - q[0]) / l, (c[1] - q[1]) / l], n = [-d[1], d[0]];
+      const sg = n[1] > 0 ? 1 : -1, at = (u, v) => [c[0] + d[0] * u + n[0] * sg * v, c[1] + d[1] * u + n[1] * sg * v];   // u: down the flight, 0 at the tower's corner; v: away from the tower
+      const e = edgesOf(w).find(e => e.kind === 'court' && e.L > 10), W = 0.95, U0 = -1.7, U1 = 0.3, N = 10, Y = Hs.shed - 0.2 + 0.06;
+      const k = e.a === c ? [e.dx, e.dz] : [-e.dx, -e.dz], kv = (k[0] * n[0] + k[1] * n[1]) * sg, M = [c[0] + k[0] * W / kv, c[1] + k[1] * W / kv];   // where its outer side comes out through the courtyard face
+      return { c, k, kv, ku: k[0] * d[0] + k[1] * d[1], M, at, W, U0, U1, N, Y, ry: Math.atan2(-d[1], d[0]), rest: [M, at(U0, W), at(U0, 0), ...w.slice(1)], floor: [c, M, at(U0, W), at(U0, 0)] };
+    })();
     const GATE = { t: 2.6, hw: 0.85, D: 1.9 };   // the gateway behind the green door: centre along its curtain, half width, depth
     DATA.walls.forEach((w, wi) => {
       if (wi === 1) {   // the green door's gateway goes right through this curtain: a piece either side, the masonry over it built with the gate
         const ge = edgesOf(w).find(q => q.a[0] === 0.56 && q.a[1] === 16.1), A = (t, d) => along(ge, t, -d), c = GATE.t, hw = GATE.hw, D = GATE.D;
         extrude('stone', [A(0, 0), A(c - hw, 0), A(c - hw, D), A(0, D)], BASE, Hs.walk);
         extrude('stone', [A(c + hw, 0), ge.b, ...w.slice(3), A(c + hw, D)], BASE, Hs.walk);
+      } else if (wi === 0) {
+        extrude('stone', SUNK.rest, BASE, Hs.walk); extrude('stone', SUNK.floor, BASE, SUNK.Y);
+        const run = (SUNK.U1 - SUNK.U0) / SUNK.N, rise = (Hs.walk - SUNK.Y) / (SUNK.N + 1);
+        for (let i = 0; i < SUNK.N; i++) { const h = (SUNK.N - i) * rise, [x, z] = SUNK.at(SUNK.U0 + (i + 0.5) * run, SUNK.W / 2); box('stone2', run + 0.01, h + 0.1, SUNK.W, x, SUNK.Y - 0.1, z, SUNK.ry); }
+        const { c, M } = SUNK, L = Math.hypot(M[0] - c[0], M[1] - c[1]), r = Math.atan2(-(M[1] - c[1]), M[0] - c[0]), m = [(c[0] + M[0]) / 2, (c[1] + M[1]) / 2];
+        walkGaps.push([...m, L / 2]);                             // the walk's railing goes on over the foot of the flight to the tower: only its bars
+        const nx = (c[1] - M[1]) / L * 0.12, nz = -(c[0] - M[0]) / L * 0.12, si = inside(m[0] + nx, m[1] + nz, DATA.walls[0]) ? 1 : -1;
+        for (const h of [0.95, 0.5]) box('iron', L + 0.36, 0.045, 0.045, m[0] + nx * si - SUNK.k[0] * 0.18, Hs.walk + h, m[1] + nz * si - SUNK.k[1] * 0.18, r);
       } else extrude('stone', wi === 3 ? NICHE.pts : w, BASE, Hs.walk);
       edgesOf(w).forEach(e => {
         if (e.kind === 'out') {
@@ -1392,6 +1409,8 @@
         const T = f => (sEnd === 0 ? 1 - f : f) * ef.L;                // f: 0 = north end, 1 = south end
         const ww = 1.1, [x, z] = along(ef, ef.L / 2, ww / 2);
         box('stone', ef.L, TH, ww, x, 0, z, ef.ry); box('stone3', ef.L, 0.06, ww + 0.08, ...along(ef, ef.L / 2, ww / 2 + 0.04).slice(0, 1), TH, along(ef, ef.L / 2, ww / 2 + 0.04)[1], ef.ry);
+        // filled out to the curtain at its south end, where the flight sunk in the wall comes down (SUNK)
+        { const o = ww + 0.08, tk = o / SUNK.ku; extrude('stone3', [SUNK.c, SUNK.at(o, 0), [SUNK.c[0] + SUNK.k[0] * tk, SUNK.c[1] + SUNK.k[1] * tk]], TH - 0.3, SUNK.Y); }
         // its railing runs along the edge until it meets the outer edge of the terrace, and turns along that (the way
         // from the terrace onto the walkway stays open behind it)
         // one railing along its outer edge, round the corner where it meets the terrace and on along the terrace's
@@ -1399,7 +1418,7 @@
         const oT = tw - 0.05, oW = ww - 0.06;
         const meet = (e1, o1, e2, o2) => { const A = along(e1, 0, o1), B = along(e2, 0, o2), den = e1.dx * e2.dz - e1.dz * e2.dx;
           const t = ((B[0] - A[0]) * e2.dz - (B[1] - A[1]) * e2.dx) / den; return [A[0] + e1.dx * t, A[1] + e1.dz * t]; };
-        const C = [along(ef, 0, oW), meet(ef, oW, es2, oT), meet(es2, oT, et, oT), along(et, et.L - 0.8, oT)];
+        const C = [along(ef, sEnd === 0 ? -0.52 : 0, oW), meet(ef, oW, es2, oT), meet(es2, oT, et, oT), along(et, et.L - 0.8, oT)];
         const pts = [];
         for (let i = 0; i < C.length - 1; i++) {
           const [p, q] = [C[i], C[i + 1]], L2 = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(L2 / 1.4)), ry = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
