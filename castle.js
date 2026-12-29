@@ -1469,15 +1469,33 @@
       for (const [u, o] of [[u0 - 0.25, 2.0], [uD - 0.9, 1.9], [uD + 0.9, 1.9]]) { const [x, z] = at(u, o); box('rail', 0.13, 0.85, 0.13, x, 0, z, e.ry); }   // light timber posts
     }
 
-    // shed against the north curtain (courtyard photo): a door with a stone step, a bench beside it
+    // shed against the north curtain (courtyard photo): a doorway with a stone step, a bench beside it
     {
       const se = edgesOf(DATA.shed).filter(e => e.kind === 'court').sort((a, b) => b.L - a.L)[0];
       const fromHouse = Math.hypot(se.a[0] - DATA.shed[2][0], se.a[1] - DATA.shed[2][1]) < 1;
       const T = u => fromHouse ? u : se.L - u;
       // a bare room with a tiled floor (the tiles show through the doorway in a photo from the keep; the rest is not from a photo)
-      { const D = { e: se, t: T(3.6), w: 1.15 }; extrude('stone3', DATA.shed, -0.2, 0.15, false);
-        hollow(DATA.shed, 0.15, Hs.shed, [D], 2.0, 'stone3', 0.5).game('vaca', D); opening(se, D.t, 0.15, 1.15, 2.0, 'rect', 'open'); }
-      { const [x, z] = along(se, T(3.6), 0.45); box('stone3', 1.4, 0.15, 0.9, x, 0, z, se.ry); }
+      // a broad doorway under a flat arch, closed by two green leaves glazed in small panes; the one by the house stands open (aerial photo)
+      const W = 1.7, HS = 1.9, HC = 2.25, U = 3.6, R = (W * W / 4 + (HC - HS) ** 2) / (2 * (HC - HS)), top = x => HC - R + Math.sqrt(R * R - x * x), sg = fromHouse ? 1 : -1, y0 = 0.15;
+      { const D = { e: se, t: T(U), w: W }; extrude('stone3', DATA.shed, -0.2, 0.15, false);
+        hollow(DATA.shed, 0.15, Hs.shed, [D], HC, 'stone3', 0.5).game('vaca', { e: se, t: T(U - W / 4 + 0.02), w: W / 2 }); }
+      { const N = 14, xs = [...Array(N + 1)].map((_, k) => -W / 2 + W * k / N), g = shape([[-W / 2, -HC], [W / 2, -HC], ...xs.slice().reverse().map(x => [x, -top(x)])]);   // the masonry over the arch
+        const [x, z] = along(se, T(U), -0.5); add('stone3', new THREE.ExtrudeGeometry(g, { depth: 0.5, bevelEnabled: false }), x, y0, z, faceRy(se)); }
+      { const stone = (lx, ly, w, h, rot) => { const g = new THREE.BoxGeometry(w - 0.03, h - 0.03, 0.24); g.rotateZ(rot * sg); g.rotateY(se.ry); const [x, z] = along(se, T(U + lx), -0.1); g.translate(x, y0 + ly, z); push('dressed', g); };
+        const am = Math.asin(W / 2 / R) + 0.1, n = 9; for (let k = 0; k < n; k++) { const a = -am + 2 * am * (k + 0.5) / n; stone(Math.sin(a) * (R + 0.18), HC - R + Math.cos(a) * (R + 0.18), 2 * am * (R + 0.18) / n, 0.36, -a); }
+        for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) { const l = k % 2 ? 0.26 : 0.42; stone(sd * (W / 2 + l / 2), (k + 0.5) * HS / 5, l, HS / 5, 0); } }
+      const leaf = (sd, open) => {   // sd: the side its hinge is on (-1: by the house)
+        const LW = W / 2 - 0.02, ca = Math.cos(open), sa = Math.sin(open), at = u => along(se, T(U + sd * (W / 2 - 0.01 - u * ca)), -0.2 - u * sa), hh = u => top(W / 2 - u) - 0.03;
+        const [p, q] = [at(0), at(LW)], ry = Math.atan2(-(q[1] - p[1]), q[0] - p[0]), Y = y0 + 0.04;
+        const post = (u, w, d) => { const [x, z] = at(u); box('green', w, hh(u - w / 2 > 0 ? u - w / 2 : u) - 0.04, d, x, Y, z, ry); };
+        post(0.05, 0.09, 0.06); post(LW - 0.05, 0.09, 0.06); for (const k of [1, 2]) post(LW * k / 3, 0.03, 0.04);
+        const [mx, mz] = at(LW / 2); box('green', LW, 0.14, 0.06, mx, Y, mz, ry); for (const k of [1, 2, 3, 4]) box('green', LW, 0.03, 0.04, mx, Y + 0.14 + 0.36 * k, mz, ry);
+        const n = 6, G = []; for (let k = 0; k < n; k++) { const a = LW * k / n, b = LW * (k + 1) / n, A = at(a), B = at(b), m = at((a + b) / 2), ha = hh(a), hb = hh(b), l = b - a;
+          const g = new THREE.BoxGeometry(Math.hypot(l, hb - ha) + 0.01, 0.1, 0.06); g.rotateZ(Math.atan2(hb - ha, l)); g.rotateY(ry); g.translate(m[0], y0 + (ha + hb) / 2 - 0.05, m[1]); push('green', g);
+          const v = [[A[0], Y, A[1]], [B[0], Y, B[1]], [B[0], y0 + hb - 0.05, B[1]], [A[0], y0 + ha - 0.05, A[1]]]; G.push(v[0], v[1], v[2], v[0], v[2], v[3], v[0], v[2], v[1], v[0], v[3], v[2]); }
+        tris('glassT', G); };
+      leaf(1, 0); leaf(-1, 1.45);
+      { const [x, z] = along(se, T(U), 0.45); box('stone3', 2.1, 0.15, 0.9, x, 0, z, se.ry); }
       for (const u of [1.0, 2.2]) { const [x, z] = along(se, T(u), 0.4); box('stone3', 0.25, 0.4, 0.4, x, 0, z, se.ry); }   // the bench, clear of the door
       { const [x, z] = along(se, T(1.6), 0.4); box('bench', 1.6, 0.1, 0.45, x, 0.4, z, se.ry); }
     }
