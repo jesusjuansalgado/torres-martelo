@@ -710,15 +710,16 @@
         });
       });
     }
-    // the recess off the terrace by the shed (photos): a broad lintelled opening into the thickness of the north wall,
+    // the lookout at the head of the shed's stair (photos): a broad lintelled opening into the thickness of the north wall,
     // a stone seat along each side and a small window at the back. The wall's outline is cut back for it here; the
-    // masonry under its floor and over its lintel, and the window wall at the back, are built with the terrace
+    // masonry under its floor and over its lintel, and the window wall at the back, are built further on, with the stair
     const NICHE = (() => {
       const e = edgesOf(DATA.walls[3]).filter(e => e.kind === 'court' && e.L > 2 && Math.min(e.a[0], e.b[0]) > 7)
         .sort((a, b) => a.a[0] + a.b[0] - b.a[0] - b.b[0])[0];
-      const W = 1.7, D = 1.95, t0 = e.L / 2 - W / 2, t1 = e.L / 2 + W / 2, pts = DATA.walls[3].slice();
+      // (it opens right at the head of the shed's stair, a hand's breadth from the corner: photo from the keep)
+      const W = 1.55, D = 1.95, tm = e.a[0] < e.b[0] ? 0.35 + W / 2 : e.L - 0.35 - W / 2, t0 = tm - W / 2, t1 = tm + W / 2, pts = DATA.walls[3].slice();
       pts.splice(pts.indexOf(e.a) + 1, 0, along(e, t0, 0), along(e, t0, -D), along(e, t1, -D), along(e, t1, 0));
-      return { e, W, D, pts };
+      return { e, tm, W, D, pts, y: Hs.shed - 0.2, H: 1.85 };
     })();
     // at the far end of the south-east walk (photo from the keep) a narrow flight comes up from the raised walkway along the
     // east tower's courtyard face: it starts on the walkway itself and climbs straight on in the same line, past the tower's
@@ -736,7 +737,7 @@
     const SUNKN = (() => {
       const c = DATA.keep[2], t = DATA.keep[1], l = Math.hypot(c[0] - t[0], c[1] - t[1]), f = [(t[0] - c[0]) / l, (t[1] - c[1]) / l], o = [-f[1], f[0]];
       const at = (u, v) => [c[0] + f[0] * u + o[0] * v, c[1] + f[1] * u + o[1] * v];   // u: down the flight, 0 at the tower's corner; v: out from the tower's face
-      const W = 0.9, U0 = 1.25, U1 = -1.05, N = 10, Y = SUNK.Y, b = [13.3, -7.2], a = [11.0, -8.3];   // b, a: the curtain's courtyard face beside the tower
+      const W = 1.1, U0 = 1.1, U1 = -1.2, N = 10, Y = SUNK.Y, b = [13.3, -7.2], a = [11.0, -8.3];   // b, a: the curtain's courtyard face beside the tower
       const V = q => (q[0] - c[0]) * o[0] + (q[1] - c[1]) * o[1], k = (W - V(b)) / (V(a) - V(b)), M = [b[0] + (a[0] - b[0]) * k, b[1] + (a[1] - b[1]) * k];
       return { c, b, M, at, W, U0, U1, N, Y, uM: (M[0] - c[0]) * f[0] + (M[1] - c[1]) * f[1], ry: Math.atan2(-f[1], f[0]),
         cut: pts => pts.flatMap(q => q[0] === c[0] && q[1] === c[1] ? [c, at(U1, 0), at(U1, W), M] : q[0] === b[0] && q[1] === b[1] ? [] : [q]), floor: [c, b, M, at(U1, W), at(U1, 0)] };
@@ -755,7 +756,10 @@
         walkGaps.push([...m, Math.hypot(SUNK.M[0] - SUNK.c[0], SUNK.M[1] - SUNK.c[1]) / 2]);   // the walk's railing ends at the corner of the opening
       } else if (wi === 3) {
         const K = SUNKN, run = (K.U0 - K.U1) / K.N, rise = (Hs.walk - K.Y) / (K.N + 1);
-        extrude('stone', K.cut(NICHE.pts), BASE, Hs.walk); extrude('stone', K.floor, BASE, K.Y);
+        
+        { const y0 = NICHE.y, y1 = y0 + NICHE.H, w0 = K.cut(DATA.walls[3]);   // in three lifts, the lookout hollowed out of the middle one: its sides leave no joint below or above it
+          extrude('stone', w0, BASE, y0, false); extrude('stone', K.cut(NICHE.pts), y0, y1, false); extrude('stone', w0, y1, Hs.walk, false); }
+        extrude('stone', K.floor, BASE, K.Y);
         for (let i = 0; i < K.N; i++) { const h = (i + 1) * rise, [x, z] = K.at(K.U0 - (i + 0.5) * run, K.W / 2); box('stone2', run + 0.01, h + 0.1, K.W, x, K.Y - 0.1, z, K.ry); }
         walkGaps.push([(K.b[0] + K.M[0]) / 2, (K.b[1] + K.M[1]) / 2, Math.hypot(K.M[0] - K.b[0], K.M[1] - K.b[1]) / 2]);
       } else extrude('stone', w, BASE, Hs.walk);
@@ -1344,42 +1348,21 @@
       for (const t of [3.0, 6.0]) { const [x, z] = along(e, t, 0.4); box('bench', 1.8, 0.08, 0.38, x, 0.42, z, e.ry); box('bench', 0.08, 0.42, 0.3, x, 0, z, e.ry); }
     }
 
-    // north side (drone photos): east of the shed a flat terrace at mid-height against the north curtain, with a
-    // door into the wall; a slab stair climbs to it from the courtyard along the shed's front, and a second short
-    // stair goes on up to the wall walk along the foot of the east tower (SUNKN)
+    // north side (photos from the keep and from drones): against the shed's front a stair of slabs climbs to a lookout in the
+    // thickness of the north curtain. Apart from it, the raised walkway along the foot of the east tower
     {
       const rail = pts => { for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1], b = pts[i], cyl = new THREE.CylinderGeometry(0.025, 0.025, a.distanceTo(b), 5);
         cyl.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize())));
         cyl.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); push('iron', cyl);
       } };
-      // solid stone steps along edge e from t0 (bottom, height y0) by dt per step, n steps of rise, w wide
-      const flight = (e, t0, dt, y0, n, rise, w, noRail) => {
-        const pts = [];
-        for (let k = 0; k < n; k++) {
-          const t = t0 + (k + 0.5) * dt, [x, z] = along(e, t, w / 2), top = y0 + (k + 1) * rise;
-          box('stone2', Math.abs(dt) + 0.04, top - y0 + (y0 > 0 ? 0.02 : 0), w, x, y0 > 0 ? y0 - 0.02 : 0, z, e.ry);   // solid masonry under each step
-          if (!noRail && (k % 3 === 0 || k === n - 1)) { const [rx, rz] = along(e, t, w - 0.05); box('iron', 0.04, 1.0, 0.04, rx, top, rz, e.ry); pts.push(new THREE.Vector3(rx, top + 1.0, rz)); }
-        }
-        rail(pts);
-      };
       const es = edgesOf(DATA.walls[3]).filter(e => e.kind === 'court' && e.L > 2 && Math.min(e.a[0], e.b[0]) > 7)
         .sort((a, b) => a.a[0] + a.b[0] - b.a[0] - b.b[0]);           // west to east
-      const TH = Hs.shed - 0.2, tw = 1.8, et = es[0], es2 = es[1];
-      // terrace
-      // (it stops 0.75 m short of the shed's corner: there the lower flight arrives on its own landing, square to the stair,
-      // instead of running into the terrace's end cut on the slant)
-      { const LT = et.L - 0.75, [x, z] = along(et, LT / 2, tw / 2); box('stone2', LT, TH, tw, x, 0, z, et.ry);
-        box('stone3', LT, 0.04, tw, x, TH, z, et.ry);
-        // (its railing is built with the walkway's below, as one run)
-      }
+      const TH = Hs.shed - 0.2, et = es[0];
       {
-        const N = NICHE, e = N.e, tm = e.L / 2, H = 2.4, W = N.W;
+        const N = NICHE, e = N.e, tm = N.tm, H = N.H, W = N.W;
         const blk = (key, t, d0, d1, y, h, w) => { const [x, z] = along(e, t, -(d0 + d1) / 2); box(key, w, h, d1 - d0, x, y, z, e.ry); };
-        blk('stone', tm, 0, N.D, BASE, TH - BASE, W + 0.02);                  // masonry under the floor
-        blk('stone', tm, 0, N.D, TH + H, Hs.walk - TH - H, W + 0.02);         // and over the lintel, up to the wall walk
         blk('stone3', tm, 0, N.D, TH, 0.04, W);                               // floor slabs
-        surround(e, tm, TH, W, H, 'rect');
         // the window wall at the back (visitor's photo from inside): a broad window, its green two-leaf casement of
         // eight panes shut, its brown glazed inner shutters standing open at right angles to the wall
         const d0 = 1.35, d1 = N.D + 0.01, ww = 1.2, wy = TH + 1.0, wh = 0.8, sw = (W - ww) / 2;
@@ -1408,34 +1391,25 @@
         { const [sx, sz] = along(eo, to, 0.08); box('dressed', ww + 0.1, 0.08, 0.16, sx, wy - 0.05, sz, eo.ry); }
         POI.niche = { front: along(e, tm, 1.0), inside: along(e, tm, -0.9), win: [along(e, tm, -1.9)[0], wy + 0.4, along(e, tm, -1.9)[1]] };
       }
-      // the terrace runs on round the corner and along the courtyard face of the east tower as a raised walkway
-      // (courtyard photo looking east); at each end of it a flight climbs in its own line to the wall walk (SUNK, SUNKN)
-      // (it reaches on past its eastern end into the corner where it meets the walkway, so there is floor all across)
-      { const [x, z] = along(es2, es2.L / 2 - 0.45, tw / 2); box('stone2', es2.L + 1.2, TH, tw, x, 0, z, es2.ry);
-        box('stone3', es2.L + 1.2, 0.04, tw, x, TH, z, es2.ry); }
+      // along the courtyard face of the east tower, a raised walkway (courtyard photos), apart from the lookout: between the two
+      // the curtain comes straight down to the cobbles. At each end of it a flight climbs in its own line to the wall walk (SUNK, SUNKN)
       {
         const ef = edgesOf(DATA.keep).filter(e => e.kind === 'court').sort((a, b) => b.L - a.L)[0];
         const sEnd = ef.a[1] > ef.b[1] ? 0 : 1;                       // the southern end of the face
         const T = f => (sEnd === 0 ? 1 - f : f) * ef.L;                // f: 0 = north end, 1 = south end
         const ww = 1.1, [x, z] = along(ef, ef.L / 2, ww / 2);
         box('stone', ef.L, TH, ww, x, 0, z, ef.ry); box('stone3', ef.L, 0.06, ww + 0.08, ...along(ef, ef.L / 2, ww / 2 + 0.04).slice(0, 1), TH, along(ef, ef.L / 2, ww / 2 + 0.04)[1], ef.ry);
+        { const K = SUNKN, o = ww + 0.08, q = K.at(0, o), V = p => (p[0] - K.c[0]) * (q[0] - K.c[0]) / o + (p[1] - K.c[1]) * (q[1] - K.c[1]) / o, a = [11.0, -8.3], k = (o - V(K.b)) / (V(a) - V(K.b));
+          extrude('stone', [K.c, q, [K.b[0] + (a[0] - K.b[0]) * k, K.b[1] + (a[1] - K.b[1]) * k], K.b], BASE, SUNK.Y); }   // solid to the ground at its north end, under the flight there
         // filled out to the curtain at its south end, under the flight that climbs on into the wall (SUNK)
         { const o = ww + 0.08; extrude('stone3', [SUNK.c, SUNK.at(0, o), SUNK.onFace(o)], TH - 0.3, SUNK.Y); }
-        // its railing runs along the edge until it meets the outer edge of the terrace, and turns along that (the way
-        // from the terrace onto the walkway stays open behind it)
-        // one railing along its outer edge, round the corner where it meets the terrace and on along the terrace's
-        // edge to the far end, so the way from the terrace onto the walkway stays open behind it
-        const oT = tw - 0.05, oW = ww - 0.06;
-        const meet = (e1, o1, e2, o2) => { const A = along(e1, 0, o1), B = along(e2, 0, o2), den = e1.dx * e2.dz - e1.dz * e2.dx;
-          const t = ((B[0] - A[0]) * e2.dz - (B[1] - A[1]) * e2.dx) / den; return [A[0] + e1.dx * t, A[1] + e1.dz * t]; };
-        // (the corner between the two is filled out on the slant, for room to pass the foot of the north flight)
-        const slant = (o1, o2) => { const c = meet(ef, o1, es2, o2), q = SUNKN.at(2.6, o1), w = es2.a[0] < es2.b[0] ? -1 : 1; return [q, [c[0] + es2.dx * w * 1.15, c[1] + es2.dz * w * 1.15], c]; };
-        extrude('stone2', slant(ww + 0.04, tw), 0, TH + 0.05);
+        // one railing along its outer edge, climbing at both ends with the flights
+        const oW = ww - 0.06;
         { const K = SUNKN, yM = TH + (K.U0 - K.uM) / (K.U0 - K.U1) * (Hs.walk - TH), v = (q, y) => new THREE.Vector3(q[0], y, q[1]), A = K.at(K.U0, K.W - 0.05), um = (K.U0 + K.uM) / 2, m = K.at(um, K.W - 0.05);
           const B = K.M; box('iron', 0.04, 1.0, 0.04, A[0], TH, A[1], K.ry); box('iron', 0.04, 1.0, 0.04, m[0], (TH + yM) / 2, m[1], K.ry);   // its railing, up to the last post of the walk's
           for (const h of [1.0, 0.5]) rail([v(A, TH + h), v(B, yM + h)]);
           box('guard', K.U0 - K.uM, 2.6, 0.05, m[0], TH, m[1], K.ry); }
-        const C = [SUNK.at(SUNK.U0, oW), ...slant(oW, oT).slice(0, 2), meet(es2, oT, et, oT), along(et, et.L - 0.8, oT)];
+        const C = [SUNK.at(SUNK.U0, oW), SUNKN.at(SUNKN.U0, oW)];
         const pts = [];
         for (let i = 0; i < C.length - 1; i++) {
           const [p, q] = [C[i], C[i + 1]], L2 = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(L2 / 1.4)), ry = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
@@ -1460,16 +1434,16 @@
         { const [lx, lz] = along(fe, T(0.4), 0.05); box('dark', 0.42, 0.3, 0.06, lx, 1.2, lz, ef.ry); }    // small box on the wall
         { const [lx, lz] = along(fe, T(0.65), 0.6); box('rail', 0.13, 0.85, 0.13, lx, 0, lz, ef.ry); const [mx, mz] = along(fe, T(0.86), 0.6); box('rail', 0.13, 0.85, 0.13, mx, 0, mz, ef.ry); }
       }
-      // lower flight: courtyard → terrace, against the shed's courtyard face, rising towards the terrace
+      // the shed's stair: from the courtyard against the shed's face, thick granite slabs let into the wall at one end, each
+      // resting a little on the one below, up to the lookout and nowhere else (photo from the keep)
       { const se = edgesOf(DATA.shed).filter(e => e.kind === 'court').sort((a, b) => b.L - a.L)[0];
-        const rise = 0.34, n = Math.round(TH / rise), run = 0.4;
-        const towardB = Math.hypot(se.b[0] - et.a[0], se.b[1] - et.a[1]) < Math.hypot(se.a[0] - et.a[0], se.a[1] - et.a[1]);
-        const tEnd = towardB ? se.L - 0.2 : 0.2, dt = towardB ? run : -run;
-        flight(se, tEnd - n * dt, dt, 0, n, TH / n, 1.25, true);   // no handrail (photo); broad enough to climb clear of the shed's eaves
-        // at its head a square landing at the terrace's level, filled out to the corner against the north curtain and wide
-        // enough to turn on: the flight no longer runs on into the skewed end of the terrace, its last step cut on the slant
-        { const tA = tEnd - dt, tB = towardB ? se.L + 0.8 : -0.8, L = Math.abs(tB - tA) + 0.02, [x, z] = along(se, (tA + tB) / 2, 0.8);
-          box('stone2', L, TH, 1.6, x, 0, z, se.ry); box('stone3', L, 0.04, 1.6, x, TH, z, se.ry); } }
+        const n = Math.round(TH / 0.3), rise = TH / n, run = 0.37, w = 1.2;
+        const towardB = Math.hypot(se.b[0] - et.a[0], se.b[1] - et.a[1]) < 1 || Math.hypot(se.b[0] - et.b[0], se.b[1] - et.b[1]) < 1;
+        const T = d => towardB ? se.L - d : d, c = T(0) ? se.b : se.a, d0 = 0.55;   // d: back from the shed's corner; d0: the head of the flight
+        for (let k = 0; k < n - 1; k++) { const [x, z] = along(se, T(d0 + (n - 2 - k + 0.5) * run), w / 2), th = k ? 0.25 : rise; box('stone2', run + 0.1, th, w, x, (k + 1) * rise - th, z, se.ry); }
+        // the last slab, filled out to the curtain under the opening of the lookout
+        const q = along(se, T(d0), w), dir = et.a[0] < et.b[0] ? [et.dx, et.dz] : [-et.dx, -et.dz], k = w / (dir[0] * se.ox + dir[1] * se.oz);
+        extrude('stone2', [c, along(se, T(d0), 0), q, [c[0] + dir[0] * k, c[1] + dir[1] * k]], TH - 0.3, TH + 0.03); }
     }
 
     buildWalkRails();
