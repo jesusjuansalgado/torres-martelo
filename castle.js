@@ -731,6 +731,16 @@
       const M = onFace(W);
       return { c, k, onFace, M, at, W, U0, U1, N, Y, uM: (M[0] - c[0]) * f[0] + (M[1] - c[1]) * f[1], ry: Math.atan2(-f[1], f[0]), rest: [M, at(U1, W), at(U1, 0), ...w], floor: [c, M, at(U1, W), at(U1, 0)] };
     })();
+    // and its fellow at the tower's other corner (photo from the courtyard): down from the north walk, sunk in the curtain and
+    // then along the foot of the tower, in the line of the same walkway
+    const SUNKN = (() => {
+      const c = DATA.keep[2], t = DATA.keep[1], l = Math.hypot(c[0] - t[0], c[1] - t[1]), f = [(t[0] - c[0]) / l, (t[1] - c[1]) / l], o = [-f[1], f[0]];
+      const at = (u, v) => [c[0] + f[0] * u + o[0] * v, c[1] + f[1] * u + o[1] * v];   // u: down the flight, 0 at the tower's corner; v: out from the tower's face
+      const W = 0.9, U0 = 1.25, U1 = -1.05, N = 10, Y = SUNK.Y, b = [13.3, -7.2], a = [11.0, -8.3];   // b, a: the curtain's courtyard face beside the tower
+      const V = q => (q[0] - c[0]) * o[0] + (q[1] - c[1]) * o[1], k = (W - V(b)) / (V(a) - V(b)), M = [b[0] + (a[0] - b[0]) * k, b[1] + (a[1] - b[1]) * k];
+      return { c, b, M, at, W, U0, U1, N, Y, uM: (M[0] - c[0]) * f[0] + (M[1] - c[1]) * f[1], ry: Math.atan2(-f[1], f[0]),
+        cut: pts => pts.flatMap(q => q[0] === c[0] && q[1] === c[1] ? [c, at(U1, 0), at(U1, W), M] : q[0] === b[0] && q[1] === b[1] ? [] : [q]), floor: [c, b, M, at(U1, W), at(U1, 0)] };
+    })();
     const GATE = { t: 2.6, hw: 0.85, D: 1.9 };   // the gateway behind the green door: centre along its curtain, half width, depth
     DATA.walls.forEach((w, wi) => {
       if (wi === 1) {   // the green door's gateway goes right through this curtain: a piece either side, the masonry over it built with the gate
@@ -743,7 +753,12 @@
         for (let i = 0; i < SUNK.N; i++) { const h = (i + 1) * rise, [x, z] = SUNK.at(SUNK.U0 + (i + 0.5) * run, SUNK.W / 2); box('stone2', run + 0.01, h + 0.1, SUNK.W, x, SUNK.Y - 0.1, z, SUNK.ry); }
         const m = [(SUNK.c[0] + SUNK.M[0]) / 2, (SUNK.c[1] + SUNK.M[1]) / 2];
         walkGaps.push([...m, Math.hypot(SUNK.M[0] - SUNK.c[0], SUNK.M[1] - SUNK.c[1]) / 2]);   // the walk's railing ends at the corner of the opening
-      } else extrude('stone', wi === 3 ? NICHE.pts : w, BASE, Hs.walk);
+      } else if (wi === 3) {
+        const K = SUNKN, run = (K.U0 - K.U1) / K.N, rise = (Hs.walk - K.Y) / (K.N + 1);
+        extrude('stone', K.cut(NICHE.pts), BASE, Hs.walk); extrude('stone', K.floor, BASE, K.Y);
+        for (let i = 0; i < K.N; i++) { const h = (i + 1) * rise, [x, z] = K.at(K.U0 - (i + 0.5) * run, K.W / 2); box('stone2', run + 0.01, h + 0.1, K.W, x, K.Y - 0.1, z, K.ry); }
+        walkGaps.push([(K.b[0] + K.M[0]) / 2, (K.b[1] + K.M[1]) / 2, Math.hypot(K.M[0] - K.b[0], K.M[1] - K.b[1]) / 2]);
+      } else extrude('stone', w, BASE, Hs.walk);
       edgesOf(w).forEach(e => {
         if (e.kind === 'out') {
           const ms = WALL_MERLONS[wi];
@@ -1331,7 +1346,7 @@
 
     // north side (drone photos): east of the shed a flat terrace at mid-height against the north curtain, with a
     // door into the wall; a slab stair climbs to it from the courtyard along the shed's front, and a second short
-    // stair goes on up from the terrace to the wall walk beside the east tower
+    // stair goes on up to the wall walk along the foot of the east tower (SUNKN)
     {
       const rail = pts => { for (let i = 1; i < pts.length; i++) {
         const a = pts[i - 1], b = pts[i], cyl = new THREE.CylinderGeometry(0.025, 0.025, a.distanceTo(b), 5);
@@ -1394,14 +1409,10 @@
         POI.niche = { front: along(e, tm, 1.0), inside: along(e, tm, -0.9), win: [along(e, tm, -1.9)[0], wy + 0.4, along(e, tm, -1.9)[1]] };
       }
       // the terrace runs on round the corner and along the courtyard face of the east tower as a raised walkway
-      // (courtyard photo looking east); the upper flight climbs from it westwards along the north curtain to the walk
+      // (courtyard photo looking east); at each end of it a flight climbs in its own line to the wall walk (SUNK, SUNKN)
       // (it reaches on past its eastern end into the corner where it meets the walkway, so there is floor all across)
       { const [x, z] = along(es2, es2.L / 2 - 0.45, tw / 2); box('stone2', es2.L + 1.2, TH, tw, x, 0, z, es2.ry);
         box('stone3', es2.L + 1.2, 0.04, tw, x, TH, z, es2.ry); }
-      { const fwd = (es2.a[0] < es2.b[0]), n = Math.round((Hs.walk - TH) / 0.36);
-        const dt = (es2.L - 0.2) / n * (fwd ? -1 : 1);
-        const t0 = fwd ? es2.L - 0.1 : 0.1; flight(es2, t0, dt, TH, n, (Hs.walk - TH) / n, 0.95);
-        walkGaps.push([...along(es2, t0 + (n - 1) * dt, 0), 0.65]); }
       {
         const ef = edgesOf(DATA.keep).filter(e => e.kind === 'court').sort((a, b) => b.L - a.L)[0];
         const sEnd = ef.a[1] > ef.b[1] ? 0 : 1;                       // the southern end of the face
@@ -1417,7 +1428,14 @@
         const oT = tw - 0.05, oW = ww - 0.06;
         const meet = (e1, o1, e2, o2) => { const A = along(e1, 0, o1), B = along(e2, 0, o2), den = e1.dx * e2.dz - e1.dz * e2.dx;
           const t = ((B[0] - A[0]) * e2.dz - (B[1] - A[1]) * e2.dx) / den; return [A[0] + e1.dx * t, A[1] + e1.dz * t]; };
-        const C = [SUNK.at(SUNK.U0, oW), meet(ef, oW, es2, oT), meet(es2, oT, et, oT), along(et, et.L - 0.8, oT)];
+        // (the corner between the two is filled out on the slant, for room to pass the foot of the north flight)
+        const slant = (o1, o2) => { const c = meet(ef, o1, es2, o2), q = SUNKN.at(2.6, o1), w = es2.a[0] < es2.b[0] ? -1 : 1; return [q, [c[0] + es2.dx * w * 1.15, c[1] + es2.dz * w * 1.15], c]; };
+        extrude('stone2', slant(ww + 0.04, tw), 0, TH + 0.05);
+        { const K = SUNKN, yM = TH + (K.U0 - K.uM) / (K.U0 - K.U1) * (Hs.walk - TH), v = (q, y) => new THREE.Vector3(q[0], y, q[1]), A = K.at(K.U0, K.W - 0.05), um = (K.U0 + K.uM) / 2, m = K.at(um, K.W - 0.05);
+          const B = K.M; box('iron', 0.04, 1.0, 0.04, A[0], TH, A[1], K.ry); box('iron', 0.04, 1.0, 0.04, m[0], (TH + yM) / 2, m[1], K.ry);   // its railing, up to the last post of the walk's
+          for (const h of [1.0, 0.5]) rail([v(A, TH + h), v(B, yM + h)]);
+          box('guard', K.U0 - K.uM, 2.6, 0.05, m[0], TH, m[1], K.ry); }
+        const C = [SUNK.at(SUNK.U0, oW), ...slant(oW, oT).slice(0, 2), meet(es2, oT, et, oT), along(et, et.L - 0.8, oT)];
         const pts = [];
         for (let i = 0; i < C.length - 1; i++) {
           const [p, q] = [C[i], C[i + 1]], L2 = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(L2 / 1.4)), ry = Math.atan2(-(q[1] - p[1]), q[0] - p[0]);
