@@ -173,7 +173,7 @@
       return out;
     }
     // hip roof = straight skeleton of the convex hull
-    function hipRoof(key, pts, eave, pitch, over, gable) {   // gable(a, b): true for an edge that ends in a gable, not a hip
+    function hipRoof(key, pts, eave, pitch, over, gable, hole) {   // gable(a, b): true for an edge that ends in a gable, not a hip; hole: triangles in plan where the roof stops (a room it would run into)
       let h = grow(hull(pts), over);
       if (gable) lines(h).forEach(l => { if (gable(l.a, l.b)) h = clip(h, p => over - 0.06 - dist(l, p)); });   // hardly any overhang at a gable
       const all = lines(h), out = [];
@@ -183,12 +183,17 @@
         let f = h.slice();
         ls.forEach((lj, j) => { if (j !== i && f.length) f = clip(f, p => dist(li, p) - dist(lj, p)); });
         if (f.length < 3) return;
-        const P3 = f.map(p => [p[0], eave + pitch * dist(li, p), p[1]]);
+        let F = [f];
+        for (const t of hole || []) { const w = Math.sign((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0])), next = [];
+          for (let q of F) { for (let k = 0; k < 3 && q.length > 2; k++) { const a = t[k], b = t[(k + 1) % 3], sd = p => w * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]));
+              const o = clip(q, sd); if (o.length > 2) next.push(o); q = clip(q, p => -sd(p)); } }
+          F = next; }
+        for (const g of F) { const P3 = g.map(p => [p[0], eave + pitch * dist(li, p), p[1]]);
         for (let k = 1; k < P3.length - 1; k++) {
           const a = P3[0], b = P3[k], c = P3[k + 1];
           const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
           out.push(...(ny >= 0 ? [a, b, c] : [a, c, b]));
-        }
+        } }
       });
       tris(key, out);
       { const g = parts[key][parts[key].length - 1]; g.userData.eave = eave; g.userData.pitch = pitch; }
@@ -786,14 +791,14 @@
         box('stone3', 0.3, 0.12, 0.3, x, g - 0.05, z, 0);
       });
     }
-    function roofedTower(p, eave, pitch, plainCourt, face) {
-      extrude('stone', p, BASE, eave);
+    function roofedTower(p, eave, pitch, plainCourt, face, open) {   // open: it has a room at the level of the wall walk, built apart
+      extrude('stone', p, BASE, open ? Hs.walk : eave, !open);
       const es = edgesOf(p);
       es.forEach(e => {
         if (e.kind === 'out' && face && face(e)) return;   // a face drawn from a photo, with its own openings
         // faces no photo has shown yet are left plain until their openings can be confirmed
       });
-      extrude('stone2', grow(hull(p), 0.22), eave - 0.3, eave);
+      if (!open) extrude('stone2', grow(hull(p), 0.22), eave - 0.3, eave);
       hipRoof('roof', p, eave, pitch, 0.5);
     }
     // east tower: its courtyard face has the doors and one small window, built with the walkway below (photos). Its south face, over the SE curtain (photos from the
@@ -829,18 +834,37 @@
       const [x, z] = along(e, t, 0.05); box('doorG', 0.76, 1.8, 0.05, x, Hs.house, z, e.ry);   // its leaf, shut
       (POI.games || (POI.games = [])).push({ id: 'revolta', y: Hs.walk, at: along(e, t, 0), front: along(e, t, 0.9) });   // the Irmandiño revolt game opens at this door (Explore)
     }
-    // west tower (drone photo from the south): a green two-pane window in its south face, a little west of the middle; and a dark doorway, set back under the eaves, where the wall walk of the SW curtain
-    // runs into the tower
+    let ROOMW = null;                                           // the room's plan, in triangles: the roof of the house beside it stops within the tower's wall
+    // west tower (drone photo from the south): a green two-pane window in its south face, a little west of the middle; and a doorway, set back under the eaves, where the wall walk of the SW curtain
+    // runs into the tower. Inside, a bare room with a floor of terracotta tiles joins the two wall walks: another open doorway gives onto
+    // the walk of the NW curtain (the room and its second door are not from a photo)
     roofedTower(DATA.towerW, Hs.towerW, 0.45, false, e => {
       if (!(e.oz > 0.9 && Math.abs(e.a[0] + 14.5) < 0.05)) return false;
       framedWindow(e, e.L * 0.4, 5.1, 0.8, 0.8);   // (its lower part, hidden by trees in the photo, is left plain)
       return true;
-    });
+    }, true);
     {
-      const e = edgesOf(DATA.towerW).find(e => Math.abs(e.b[0] + 14.5) < 0.05 && Math.abs(e.a[0] + 11.9) < 0.05);   // the stretch the wall walk abuts
-      const t = (-13.6 - e.a[0]) / e.dx;
-      opening(e, t, Hs.walk, 0.95, Hs.towerW - 0.3 - Hs.walk - 0.05, 'rect');
-      (POI.games || (POI.games = [])).push({ id: 'sortija', y: Hs.walk, at: along(e, t, 0), front: along(e, t, 0.9) });   // the ring-tilt game opens at this door, off the wall walk (Explore)
+      const P = DATA.towerW, es = edgesOf(P), n = P.length, Y0 = Hs.walk, Y1 = Hs.towerW, TW = 0.5, DH = 1.85, YC = Y1 - 0.04;
+      const near = (q, x, z) => Math.hypot(q[0] - x, q[1] - z) < 0.05;
+      const eS = es.find(e => near(e.b, -14.5, 7.2) && near(e.a, -11.9, 6.9)), eN = es.find(e => near(e.a, -14.0, 0.1) && near(e.b, -11.9, -0.2));   // the stretches the two walks abut
+      const doors = [{ e: eS, t: (-13.6 - eS.a[0]) / eS.dx, w: 1.0 }, { e: eN, t: eN.L * 0.5, w: 1.0 }];
+      const off = d => P.map((v, i) => {                                       // the outline drawn in by d: each corner where its two faces, moved in, meet
+        const f = es[(i + n - 1) % n], g = es[i], A = along(f, 0, -d), B = along(g, 0, -d), den = f.dx * g.dz - f.dz * g.dx;
+        const k = ((B[0] - A[0]) * g.dz - (B[1] - A[1]) * g.dx) / den; return [A[0] + f.dx * k, A[1] + f.dz * k]; });
+      const lift = (key, d0, d1, y0, y1, gaps) => { const O = off(d0), I = off(d1);
+        es.forEach((e, i) => { const j = (i + 1) % n, D = gaps && doors.find(q => q.e === e);
+          if (!D) return extrude(key, [O[i], O[j], I[j], I[i]], y0, y1, false);
+          const at = (s, d) => along(e, D.t + s * D.w / 2, -d);
+          extrude(key, [O[i], at(-1, d0), at(-1, d1), I[i]], y0, y1, false); extrude(key, [at(1, d0), O[j], I[j], at(1, d1)], y0, y1, false); }); };
+      for (const [key, a, b] of [['stone', 0, TW - 0.06], ['intstone', TW - 0.06, TW]]) { lift(key, a, b, Y0, Y0 + DH, true); lift(key, a, b, Y0 + DH, Y1, false); }
+      { const q = off(TW / 2), v = q.map(a => new THREE.Vector2(a[0], a[1])); ROOMW = THREE.ShapeUtils.triangulateShape(v, []).map(t => t.map(i => q[i])); }
+      lift('stone2', -0.22, 0, Y1 - 0.24, Y1, false);                          // the course under the eaves
+      extrude('tile', off(TW - 0.02), Y0 - 0.02, Y0 + 0.03); extrude('woodI', off(TW - 0.02), YC, Y1);
+      doors.forEach(({ e, t, w }) => { const [x, z] = along(e, t, -TW / 2); box('stone3', w, 0.05, TW, x, Y0 - 0.02, z, e.ry); surround(e, t, Y0, w, DH, 'rect'); });
+      // the ring-tilt game waits inside, against the outer wall (Explore)
+      const eW = es.reduce((a, b) => b.ox < a.ox ? b : a);
+      (POI.games || (POI.games = [])).push({ id: 'sortija', y: Y0, at: along(eW, eW.L / 2, -TW), front: along(eW, eW.L / 2, -TW - 0.95), sy: 1.45 });
+      POI.westRoom = { doors: doors.map(({ e, t }) => ({ out: along(e, t, 0.85), sill: along(e, t, -TW / 2), in: along(e, t, -1.4) })) };
     }
 
     // keep (torre da homenaxe): three-tier corbels, projecting parapet, diamond merlons
@@ -1157,7 +1181,7 @@
     });
     // the wing by the great chimney has a gable against it, not a hip (photos from the courtyard)
     const nearChimney = (a, b) => Math.hypot((a[0] + b[0]) / 2 + 3.6, (a[1] + b[1]) / 2 - 9.9) < 2.5;
-    DATA.houseWings.forEach((w, i) => hipRoof('roof', w, Hs.house, 0.45, 0.4, i === 1 ? nearChimney : null));
+    DATA.houseWings.forEach((w, i) => hipRoof('roof', w, Hs.house, 0.45, 0.4, i === 1 ? nearChimney : null, ROOMW));
     extrude('stone3', DATA.shed, 0, Hs.shed);
     hipRoof('roof', DATA.shed, Hs.shed, 0.4, 0.3);
     // (the shed's doorway, with its stone step, is drawn further on) the
