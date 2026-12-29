@@ -33,7 +33,6 @@
       [[-6.0, 2.4], [-1.02, 7.65], [-5.525, 12.151], [-12.7, 7.0], [-11.9, -0.2]]   // ending in a gable against the back of the great chimney (courtyard photos)
     ],
     court: [[0.4, -2.8], [7.9, -9.1], [11.0, -8.3], [13.3, -7.2], [13.8, -6.9], [16.8, 1.8], [6.6, 11.9], [2.9, 11.6], [-1.02, 7.65], [-6.0, 2.4]],
-    well: [8.2, -3.1],
     moat: [[-22.4, -1.7], [-21.6, -5.8], [-18.6, -9.3], [-14.4, -13.4], [-9.8, -17.6], [-4.4, -19.7], [3.2, -20.6], [10.8, -20.0], [18.5, -18.4], [25.3, -15.3], [30.7, -10.4], [34.1, -6.2], [35.2, -0.9], [33.7, 4.4], [30.7, 9.7], [26.1, 14.7], [20.0, 18.8], [13.1, 20.5], [5.5, 21.1], [-1.4, 19.2], [-8.3, 15.8], [-14.4, 11.2], [-19.3, 6.3], [-21.8, 2.5]],
     // the moat wall's north-west stretch, traced on the 6 cm PNOA orthophoto (its coping, lit, with the shadow of the drop
     // outside): here it stands well out, 6-7 m from the curtain, from the west tower round to the north tower
@@ -1442,19 +1441,6 @@
         (POI.games || (POI.games = [])).push({ id: 'torre', at: along(fe, T(0.74), 0), front: along(fe, T(0.74), 1.1) });   // the defend-the-tower game opens at this door (Explore)
         { const [lx, lz] = along(fe, T(0.4), 0.05); box('dark', 0.42, 0.3, 0.06, lx, 1.2, lz, ef.ry); }    // small box on the wall
         { const [lx, lz] = along(fe, T(0.65), 0.6); box('rail', 0.13, 0.85, 0.13, lx, 0, lz, ef.ry); const [mx, mz] = along(fe, T(0.86), 0.6); box('rail', 0.13, 0.85, 0.13, mx, 0, mz, ef.ry); }
-        // the old stone trough lying in the courtyard in front of it (photos): one long, rough granite block with rounded
-        // edges, hollowed into a long basin, and a red sign post standing in front of it
-        { const rr = (w, d, r) => { const s = new THREE.Shape(), x = w / 2, y = d / 2;
-            s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.quadraticCurveTo(x, -y, x, -y + r); s.lineTo(x, y - r); s.quadraticCurveTo(x, y, x - r, y);
-            s.lineTo(-x + r, y); s.quadraticCurveTo(-x, y, -x, y - r); s.lineTo(-x, -y + r); s.quadraticCurveTo(-x, -y, -x + r, -y); return s; };
-          const ry = ef.ry + 0.15, ux = Math.cos(ry), uz = -Math.sin(ry), [lx, lz] = along(fe, T(0.2), 1.5);
-          const W = 2.4, D = 0.9, H = 0.42, hole = rr(1.85, 0.52, 0.16); hole.curves.forEach(c => { if (c.v0) { c.v0.x -= 0.18; } if (c.v1) c.v1.x -= 0.18; if (c.v2) c.v2.x -= 0.18; });
-          const sh = rr(W, D, 0.26); sh.holes.push(hole);
-          add('stone3', new THREE.ExtrudeGeometry(sh, { depth: H - 0.12, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.06, bevelSegments: 3, curveSegments: 8 }), lx, 0.06, lz, ry, -Math.PI / 2);
-          add('stone3', new THREE.ExtrudeGeometry(rr(W - 0.2, D - 0.2, 0.2), { depth: 0.14, bevelEnabled: false, curveSegments: 8 }), lx, 0, lz, ry, -Math.PI / 2);   // the basin's floor
-          { const px = lx + ux * 0.35 + uz * 0.75, pz = lz + uz * 0.35 - ux * 0.75;      // the red sign post, in front of it
-            box('signR', 0.12, 1.05, 0.12, px, 0, pz, ry);
-            add('plate', new THREE.BoxGeometry(0.3, 0.02, 0.22), px, 1.08, pz, ry, -0.5); } }
       }
       // lower flight: courtyard → terrace, against the shed's courtyard face, rising towards the terrace
       { const se = edgesOf(DATA.shed).filter(e => e.kind === 'court').sort((a, b) => b.L - a.L)[0];
@@ -1590,21 +1576,44 @@
       doorFront = along(e, tD, 1.6); POI.doorFront = doorFront; POI.doorAt = along(e, tD, 0.25);
     }
 
-    // courtyard: foundations of an earlier castle (orthophoto at 6 cm and sign photo): a square of about 2.4 m, its sides square to north; the rest of the courtyard is cobbled
+    // courtyard: the base of the early tower, marked out in the paving (photo from a window of the keep, its plan checked
+    // against the 6 cm orthophoto): broad bands of flat, irregular slabs between kerbs of cut stone where its walls stood,
+    // square to north, and cobbles between them. The south, north and east bands are seen in the photo; the east one runs
+    // on to the north curtain. (No sight of a west one, so none is drawn)
     {
-      const c = DATA.well, ry = 0, w = 2.4, d = 2.4;
-      // photo: a ring of long, rough granite blocks (≈0.4 m thick, 0.35 m high), slightly askew, laid on the cobbles,
-      // with a lower inner course along two sides; earth and grass inside. Sign: "Cimentos dun antigo castelo"
-      const blk = (x0, z0, x1, z1, h, t) => { const L = Math.hypot(x1 - x0, z1 - z0); box('stone3', L, h, t, (x0 + x1) / 2, -0.04, (z0 + z1) / 2, Math.atan2(-(z1 - z0), x1 - x0)); };
-      const x0 = c[0] - w / 2, x1 = c[0] + w / 2, z0 = c[1] - d / 2, z1 = c[1] + d / 2;
-      [[x0, z0, x0 + 1.25, z0 + 0.04], [x0 + 1.25, z0 + 0.04, x1, z0], [x1, z0, x1 + 0.03, z0 + 1.3], [x1 + 0.03, z0 + 1.3, x1, z1],
-       [x1, z1, x0 + 1.1, z1 - 0.05], [x0 + 1.1, z1 - 0.05, x0, z1], [x0, z1, x0 - 0.04, z0 + 1.2], [x0 - 0.04, z0 + 1.2, x0, z0]]
-        .forEach(([a0, b0, a1, b1], i) => blk(a0, b0, a1, b1, 0.36 + (i % 3) * 0.04, 0.42 + (i % 2) * 0.06));
-      blk(x0 + 0.45, z0 + 0.4, x0 + 0.45, z1 - 0.5, 0.2, 0.32);   // inner course
-      blk(x0 + 0.5, z1 - 0.45, x1 - 0.6, z1 - 0.45, 0.2, 0.32);
-      box('earth', w - 0.4, 0.02, d - 0.4, c[0], -0.03, c[1], ry);
-      for (let i = 0; i < 9; i++) box('ground', 0.18, 0.06, 0.12, c[0] - 0.7 + (i * 0.37) % 1.5, -0.02, c[1] - 0.6 + (i * 0.53) % 1.3, i);
-      { const sx = x1 + 0.15, sz = z0 - 0.45; box('rail', 0.08, 0.95, 0.06, sx, -0.04, sz, 0.3); box('plate', 0.5, 0.42, 0.02, sx, 0.62, sz - 0.05, 0.3); }
+      const band = (key, y, P) => {   // a strip of flat quads between two lines of points
+        const L = [];
+        for (let i = 0; i < P.length - 1; i++) { const [a, b] = P[i], [c, d] = P[i + 1], v = q => [q[0], y, q[1]]; L.push(v(a), v(b), v(c), v(c), v(b), v(d)); }
+        const n = (L[1][2] - L[0][2]) * (L[2][0] - L[0][0]) - (L[1][0] - L[0][0]) * (L[2][2] - L[0][2]);
+        if (n < 0) for (let i = 0; i < L.length; i += 3) { const t = L[i + 1]; L[i + 1] = L[i + 2]; L[i + 2] = t; }   // facing up
+        tris(key, L);
+      };
+      const strip = (P, k, y) => {     // the slabs, and a kerb along each side
+        const mix = (a, b, d) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + (b[0] - a[0]) * d / l, a[1] + (b[1] - a[1]) * d / l]; };
+        band('footing', y, P);
+        if (k[0]) band('stone2', y + 0.006, P.map(([a, b]) => [a, mix(a, b, 0.17)]));
+        if (k[1]) band('stone2', y + 0.006, P.map(([a, b]) => [mix(b, a, 0.17), b]));
+      };
+      strip([[[-3.9, 4.75], [-3.9, 6.45]], [[7.65, 4.75], [7.65, 6.45]]], [1, 1], 0.012);          // south
+      strip([[[-0.6, -3.95], [-0.6, -2.7]], [[7.45, -3.95], [7.45, -2.7]]], [1, 1], 0.012);        // north
+      strip([[[8.35, -9.2], [9.95, -9.2]], [[7.6, -1.7], [9.3, -1.7]], [[7.65, 6.45], [9.35, 6.45]]], [1, 1], 0.016);   // east
+    }
+    // on the bands' north-east corner, a kist of rough granite slabs set on edge, a little askew, with bare earth inside, and a
+    // rust-red sign post at its corner. Sign: "Cimentos dun antigo castelo"
+    {
+      const slab = (a, b, h, t, sd) => {
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]), g = new THREE.BoxGeometry(L, h, t, Math.round(L / 0.5), 2, 1), P = g.attributes.position;
+        for (let i = 0; i < P.count; i++) {   // hewn, not sawn: every corner knocked about, the top edge most (the same shift for vertices that coincide)
+          const x = P.getX(i), y = P.getY(i), z = P.getZ(i), r = k => hash3(Math.round(x * 50) + sd * 17 + k * 131, Math.round(y * 50), Math.round(z * 50)) - 0.5, f = y > h / 2 - 0.01 ? 1.5 : 1;
+          P.setXYZ(i, x + r(1) * 0.07, y + r(2) * 0.07 * f - (f > 1 && Math.abs(z) > t * 0.4 ? 0.05 : 0), z + r(3) * 0.07);
+        }
+        const n = g.toNonIndexed(); n.computeVertexNormals();
+        add('stone2', n, (a[0] + b[0]) / 2, h / 2 - 0.12, (a[1] + b[1]) / 2, Math.atan2(-(b[1] - a[1]), b[0] - a[0]));
+      };
+      const NW = [7.25, -4.35], NE = [9.3, -4.45], SE = [9.5, -1.85], SW = [7.6, -1.8];
+      slab(NW, [9.4, -4.45], 0.6, 0.36, 1); slab([9.33, -4.3], [9.5, -1.95], 0.62, 0.34, 2); slab([7.55, -1.8], [9.68, -1.85], 0.66, 0.42, 3); slab([7.2, -4.55], [7.55, -1.95], 0.64, 0.28, 4);
+      extrude('earth', [NW, NE, SE, SW], 0, 0.03);
+      box('rust', 0.13, 0.92, 0.1, 7.25, 0, -1.5, 0.35); add('plate', new THREE.BoxGeometry(0.2, 0.02, 0.24), 7.25, 0.95, -1.5, 0.35, 0.6);
     }
     function ribbonFlat(key, pts, w, y) {
       const out = [];
@@ -1832,7 +1841,7 @@
 
   const COLORS = {
     stone: '#a9a49a', stone2: '#8a857b', stone3: '#b8b2a5', moat: '#8a857b', moatC: '#b8b2a5', cobble: '#8f897c', ground: '#6f8f4a',
-    road: '#55575a', path: '#a89a7c', flags: '#9a958c', paving: '#a7a196', wood: '#6b5a44', bench: '#ffffff', deck: '#ffffff', roof: '#b4603f', roof2: '#9c5a45', glassT: '#d6e6ea', dressed: '#cdc6b6', rubble: '#8f897f', lightC: '#ffffff', doorG: '#3e7d6f', doorGi: '#4b8c7d', camino: '#f3c40f', caminoB: '#03176e', vista: '#ffffff', rail: '#b39a78', rust: '#7b4a2e', steel: '#3c3f41',
+    road: '#55575a', path: '#a89a7c', flags: '#9a958c', footing: '#928b7e', paving: '#a7a196', wood: '#6b5a44', bench: '#ffffff', deck: '#ffffff', roof: '#b4603f', roof2: '#9c5a45', glassT: '#d6e6ea', dressed: '#cdc6b6', rubble: '#8f897f', lightC: '#ffffff', doorG: '#3e7d6f', doorGi: '#4b8c7d', camino: '#f3c40f', caminoB: '#03176e', vista: '#ffffff', rail: '#b39a78', rust: '#7b4a2e', steel: '#3c3f41',
     // interiors
     tile: '#b8673f', intwall: '#dcd8ce', intwallY: '#cbb873', intstone: '#bdb3a2', woodfloor: '#8c6a47', beam: '#4b3b2c', loomwood: '#b0602c',
     thread: '#ece6da', clay: '#7c3a1b', panelY: '#e3c42a', scarfR: '#b4223a', scarfP: '#d65a9c', scarfV: '#6c2c70', scarfK: '#26262a',
