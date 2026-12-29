@@ -600,6 +600,27 @@
         });
       }
     }
+    // the lining of the openings (jambs, sills, heads, and the edge of each that shows from outside) belongs to the rooms behind, whose
+    // stone and plaster are clean and lamp-lit: where it reaches the open air it is made of the dressed granite of the walls, weathered with them
+    function weatherReveals() {
+      const near = bores.map(({ e, P }) => ({ e, s0: Math.min(...P.map(p => p[0])) - 0.2, s1: Math.max(...P.map(p => p[0])) + 0.2, y0: Math.min(...P.map(p => p[1])) - 0.2, y1: Math.max(...P.map(p => p[1])) + 0.2 }));
+      for (const key of ['intstone', 'intwall', 'intwallY']) (parts[key] || []).forEach((g, gi) => {
+        const A = g.attributes.position.array, N = g.attributes.normal.array, go = [], stay = [];
+        for (let i = 0; i < A.length; i += 9) {
+          const out = near.some(({ e, s0, s1, y0, y1 }) => {
+            let touch = false;
+            for (let k = 0; k < 9; k += 3) { const dx = A[i + k] - e.a[0], dz = A[i + k + 2] - e.a[1], d = dx * e.ox + dz * e.oz, t = dx * e.dx + dz * e.dz, y = A[i + k + 1];
+              if (t < s0 || t > s1 || y < y0 || y > y1 || d > 0.1) return false; if (d > -0.1) touch = true; }
+            return touch && N[i] * e.ox + N[i + 2] * e.oz > -0.5;
+          });
+          (out ? go : stay).push(i);
+        }
+        if (!go.length) return;
+        const part = L => { const q = new THREE.BufferGeometry(); for (const [n, src] of [['position', A], ['normal', N]]) { const a = new Float32Array(L.length * 9); L.forEach((i, k) => a.set(src.subarray(i, i + 9), k * 9)); q.setAttribute(n, new THREE.BufferAttribute(a, 3)); }
+          q.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(L.length * 6), 2)); q.userData = g.userData; return q; };
+        push('dressed', part(go)); parts[key][gi] = part(stay);
+      });
+    }
     function bars(x, y, z, ry, w, h) { // iron grille / gate
       const n = Math.max(2, Math.round(w / 0.14));
       for (let k = 0; k <= n; k++) { const s = -w / 2 + k * w / n; box('iron', 0.035, h, 0.035, x + Math.cos(ry) * s, y, z - Math.sin(ry) * s, ry); }
@@ -1388,8 +1409,19 @@
       // ground-floor door raised on three broad steps
       const uD = 1.5;
       for (let k = 0; k < 3; k++) { const [x, z] = at(2.0, (1.7 - k * 0.45) / 2); box('stone2', 3.0 - k * 0.5, (k + 1) * 0.15, 1.7 - k * 0.45, x, 0, z, e.ry); }
-      bore(e, T(uD), 0.45, 0.8, 1.9, 'rect');   // a narrow door, a little wider than the window over it (photo from the east tower's terrace)
-      { const [lx, lz] = at(uD + 0.4 + 0.05, 0.28); add('doorG', new THREE.BoxGeometry(0.05, 1.82, 0.5), lx, 0.45, lz, e.ry); }   // green leaf standing open
+      // (courtyard photo) closed by two green leaves, each glazed in small panes, two across and five up; both stand open inwards
+      const WD = 1.05;
+      bore(e, T(uD), 0.45, WD, 1.9, 'rect');
+      for (const [sd, open] of [[-1, 1.15], [1, 1.35]]) {
+        const LW = WD / 2 - 0.03, HL = 1.82, Y = 0.47, ca = Math.cos(open), sa = Math.sin(open), pt = q => at(uD + sd * (WD / 2 - 0.03 - q * ca), -0.2 - q * sa);
+        const [p, q] = [pt(0), pt(LW)], ry = Math.atan2(-(q[1] - p[1]), q[0] - p[0]), [mx, mz] = pt(LW / 2);
+        for (const [u, w, d] of [[0.035, 0.07, 0.05], [LW - 0.035, 0.07, 0.05], [LW / 2, 0.025, 0.035]]) { const [x, z] = pt(u); box('green', w, HL, d, x, Y, z, ry); }
+        box('green', LW, 0.12, 0.05, mx, Y, mz, ry); box('green', LW, 0.07, 0.05, mx, Y + HL - 0.07, mz, ry);
+        for (const k of [1, 2, 3, 4]) box('green', LW, 0.025, 0.035, mx, Y + 0.12 + (HL - 0.19) * k / 5 - 0.012, mz, ry);
+        box('glassT', LW - 0.12, HL - 0.18, 0.008, mx, Y + 0.11, mz, ry);
+        const [jx, jz] = at(uD + sd * (WD / 2 - 0.015), -0.2); box('green', 0.03, 1.88, 0.07, jx, 0.46, jz, e.ry);   // the frame they hang on
+      }
+      { const [x, z] = at(uD, -0.2); box('green', WD, 0.04, 0.07, x, 2.3, z, e.ry); }
       // the flight
       for (let k = 0; k < n; k++) { const [x, z] = at(u0 + (k + 0.5) * run, w / 2 + 0.02); box('stone2', run + 0.02, (k + 1) * rise, w, x, 0, z, e.ry); }   // solid, built up from the ground
       { // sloping side wall under the flight's outer edge
@@ -1420,7 +1452,7 @@
       {
         const y0 = 0.45, P = propsAt(at, e.ry);
         room(at, e.ry, 0.3, 6.2, -0.3, -5.4, y0, 2.85, { floor: 'woodfloor', wall: 'intwall', holes: [   // the doorway onto the courtyard, and a window
-          { side: 'dA', s: uD, y: y0, w: 0.8, h: 1.9, depth: 0.27, open: true }, { side: 'dA', s: 4.6, y: y0 + 1.2, w: 0.5, h: 0.6, depth: 0.26 }] });
+          { side: 'dA', s: uD, y: y0, w: WD, h: 1.9, depth: 0.27, open: true }, { side: 'dA', s: 4.6, y: y0 + 1.2, w: 0.5, h: 0.6, depth: 0.26 }] });
         P.b('wood', 3.4, -2.6, y0 + 0.72, 2.6, 0.05, 1.0);                             // work table with the boat models
         for (const [du, dd] of [[-1.2, -0.4], [1.2, -0.4], [-1.2, 0.4], [1.2, 0.4]]) P.b('wood', 3.4 + du, -2.6 + dd, y0, 0.06, 0.72, 0.06);
         const boats = ['boatY', 'boatB', 'boatR', 'boatG', 'boatB', 'boatY', 'boatR', 'boatG'];
@@ -2011,7 +2043,7 @@
 
     // ---------- merge per material, project UVs from world space ----------
     const out = {};
-    carve();
+    carve(); weatherReveals();
     for (const key in parts) {
       const gs = parts[key];
       let n = 0; gs.forEach(g => (n += g.attributes.position.count));
