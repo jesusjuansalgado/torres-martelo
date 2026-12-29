@@ -831,6 +831,25 @@
       });
     });
 
+    // the flags of the wall walks lie square across them, each stretch in its own direction (photos from the walks)
+    const pave = (P, segs) => {   // P: outline; segs: the stretches [a, b] of the outer edge, in order
+      const v = P.map(q => new THREE.Vector2(q[0], q[1])), F = THREE.ShapeUtils.triangulateShape(v, []).map(t => t.map(i => P[i]));
+      const dir = segs.map(([a, b]) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
+      segs.forEach(([a, b], k) => { const L = [], d = dir[k];
+        for (const t of F) { let q = t;
+          for (const [at, o, sg] of [[a, dir[k - 1], -1], [b, dir[k + 1], 1]]) if (o && q.length > 2) q = clip(q, p => sg * ((p[0] - at[0]) * (d[0] + o[0]) + (p[1] - at[1]) * (d[1] + o[1])));   // up to the bisector at each bend
+          for (let i = 1; i < q.length - 1; i++) { const A = q[0], B = q[i], C = q[i + 1], up = (B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]) >= 0; L.push(...(up ? [A, B, C] : [A, C, B]).map(p => [p[0], Hs.walk + 0.008, p[1]])); } }
+        if (L.length) tris('stone', L).userData.ry = Math.atan2(-d[0], -d[1]); });
+    };
+    // where the walk over the green door meets the great chimney its inner side is one straight line, from the keep's wall to the corner of the stack
+    const WALKIN = { a: [0.28, 14.03], b: [-3.46, 12.84] };
+    { const { a, b } = WALKIN, W = [[-5.5, 12.18], [-4.5, 12.9], [-3.4, 12.9], b, [-4.75, 11.55]], E = [[-3.4, 12.9], [-3.38, 13.53], [0.29, 14.13], a, b];
+      extrude('stone', W, 4.6, Hs.walk, false); extrude('stone', E, Hs.walk - 0.5, Hs.walk, false);
+      const s1 = [[0.56, 16.1], [-4.1, 15.34]], s2 = [[-4.1, 15.34], [-14.5, 7.2]];
+      pave(W, [s1, s2]); pave(E, [s1, s2]); pave(DATA.walls[1], [s1, s2]);
+      pave(SUNK.rest, [[[19.1, 3.7], [7.8, 15.4]]]); pave(DATA.walls[2], [[[-14.0, 0.1], [-6.8, -10.7]]]);
+      pave(SUNKN.cut(DATA.walls[3]), [[[0.3, -12.5], [12.9, -10.3]], [[12.9, -10.3], [15.2, -7.3]]]); pave(DATA.passN, [[[-6.8, -10.0], [0.3, -11.2]]]); }
+
     // three flagpoles in the grass outside the SE curtain, towards the east tower (photos from outside and from the keep)
     {
       const e = edgesOf(DATA.walls[0]).filter(e => e.kind === 'out').sort((a, b) => b.L - a.L)[0];
@@ -1671,7 +1690,7 @@
           for (let i = 0; i < o.length - 1; i++) { const a = Po(o[i]), b = Po(o[i + 1]), c = Pn(n[i]), d = Pn(n[i + 1]); tris(i ? 'intstone' : 'stone3', [a, b, c, b, d, c, a, c, b, b, c, d]); }
           POI.doorSide = along(ke, kt(KD), 0.55); POI.doorSideMid = along(ke, kt(KD), -0.5); }
         // over it, the railing along the inner edge of the wall walk runs straight on to the keep's wall, beside the steps of its upper door (photo from the walk)
-        { const A = Pt(1.65, -GD + 0.08), k = 0.06 - ((A[0] - ke.a[0]) * ke.ox + (A[1] - ke.a[1]) * ke.oz), m = k / (e.dx * ke.ox + e.dz * ke.oz), B = [A[0] + e.dx * m, A[1] + e.dz * m];
+        { const dl = Math.hypot(WALKIN.a[0] - WALKIN.b[0], WALKIN.a[1] - WALKIN.b[1]), d = [(WALKIN.a[0] - WALKIN.b[0]) / dl, (WALKIN.a[1] - WALKIN.b[1]) / dl], on = u => [WALKIN.b[0] + d[0] * u - d[1] * 0.08, WALKIN.b[1] + d[1] * u + d[0] * 0.08], A = on(0.04), B = on(dl - 0.04);   // (and at its other end up to the corner of the chimney)
           const L = Math.hypot(B[0] - A[0], B[1] - A[1]), r = Math.atan2(-(B[1] - A[1]), B[0] - A[0]), n = Math.max(1, Math.round(L / 1.3));
           for (let k = 0; k <= n; k++) box('iron', 0.05, 1.0, 0.05, A[0] + (B[0] - A[0]) * k / n, Hs.walk, A[1] + (B[1] - A[1]) * k / n, r);
           for (const h of [0.5, 0.95]) box('iron', L, 0.045, 0.045, (A[0] + B[0]) / 2, Hs.walk + h, (A[1] + B[1]) / 2, r); }
