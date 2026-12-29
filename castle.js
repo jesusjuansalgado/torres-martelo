@@ -1023,7 +1023,7 @@
       // embrasure with one seat; the south wall has only a single tall slit; the top door (photo from the wall walk) opens in the west face, towards
       // the great chimney, onto the wall walk of the south-west curtain, in line with it and near its parapet, from a short gallery along the west wall
       const KA = { v: KEEPWAY.v, w: KEEPWAY.w, h: 2.45 };   // the inner arch of the way in
-      const KTOP = {}, BW = { s: 3.33, y: 4.45, w: 1.5, h: 2.15 }, TD = { v: 3.25, y: Y2 + 0.54, w: 0.9, h: 1.95 }, ufW = v => 0;   // ufW: the west face
+      const KTOP = {}, BW = { s: 3.33, y: 4.45, w: 1.5, h: 2.15 }, TD = { v: 3.25, y: Y2 + 0.91, w: 0.85, h: 1.64 }, ufW = v => 0;   // ufW: the west face
       room(at, ry, u0, u1, v0, v1, Y0, YC, { floor: 'tile', wall: 'intstone', ceil: 'woodI', ceilHole: [2.36, 3.21, 1.9, 3.95], holes: [
         { side: 'dA', ...BW, depth: 0.62, seats: 0.28, lights: [{ s: BW.s, y: BW.y + 0.02, w: 0.92, h: 1.72 }], lightDepth: 0.34 },
         // up above it, the paired round-headed lights split by a stone column, at the back of a vaulted embrasure with one
@@ -1035,8 +1035,9 @@
         { side: 'uA', s: KA.v, y: Y0, w: KA.w, h: KA.h, depth: 0.08, open: true, arch: true },
         { side: 'uA', s: 2.9, y: 4.6, w: 0.18, h: 0.9, depth: 0.7 }] });
       // wooden steps up from the west gallery, inside the thickness of the wall, to the sill of the top door
-      for (let k = 1; k <= 3; k++) b('woodfloor', u0 - 0.15 - (k - 1) * 0.29, TD.v, Y2 - 0.02, 0.29, 0.18 * k + 0.02, TD.w - 0.02);
-      // outside: the round-arched top door from the wall walk (photo), up three solid wooden steps with iron handrails,
+      for (let k = 1; k <= 6; k++) b('woodfloor', 1.17 - (k - 0.5) * 0.17, TD.v, Y2 - 0.02, 0.17, 0.13 * k + 0.02, TD.w - 0.02);
+      b('woodfloor', 0.08, TD.v, Y2 - 0.02, 0.145, TD.y - Y2 + 0.02, TD.w - 0.02);
+      // outside: the round-arched top door from the wall walk (photo), up an open wooden stair of seven treads between two stringers, with iron handrails,
       // its green leaf standing open
       {
         const ee = edgesOf(DATA.towerS).find(e => Math.abs(e.a[0] - 0.56) < 0.01 && Math.abs(e.a[1] - 16.1) < 0.01);
@@ -1044,15 +1045,18 @@
         bore(ee, t, TD.y, TD.w, TD.h, 'arch');
         { const q = shape([[-TD.w / 2 - 0.02, 0], [TD.w / 2 + 0.02, 0], [TD.w / 2 + 0.02, -TD.h - 0.02], [-TD.w / 2 - 0.02, -TD.h - 0.02]]); q.holes.push(new THREE.Path(archShape(TD.w, TD.h).getPoints(14).reverse()));   // the stone of the arch, behind the face
           const [x, z] = along(ee, t, -0.16); add('intstone', new THREE.ExtrudeGeometry(q, { depth: 0.155, bevelEnabled: false }), x, TD.y, z, faceRy(ee)); }
-        for (let k = 1; k <= 3; k++) b('woodfloor', uf - 0.15 - (3 - k) * 0.3, TD.v, Y2 - 0.02, 0.3, 0.18 * k + 0.02, TD.w + 0.2);
-        for (const sd of [-1, 1]) {
-          const v = TD.v + sd * 0.6, A = [uf - 0.95, Y2], Bp = [uf - 0.05, TD.y];
-          for (const q of [A, Bp]) b('iron', q[0], v, q[1], 0.04, 0.95, 0.04);
-          const L = Math.hypot(A[0] - Bp[0], A[1] - Bp[1]), g = new THREE.BoxGeometry(L, 0.04, 0.04); g.rotateZ(Math.atan2(Bp[1] - A[1], Bp[0] - A[0]));
-          const c = at((A[0] + Bp[0]) / 2, v); add('iron', g, c[0], (A[1] + Bp[1]) / 2 + 0.95, c[1], ry);
-        }
+        { const N = 7, rise = (TD.y - Y2) / N, run = 0.165, W = TD.w + 0.12, ub = uf - N * run - 0.03;
+          for (let k = 1; k <= N; k++) b('woodfloor', uf - 0.01 - (N - k + 0.5) * run - 0.01, TD.v, Y2 + k * rise - 0.045, run + 0.04, 0.045, W);
+          const bar = (key, h, w, v, A, B, dy) => { const L = Math.hypot(A[0] - B[0], A[1] - B[1]), g = new THREE.BoxGeometry(L, h, w); g.rotateZ(Math.atan2(B[1] - A[1], B[0] - A[0]));
+            const c = at((A[0] + B[0]) / 2, v); add(key, g, c[0], (A[1] + B[1]) / 2 + dy, c[1], ry); };
+          for (const sd of [-1, 1]) {
+            const v = TD.v + sd * (W / 2 + 0.03), A = [ub, Y2 + 0.09], B = [uf - 0.02, TD.y];
+            bar('woodfloor', 0.2, 0.06, v, A, B, -0.06);                               // the stringer
+            for (const q of [[ub + 0.08, Y2], [uf - 0.06, TD.y - 0.1]]) b('iron', q[0], v, q[1], 0.03, q[1] === Y2 ? 1.05 : 1.0, 0.03);
+            bar('iron', 0.035, 0.035, v, [ub + 0.08, Y2 + 0.13], [uf - 0.06, TD.y - 0.02], 0.92); bar('iron', 0.025, 0.025, v, [ub + 0.08, Y2 + 0.13], [uf - 0.06, TD.y - 0.02], 0.48);
+          } }
         b('doorG', uf + 0.52, TD.v + TD.w / 2 - 0.04, TD.y, 0.8, TD.h - 0.42, 0.05);   // (photo: it opens inwards, back against the right-hand side)
-        Object.assign(KTOP, { topOut: at(uf - 1.3, TD.v), topMid: at(uf + 0.45, TD.v), topIn: at(u0 + 0.45, TD.v), topView: at(4.0, 2.6),
+        Object.assign(KTOP, { topOut: at(uf - 1.6, TD.v), topMid: at(uf + 0.45, TD.v), topIn: at(u0 + 0.45, TD.v), topView: at(4.0, 2.6),
           topY: TD.y });
       }
       // way in at ground level (photo of the ground floor: a broad round stone arch in the thick wall): from the
@@ -1458,7 +1462,7 @@
         for (const sd of [-1, 1]) blk('stone', tm + sd * (ww / 2 + sw / 2), d0, d1, TH, H, sw);
         blk('stone', tm, d0, d1, TH, wy - TH, ww); blk('stone', tm, d0, d1, wy + wh, TH + H - wy - wh, ww);
         blk('dressed', tm, d0 - 0.06, d0 + 0.1, wy - 0.06, 0.06, ww + 0.16);   // its stone sill
-        blk('light', tm, d1 - 0.04, d1 - 0.02, wy, wh, ww);
+        blk('glassT', tm, d1 - 0.09, d1 - 0.08, wy, wh, ww);                                       // clear panes: you see right through, both ways
         { const fd0 = d1 - 0.11, fd1 = d1 - 0.06;                                                  // the casement, just inside the view
           blk('green', tm, fd0, fd1, wy, 0.06, ww); blk('green', tm, fd0, fd1, wy + wh - 0.06, 0.06, ww); blk('green', tm, fd0, fd1, wy + wh / 2 - 0.015, 0.03, ww);
           for (const k of [-2, 2]) blk('green', tm + k * (ww / 4 - 0.015), fd0, fd1, wy, wh, 0.06);
@@ -1470,13 +1474,16 @@
           blk('wood', t, a, a + 0.05, wy, wh, 0.04); blk('wood', t, b - 0.05, b, wy, wh, 0.04); blk('wood', t, (a + b) / 2 - 0.015, (a + b) / 2 + 0.015, wy, wh, 0.04);
           blk('glassT', t, a + 0.04, b - 0.04, wy + 0.04, wh - 0.08, 0.01);
         }
-        { const c = along(e, tm, -(d1 - 0.046)); (POI.wins || (POI.wins = [])).push({ c: [c[0], wy + wh / 2, c[1]], n: [-e.ox, -e.oz], w: ww, h: wh }); }
         // the two seats, facing each other: thick slabs that come out of the side walls, with nothing under them
         for (const sd of [-1, 1]) blk('stone2', tm + sd * (W / 2 - 0.19), 0.1, d0, TH + 0.33, 0.16, 0.42);
-        // and the window as it shows on the outer face of the wall
+        // and on through the rest of the wall to an opening in its outer face
         const eo = edgesOf(DATA.walls[3]).filter(q => q.kind === 'out').sort((a, b) => b.L - a.L)[0], P = along(e, tm, -2.0);
-        const to = (P[0] - eo.a[0]) * eo.dx + (P[1] - eo.a[1]) * eo.dz, [ox, oz] = along(eo, to, 0.03);
-        box('dark', ww - 0.1, wh - 0.05, 0.04, ox, wy + 0.03, oz, eo.ry);   // (outside not yet seen in a photo)
+        const to = (P[0] - eo.a[0]) * eo.dx + (P[1] - eo.a[1]) * eo.dz;
+        { const bp = along(e, 0, -N.D), be = { a: bp, dx: e.dx, dz: e.dz, ox: e.ox, oz: e.oz, L: e.L, ry: e.ry };
+          bore(be, tm, wy, ww, wh, 'rect', true); bore(eo, to, wy, ww, wh, 'rect', true);
+          const sg = Math.sign(e.dx * eo.dx + e.dz * eo.dz), R = [[-1, 0], [1, 0], [1, 1], [-1, 1]];
+          const I = R.map(([s, u]) => { const q = along(e, tm + s * ww / 2, -(d1 - 0.05)); return [q[0], wy + u * wh, q[1]]; }), O = R.map(([s, u]) => { const q = along(eo, to + sg * s * ww / 2, 0); return [q[0], wy + u * wh, q[1]]; });
+          for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; tris('intstone', [I[k], I[m], O[k], I[m], O[m], O[k], I[k], O[k], I[m], I[m], O[k], O[m]]); } }
         { const [sx, sz] = along(eo, to, 0.08); box('dressed', ww + 0.1, 0.08, 0.16, sx, wy - 0.05, sz, eo.ry); }
         POI.niche = { front: along(e, tm, 1.0), inside: along(e, tm, -0.9), win: [along(e, tm, -1.9)[0], wy + 0.4, along(e, tm, -1.9)[1]] };
       }
