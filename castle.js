@@ -212,6 +212,8 @@
         s.push(...(ny >= 0 ? [A, B, C] : [A, C, B]));
       }
       tris('stone2', s);
+      const top = Math.max(...out.map(p => p[1])), T = out.filter(p => p[1] > top - 0.02);
+      return [0, 1, 2].map(i => T.reduce((k, p) => k + p[i], 0) / T.length);   // its summit (the middle of the ridge, if it has one)
     }
 
     // ---------- edge classification ----------
@@ -872,7 +874,10 @@
         // faces no photo has shown yet are left plain until their openings can be confirmed
       });
       if (open !== true) extrude('stone2', grow(hull(p), 0.22), eave - 0.3, eave);
-      hipRoof('roof', p, eave, pitch, 0.5);
+      const [ax, ay, az] = hipRoof('roof', p, eave, pitch, 0.5);
+      // on the very top a pointed finial of granite, a slender square pyramid with a blunt tip (photos of the three towers' roofs)
+      { const g = new THREE.CylinderGeometry(0.055, 0.26, 1.0, 4, 1); g.rotateY(Math.PI / 4); add('stone2', g, ax, ay + 0.38, az, 0.3);
+        const c = new THREE.ConeGeometry(0.055, 0.06, 4, 1); c.rotateY(Math.PI / 4); add('stone2', c, ax, ay + 0.91, az, 0.3); }
     }
     // east tower: its courtyard face has the doors and one small window, built with the walkway below (photos). Its south face, over the SE curtain (photos from the
     // fields to the south-east): plain ashlar with one slit at mid-height a third of the way from the curtain, and a few
@@ -922,14 +927,17 @@
       return true;
     }, true);
     {
-      const P = DATA.towerW, es = edgesOf(P), Y0 = Hs.walk, Y1 = Hs.towerW, TW = 0.5, DH = 1.85;
+      const P = DATA.towerW, es = edgesOf(P), Y0 = Hs.walk, Y1 = Hs.towerW, TW = 0.35, DH = 1.855;
       const near = (q, x, z) => Math.hypot(q[0] - x, q[1] - z) < 0.05;
       const eS = es.find(e => near(e.b, -14.5, 7.2) && near(e.a, -11.9, 6.9)), eN = es.find(e => near(e.a, -14.0, 0.1) && near(e.b, -11.9, -0.2));   // the stretches the two walks abut
-      const doors = [{ e: eS, t: (-13.6 - eS.a[0]) / eS.dx, w: 1.0 }, { e: eN, t: eN.L * 0.5, w: 1.0 }];
+      const doors = [{ e: eS, t: (-13.6 - eS.a[0]) / eS.dx, w: 1.0 }, { e: eN, t: 0.885, w: 1.65 }];   // the one from the NW walk is broad and reaches right up to the course under the eaves, hard by the tower's corner (photo from that walk)
       const off = hollow(P, Y0, Y1, doors, DH, 'stone', TW);
       { const q = off(TW / 2), v = q.map(a => new THREE.Vector2(a[0], a[1])); ROOMW = THREE.ShapeUtils.triangulateShape(v, []).map(t => t.map(i => q[i])); }
       off.lift('stone2', -0.22, 0, Y1 - 0.24, Y1);                             // the course under the eaves
-      doors.forEach(({ e, t, w }) => surround(e, t, Y0, w, DH, 'rect'));
+      { const { e, t, w } = doors[0]; surround(e, t, Y0, w, DH, 'rect'); }
+      // on the wall facing that broad door, boards with explanations (photo from the walk)
+      { const e = es.reduce((a, b) => b.oz * Math.min(b.L, 3) > a.oz * Math.min(a.L, 3) ? b : a), pb = (key, u, y, w, h, d) => { const [x, z] = along(e, e.L * 0.5 + u, -TW - 0.02 - d / 2); box(key, w, h, d, x, Y0 + y, z, e.ry); };
+        for (const u of [-0.42, 0.42]) { pb('panel', u, 1.12, 0.66, 0.6, 0.03); pb('iron', u, 0.42, 0.62, 0.66, 0.03); pb('white', u, 0.5, 0.36, 0.5, 0.04); } }
       // the ring-tilt game waits inside, against the outer wall (Explore)
       const eW = es.reduce((a, b) => b.ox < a.ox ? b : a);
       (POI.games || (POI.games = [])).push({ id: 'sortija', y: Y0, at: along(eW, eW.L / 2, -TW), front: along(eW, eW.L / 2, -TW - 0.95), sy: 1.45 });
@@ -1279,6 +1287,13 @@
     // the wing by the great chimney has a gable against it, not a hip (photos from the courtyard)
     const nearChimney = (a, b) => Math.hypot((a[0] + b[0]) / 2 + 3.6, (a[1] + b[1]) / 2 - 9.9) < 2.5;
     DATA.houseWings.forEach((w, i) => hipRoof('roof', w, Hs.house, 0.45, 0.4, i === 1 ? nearChimney : null, ROOMW));
+    // along the NW walk the range stands higher: on the courtyard side of the walk its rough wall rises well above the flags and carries
+    // a little roof of its own, whose eave drips onto the walk (photo from that walk)
+    {
+      const e = houseEdges.find(q => Math.min(Math.hypot(q.a[0] + 11.9, q.a[1] + 0.2), Math.hypot(q.b[0] + 11.9, q.b[1] + 0.2)) < 0.05 && Math.min(q.a[1], q.b[1]) < -5);
+      const T = u => e.a[0] < -11 ? u : e.L - u, D = 2.35, yE = Hs.walk + 1.22, p = [along(e, T(0.4), 0), along(e, T(e.L - 2.0), 0), along(e, T(e.L - 2.0), -D), along(e, T(0.4), -D)];
+      extrude('stone', p, Hs.house - 0.6, yE, false); hipRoof('roof', p, yE, 0.35, 0.26);
+    }
     // (the shed itself is built further on, with its doorway)
     hipRoof('roof', DATA.shed, Hs.shed, 0.4, 0.3);
     // (the shed's doorway, with its stone step, is drawn further on) the
