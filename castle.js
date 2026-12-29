@@ -230,6 +230,9 @@
     // up to its own level. The 2.5 m LiDAR grid smooths that edge into a gentle slope, so near the castle the ground is
     // remade on a finer grid from the LiDAR heights with the terrace and the drop cut into them
     let NOTCH = [], GOFF = 2.6;
+    // the path runs dead straight from the road, between the houses, over the bridge and through the outer gateway:
+    // the gateway faces along it, towards this point in the gap between the houses
+    const LANE = [20.4, 34.8], gateAxis = G => { const l = Math.hypot(LANE[0] - G[0], LANE[1] - G[1]); return [(LANE[0] - G[0]) / l, (LANE[1] - G[1]) / l]; };
     PLAT = (() => {
       // the terrace wall follows the castle closely (photo from above, orthophoto): about 3.5 m out from the outermost
       // walls on the south, east and north, with rounded corners; on the north-west it stands further out, along the
@@ -259,10 +262,10 @@
           for (let it = 0; it < 2; it++) { const r2 = []; ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length];
             r2.push([p[0] * 0.75 + q[0] * 0.25, p[1] * 0.75 + q[1] * 0.25], [p[0] * 0.25 + q[0] * 0.75, p[1] * 0.25 + q[1] * 0.75]); }); ring = r2; }
         }
-        const se = edgesOf(DATA.walls[0]).find(e => e.kind === 'out' && e.L > 10), u = [se.ox, se.oz], c = [se.oz, -se.ox];
+        const se = edgesOf(DATA.walls[0]).find(e => e.kind === 'out' && e.L > 10);
         // the gateway stands in the wall's line: find how far out the line is in front of the gate
         { const B = along(se, se.L - 2.5, 0); let d = 1; while (d < 12 && inside(B[0] + se.ox * d, B[1] + se.oz * d, ring)) d += 0.05; GOFF = d - 0.85; }
-        const G = along(se, se.L - 2.5, GOFF), at = (s, o) => [G[0] + c[0] * s + u[0] * o, G[1] + c[1] * s + u[1] * o];
+        const G = along(se, se.L - 2.5, GOFF), u = gateAxis(G), c = [u[1], -u[0]], at = (s, o) => [G[0] + c[0] * s + u[0] * o, G[1] + c[1] * s + u[1] * o];
         // replace the stretch of the ring in front of the gate by the line of the gatehouse and its flanking walls
         const onLine = sA => { let o = -3; while (o < 10 && inside(...at(sA, o), ring)) o += 0.05; return at(sA, o); };   // the wall's line, out along the gate's axis
         const notch = [onLine(4.5), at(1.2, 0.85), at(-1.2, 0.85), onLine(-3.0)];   // the parapets either side stay on the line
@@ -1596,9 +1599,9 @@
     // short granite-slab bridge with wooden rails on both sides; a paved path then runs round the keep to the green door
     let bridgeEnd;
     {
-      // square to the SE curtain, about 2.5 m from the keep, standing on the ledge 2.6 m out from the wall
-      const se = edgesOf(DATA.walls[0]).find(e => e.kind === 'out' && e.L > 10), ux = se.ox, uz = se.oz;
-      const G = along(se, se.L - 2.5, PLAT.goff), ry = Math.atan2(ux, uz), yb = ground(...G) + 0.1;
+      // in front of the SE curtain, about 2.5 m from the keep, facing straight down the path, standing on the ledge 2.6 m out from the wall
+      const se = edgesOf(DATA.walls[0]).find(e => e.kind === 'out' && e.L > 10);
+      const G = along(se, se.L - 2.5, PLAT.goff), [ux, uz] = gateAxis(G), ry = Math.atan2(ux, uz), yb = ground(...G) + 0.1;
       const cx = Math.cos(ry), cz = -Math.sin(ry);                     // across the gateway
       const at = (s, o, y = 0) => [G[0] + cx * s + ux * o, G[1] + cz * s + uz * o];
       // a compact gatehouse of granite ashlar (photo from the path): a block ≈2.6 × 1.6 m and 2.9 m high, its
@@ -1618,8 +1621,9 @@
       // and the arrow below, pointing the way round to the left, to the castle's door (the shell's rays fan out
       // towards the way to go)
       {
-        const [ax, az] = along(se, se.L - 2.5, 0.012), y0 = yb + 1.5, TS = 0.3, gap = 0.012;
-        for (const dy of [TS / 2 + gap / 2, -TS / 2 - gap / 2]) box('caminoB', TS, TS, 0.016, ax, y0 + dy - TS / 2, az, ry);
+        const wt = se.L - 2.5 - PLAT.goff * (ux * se.dx + uz * se.dz) / (ux * se.ox + uz * se.oz), wr = Math.atan2(se.ox, se.oz);   // where the line of the path meets the curtain
+        const [ax, az] = along(se, wt, 0.012), y0 = yb + 1.5, TS = 0.3, gap = 0.012;
+        for (const dy of [TS / 2 + gap / 2, -TS / 2 - gap / 2]) box('caminoB', TS, TS, 0.016, ax, y0 + dy - TS / 2, az, wr);
         const shapes = [], poly = P => { const s0 = new THREE.Shape(); s0.moveTo(...P[0]); P.slice(1).forEach(q => s0.lineTo(...q)); s0.closePath(); shapes.push(s0); };
         // the shell: a hub at the right, nine rays fanning out to the left, a short upright bar behind the hub
         const hc = [0.085, TS / 2 + gap / 2], top = hc[1];
@@ -1632,13 +1636,13 @@
         // the arrow, pointing left
         const b = -TS / 2 - gap / 2;
         poly([[-0.115, b], [-0.03, b + 0.08], [-0.03, b + 0.018], [0.11, b + 0.018], [0.11, b - 0.018], [-0.03, b - 0.018], [-0.03, b - 0.08]]);
-        const [qx, qz] = along(se, se.L - 2.5, 0.028);
-        add('camino', new THREE.ShapeGeometry(shapes), qx, y0, qz, ry);
+        const [qx, qz] = along(se, wt, 0.028);
+        add('camino', new THREE.ShapeGeometry(shapes), qx, y0, qz, wr);
       }
       { let ob = 0; while (ob < 4 && inside(...at(1.75, ob), DATA.moat)) ob += 0.05;   // the wall's line here, beside the gatehouse
         const [bx, bz] = at(1.75, ob - 0.26), by = ground(bx, bz); box('white', 0.5, 0.82, 0.42, bx, by - 0.05, bz, ry); box('green', 0.54, 0.08, 0.46, bx, by + 0.77, bz, ry); POI.bin = [bx, by, bz]; }   // litter bin, back against the inner face of the parapet
       // bridge out along the path until clear of the moat
-      let L = 2; while (L < 14 && (inside(G[0] + ux * L, G[1] + uz * L, DATA.moat) || ground(G[0] + ux * L, G[1] + uz * L) < groundL(G[0] + ux * L, G[1] + uz * L) - 0.15)) L += 0.25; L += 0.8;   // over the drop to the far bank
+      let L = 2; while (L < 14 && (inside(G[0] + ux * L, G[1] + uz * L, DATA.moat) || ground(G[0] + ux * L, G[1] + uz * L) < groundL(G[0] + ux * L, G[1] + uz * L) - 0.15)) L += 0.25; L = Math.max(L + 0.8, 6.2);   // over the drop to the far bank
       const B0 = oc + gd / 2, LL = L + 0.4 - B0;                       // the deck: from the gate's outer face to the far bank
       const endY = ground(G[0] + ux * L, G[1] + uz * L), w = 2.4, mid = [G[0] + ux * (B0 + LL / 2), G[1] + uz * (B0 + LL / 2)];
       { const g = new THREE.BoxGeometry(w, 1, LL).toNonIndexed(), P = g.attributes.position;   // local z: -LL/2 gate .. +LL/2 far bank
@@ -1668,17 +1672,17 @@
       }
       bridgeEnd = [G[0] + ux * (L + 0.4), G[1] + uz * (L + 0.4)];
       moatRevetment();
-      POI.G = G; POI.u = [ux, uz]; POI.bridgeEnd = bridgeEnd; POI.ledge = [at(0, -0.4), at(-1.2, -1.6), [8.0, 18.2], [5.5, 19.4], [2.4, 19.8], [-0.4, 18.9]];
+      POI.G = G; POI.u = [ux, uz]; POI.bridgeEnd = bridgeEnd; POI.ledge = [at(0, -0.4), [10.14, 15.85], [8.0, 18.2], [5.5, 19.4], [2.4, 19.8], [-0.4, 18.9]];
       // as wide as the bridge it leads onto; it stops at the edge of the road, cut along it (not over the asphalt, no gap of grass)
       {
         const R = DATA.roads[0].pts, ra = R[1], rb = R[2], rl = Math.hypot(rb[0] - ra[0], rb[1] - ra[1]);
         const rn = [-(rb[1] - ra[1]) / rl, (rb[0] - ra[0]) / rl], dist = (q) => (q[0] - ra[0]) * rn[0] + (q[1] - ra[1]) * rn[1];
-        const edge = DATA.roads[0].w / 2, P = [22, 36], far = [28, 52], dl = Math.hypot(far[0] - P[0], far[1] - P[1]);
+        const edge = DATA.roads[0].w / 2, P = LANE, far = [P[0] + ux, P[1] + uz], dl = Math.hypot(far[0] - P[0], far[1] - P[1]);
         const dx = (far[0] - P[0]) / dl, dz = (far[1] - P[1]) / dl, hw = 1.2;
         // how far along the path each side reaches the road's edge
         const reach = (sg) => { const c = [P[0] - dz * hw * sg, P[1] + dx * hw * sg], d0 = dist(c), d1 = dist([c[0] + dx, c[1] + dz]); return [(d0 - edge) / (d0 - d1), c]; };
         const [tA, cA] = reach(1), [tB, cB] = reach(-1), t0 = Math.min(tA, tB);
-        ribbon('flags', [bridgeEnd, [bridgeEnd[0] + ux * 4, bridgeEnd[1] + uz * 4], P, [P[0] + dx * t0, P[1] + dz * t0]], 2.4, 0.11);
+        ribbon('flags', [[bridgeEnd[0] - ux * 0.7, bridgeEnd[1] - uz * 0.7], [P[0] + dx * t0, P[1] + dz * t0]], 2.4, 0.11);
         const v = (q) => [q[0], ground(q[0], q[1]) + 0.11, q[1]], at = (c, t) => [c[0] + dx * t, c[1] + dz * t];
         const [cS, tS] = tA > tB ? [cA, tA] : [cB, tB], [cE] = tA > tB ? [cB] : [cA];   // the side still short of the road, and the other
         const tri = [v(at(cS, t0)), v(at(cS, tS)), v(at(cE, t0))];
@@ -1686,7 +1690,7 @@
       }
       // paved path on the ledge, from the gateway round the south face of the keep to the green door
       // the path is cobbled (rounded pebbles) with a strip of granite slabs along one side (photo)
-      const lp = [at(0, -0.4), at(-1.2, -1.6), [8.0, 18.2], [5.5, 19.4], [2.4, 19.8], [-0.4, 18.9], doorFront];
+      const lp = [at(0, -0.4), [10.14, 15.85], [8.0, 18.2], [5.5, 19.4], [2.4, 19.8], [-0.4, 18.9], doorFront];
       ribbon('cobble', lp, 2.0, 0.07);
       const offs = lp.map((q, i) => { const a = lp[Math.max(0, i - 1)], b = lp[Math.min(lp.length - 1, i + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [q[0] - (b[1] - a[1]) / L * 0.55, q[1] + (b[0] - a[0]) / L * 0.55]; });
       ribbon('stone3', offs, 0.55, 0.1);
