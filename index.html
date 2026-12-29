@@ -473,11 +473,12 @@ const T = {
     // the walls either side, in daylight, and the far wall
     poly('#6c665d', [L0, 0.12], [L1, T1], [L1, hz], [L0, 1]);
     poly('#7d776c', [R0, 0.12], [R1, T1], [R1, hz], [R0, 1]);
-    poly('#938d81', [L1, T1], [R1, T1], [R1, hz], [L1, hz]);
+    poly('#938d81', [L1, 0.34], [R1, 0.34], [R1, hz], [L1, hz]);   // the low arch screen across the far end
     const sky = g.createLinearGradient(0, 0, 0, T1 * S); sky.addColorStop(0, '#e9eef0'); sky.addColorStop(1, '#cdd6d8');
-    poly(sky, [L0, 0], [R0, 0], [R0, 0.12], [R1, T1], [L1, T1], [L0, 0.12]);
+    poly(sky, [L0, 0], [R0, 0], [R0, 0.12], [R1, T1], [R1, 0.34], [L1, 0.34], [L1, T1], [L0, 0.12]);
+    poly('#a39c8e', [L1 - 0.01, 0.325], [R1 + 0.01, 0.325], [R1 + 0.01, 0.345], [L1 - 0.01, 0.345]);   // its coping
     g.strokeStyle = 'rgba(40,36,30,.35)'; g.lineWidth = 1.5;              // coursing on the far wall
-    for (let y = T1 + 0.05; y < hz; y += 0.055) { g.beginPath(); g.moveTo(L1 * S, y * S); g.lineTo(R1 * S, y * S); g.stroke(); }
+    for (let y = 0.39; y < hz; y += 0.055) { g.beginPath(); g.moveTo(L1 * S, y * S); g.lineTo(R1 * S, y * S); g.stroke(); }
     // far doorway: lintel, relieving arch with its carved stone, courtyard light, the grille swung open
     poly('#b9b2a4', [0.43, 0.43], [0.57, 0.43], [0.57, 0.47], [0.43, 0.47]);
     g.fillStyle = '#a49d90'; g.beginPath(); g.ellipse(0.5 * S, 0.43 * S, 0.075 * S, 0.06 * S, 0, Math.PI, 0); g.fill();

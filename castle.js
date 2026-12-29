@@ -1227,7 +1227,7 @@
       const pts = DATA.archWall.slice();
       pts.splice(pts.indexOf(e.a) + 1, 0, ...[[-0.9, 0], [-0.9, DP], [-0.75, DP], [-0.75, DN], [0.75, DN], [0.75, DP], [0.9, DP], [0.9, 0]].map(([l, d]) => along(e, tm + l, -d)));
       extrude('stone', pts, BASE, 4.4);
-      extrude('stone', DATA.archLow, 3.1, 4.4);   // a slab only, clear of the vestibule's way through to the arch passage
+      extrude('stone', DATA.archLow, 2.75, 2.95);   // a low slab only, clear of the way through and under the coping of the arch screen (photos: sky over it)
       edgesOf(DATA.archWall).forEach(e => { if (e.kind !== 'shared') { const [x, z] = along(e, e.L / 2, -0.05); box('stone2', e.L + 0.1, 0.16, 0.6, x, 4.4, z, e.ry); } });
       const fr = faceRy(e), blk = (key, d0, d1, y, h, w) => { const [x, z] = along(e, tm, -(d0 + d1) / 2); box(key, w, h, d1 - d0, x, y, z, e.ry); };
       blk('stone', 0, DN, BASE, -BASE, 1.82); blk('stone3', 0, DN, -0.04, 0.04, 1.8);   // masonry under the floor, granite floor
@@ -1469,8 +1469,12 @@
         { const [x, z] = Pt(0, -1.95); box('stone3', 0.75, 0.1, 2.1, x, g - 0.085, z, e.ry); }   // the slab strip, a hair proud of the cobbles
         for (const sx of [-1.3, 1.3]) { const [x, z] = Pt(sx * 1.08, -2.125); box('stone', 0.2, HY, 1.75, x, g, z, e.ry); }
         // back wall: the doorway on to the arch passage, a granite lintel, and a low relieving arch over it
-        for (const sd of [-1, 1]) { const [x, z] = Pt(sd * 1.0, -3.0); box('stone', 0.6, HY, 0.2, x, g, z, e.ry); }
-        { const [x, z] = Pt(0, -3.0); box('stone', 1.4, HY - 2.4, 0.2, x, g + 2.4, z, e.ry); }
+        // (photos) the far side is no wall up to the walk but an arch: a low screen of rubble across the way, open to the
+        // sky over its coping, with the relieving arch and the carved stone over the doorway
+        const HB = 3.75;
+        for (const sd of [-1, 1]) { const [x, z] = Pt(sd * 1.0, -3.0); box('stone', 0.6, HB, 0.2, x, g, z, e.ry); }
+        { const [x, z] = Pt(0, -3.0); box('stone', 1.4, HB - 2.4, 0.2, x, g + 2.4, z, e.ry); }
+        { const [x, z] = Pt(0, -3.0); box('stone2', 2.62, 0.14, 0.32, x, g + HB, z, e.ry); }
         { const [x, z] = Pt(0, -2.88); box('stone3', 1.7, 0.32, 0.08, x, g + 2.4, z, e.ry); }
         { const half = 0.8, rise = 0.55, R0 = (half * half + rise * rise) / (2 * rise), a0 = Math.asin(half / R0), R1 = R0 + 0.24, cy = g + 2.72 - R0 * Math.cos(a0);
           const arc = (R, k) => { const a = -a0 + 2 * a0 * k / 14; return [R * Math.sin(a), R * Math.cos(a)]; };
