@@ -770,7 +770,8 @@
           machicolation(e, Hs.walk, 2, ms === 'square' ? { step: 1.1, merlons: 'square', mstep: 1.65 } : { step: 0.85, merlons: ms, wall: true, mstep: 1.9 });
           // no slits: the curtains are plain ashlar outside (photos from all round); the only opening is the niche's window
         }
-        if (e.kind === 'court' && e.L > 1.5) walkRails.push(e);   // railing on the wall walk, built once the stairs are placed
+        if ((e.kind === 'court' && e.L > 1.5) || (wi === 3 && e.kind === 'shared' && e.L > 5)) walkRails.push(e);   // (and on over the shed's roof: photo from the keep)
+          // railing on the wall walk, built once the stairs are placed
       });
     });
 
