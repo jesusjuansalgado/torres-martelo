@@ -894,8 +894,8 @@
       });
       if (open !== true) extrude('stone2', grow(hull(p), 0.22), eave - 0.3, eave);
       const [ax, ay, az] = hipRoof('roof', p, eave, pitch, 0.5);
-      // on the very top a pointed finial of granite, a slender square pyramid with a blunt tip (photos of the three towers' roofs)
-      { const g = new THREE.CylinderGeometry(0.055, 0.26, 1.0, 4, 1); g.rotateY(Math.PI / 4); add('stone2', g, ax, ay + 0.38, az, 0.3);
+      // on the very top a pointed finial of granite, a slender square pyramid with a blunt tip (photos of the east and west towers; the north tower has only its ridge: aerial photo)
+      if (p !== DATA.towerN) { const g = new THREE.CylinderGeometry(0.055, 0.26, 1.0, 4, 1); g.rotateY(Math.PI / 4); add('stone2', g, ax, ay + 0.38, az, 0.3);
         const c = new THREE.ConeGeometry(0.055, 0.06, 4, 1); c.rotateY(Math.PI / 4); add('stone2', c, ax, ay + 0.91, az, 0.3); }
     }
     // east tower: its courtyard face has the doors and one small window, built with the walkway below (photos). Its south face, over the SE curtain (photos from the
@@ -940,20 +940,23 @@
     // the walk of the NW curtain (the room and its second door are not from a photo)
     roofedTower(DATA.towerW, Hs.towerW, 0.45, false, e => {
       if (!(e.oz > 0.9 && Math.abs(e.a[0] + 14.5) < 0.05)) return false;
-      bore(e, e.L * 0.4, 5.1, 0.8, 0.8, 'rect', true); veil(e, e.L * 0.4, 5.1, 0.8, 0.8);
-      room((u, o) => along(e, u, o), e.ry, 0.15, e.L - 0.15, -0.3, -2.4, 3.9, 6.08, { floor: 'woodfloor', wall: 'intstone', ceil: 'woodI', holes: [{ side: 'dA', s: e.L * 0.4, y: 5.1, w: 0.8, h: 0.8, depth: 0.27, open: true }] });   // a bare room behind it, under the one on the wall walk
-      framedWindow(e, e.L * 0.4, 5.1, 0.8, 0.8);   // (its lower part, hidden by trees in the photo, is left plain)
+      // (aerial photo from the south: a broad window hard by the curtain, just under the level of its walk, glazed in small panes)
+      { const t = 0.95, y = 5.02, w = 1.35, h = 0.9;
+        bore(e, t, y, w, h, 'rect', true); veil(e, t, y, w, h);
+        room((u, o) => along(e, u, o), e.ry, 0.15, e.L - 0.15, -0.3, -2.4, 3.9, 6.08, { floor: 'woodfloor', wall: 'intstone', ceil: 'woodI', holes: [{ side: 'dA', s: t, y, w, h, depth: 0.27, open: true }] });   // a bare room behind it, under the one on the wall walk
+        framedWindow(e, t, y, w, h);
+        for (const du of [-0.34, 0.34]) { const [x, z] = along(e, t + du, 0.05); box('green', 0.035, h, 0.04, x, y, z, e.ry); }
+        for (const k of [1, 2]) { const [x, z] = along(e, t, 0.05); box('green', w, 0.03, 0.04, x, y + h * k / 3, z, e.ry); } }
       return true;
     }, true);
     {
       const P = DATA.towerW, es = edgesOf(P), Y0 = Hs.walk, Y1 = Hs.towerW, TW = 0.35, DH = 1.855;
       const near = (q, x, z) => Math.hypot(q[0] - x, q[1] - z) < 0.05;
       const eS = es.find(e => near(e.b, -14.5, 7.2) && near(e.a, -11.9, 6.9)), eN = es.find(e => near(e.a, -14.0, 0.1) && near(e.b, -11.9, -0.2));   // the stretches the two walks abut
-      const doors = [{ e: eS, t: (-13.6 - eS.a[0]) / eS.dx, w: 1.0 }, { e: eN, t: 0.885, w: 1.65 }];   // the one from the NW walk is broad and reaches right up to the course under the eaves, hard by the tower's corner (photo from that walk)
+      const doors = [{ e: eS, t: 1.45, w: 1.5 }, { e: eN, t: 0.885, w: 1.65 }];   // both are broad and reach right up to the course under the eaves, hard by a corner of the tower (photo from the NW walk, aerial photo from the south)
       const off = hollow(P, Y0, Y1, doors, DH, 'stone', TW);
       { const q = off(TW / 2), v = q.map(a => new THREE.Vector2(a[0], a[1])); ROOMW = THREE.ShapeUtils.triangulateShape(v, []).map(t => t.map(i => q[i])); }
       off.lift('stone2', -0.22, 0, Y1 - 0.24, Y1);                             // the course under the eaves
-      { const { e, t, w } = doors[0]; surround(e, t, Y0, w, DH, 'rect'); }
       // on the wall facing that broad door, boards with explanations (photo from the walk)
       { const e = es.reduce((a, b) => b.oz * Math.min(b.L, 3) > a.oz * Math.min(a.L, 3) ? b : a), pb = (key, u, y, w, h, d) => { const [x, z] = along(e, e.L * 0.5 + u, -TW - 0.02 - d / 2); box(key, w, h, d, x, Y0 + y, z, e.ry); };
         for (const u of [-0.42, 0.42]) { pb('panel', u, 1.12, 0.66, 0.6, 0.03); pb('iron', u, 0.42, 0.62, 0.66, 0.03); pb('white', u, 0.5, 0.36, 0.5, 0.04); } }
@@ -1303,18 +1306,63 @@
       }
       if (e.kind === 'out' && e.L > 3) { const n = Math.floor(e.L / 4); for (let k = 0; k < n; k++) framedWindow(e, (k + 0.5) * e.L / n, 4.2, 0.7, 0.9); }
     });
-    // the wing by the great chimney has a gable against it, not a hip (photos from the courtyard)
-    const nearChimney = (a, b) => Math.hypot((a[0] + b[0]) / 2 + 3.6, (a[1] + b[1]) / 2 - 9.9) < 2.5;
-    DATA.houseWings.forEach((w, i) => hipRoof('roof', w, Hs.house, 0.45, 0.4, i === 1 ? nearChimney : null, ROOMW));
-    // along the NW walk the range stands higher: on the courtyard side of the walk its rough wall rises well above the flags and carries
-    // a little roof of its own, whose eave drips onto the walk (photo from that walk)
+    // the roof of the ranges is a simple one (scale model of the castle, photos from the courtyard and from the walks): each wing two
+    // plain slopes, meeting in a valley over the inner corner of the courtyard; by the shed the ridge ends in one sloping end; both run
+    // straight into the west tower, and the wing by the great chimney ends against it in a gable. Towards the NW walk the wall stands
+    // higher, well above the flags, and the slope over it is gentler, its eave dripping onto the walk
     {
-      const e = houseEdges.find(q => Math.min(Math.hypot(q.a[0] + 11.9, q.a[1] + 0.2), Math.hypot(q.b[0] + 11.9, q.b[1] + 0.2)) < 0.05 && Math.min(q.a[1], q.b[1]) < -5);
-      const T = u => e.a[0] < -11 ? u : e.L - u, D = 2.35, yE = Hs.walk + 1.22, p = [along(e, T(0.4), 0), along(e, T(e.L - 2.0), 0), along(e, T(e.L - 2.0), -D), along(e, T(0.4), -D)];
-      extrude('stone', p, Hs.house - 0.6, yE, false); hipRoof('roof', p, yE, 0.35, 0.26);
+      const line = (a, b, off, eave, pitch) => {   // a plane rising inwards from the line a-b moved out by off (inwards: the side of the point in)
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]); let n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; const c = [-8, 1.8];
+        if ((c[0] - a[0]) * n[0] + (c[1] - a[1]) * n[1] < 0) n = [-n[0], -n[1]];
+        const d = p => (p[0] - a[0]) * n[0] + (p[1] - a[1]) * n[1] + off; return { d, h: p => eave + pitch * d(p), eave, pitch }; };
+      const E = Hs.house, HW = Hs.walk + 1.2;
+      const C1 = line([0.4, -2.8], [-6.0, 2.4], 0.4, E, 0.45), W1 = line([-11.9, -0.2], [-5.98, -8.36], 0.26, HW, 0.22), N1 = line([0.4, -2.8], [-0.23, -9.34], 0.4, E, 0.45), P1 = line([-5.98, -8.36], [-0.23, -9.34], 0.3, 0, 0);
+      const C2 = line([-6.0, 2.4], [-1.02, 7.65], 0.4, E, 0.45), O2 = line([-12.7, 7.0], [-5.525, 12.151], 0.4, E, 0.45), G2 = line([-1.02, 7.65], [-5.525, 12.151], 0.06, 0, 0);
+      const box0 = [[-12.9, -12], [3, -12], [3, 14], [-12.9, 14]], valley = p => C1.d(p) - C2.d(p);   // the valley: as far in from one courtyard front as from the other
+      const wings = [
+        { lim: [C1, W1, N1, P1], side: p => -valley(p), planes: [C1, W1, N1] },
+        { lim: [C2, O2, G2], side: valley, planes: [C2, O2] }];
+      wings.forEach(w => { let q = box0; for (const l of w.lim) q = clip(q, p => -l.d(p)); w.q = clip(q, w.side); w.H = p => Math.min(...w.planes.map(l => l.h(p))); });
+      const less = F => { for (const t of ROOMW) { const w = Math.sign((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0])), next = [];   // all but the room of the west tower
+          for (let q of F) for (let k = 0; k < 3 && q.length > 2; k++) { const a = t[k], b = t[(k + 1) % 3], sd = p => w * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]));
+            const o = clip(q, sd); if (o.length > 2) next.push(o); q = clip(q, p => -sd(p)); }
+          F = next; } return F; };
+      const TK = 0.08;
+      for (const w of wings) {
+        for (const l of w.planes) {
+          let f = w.q; for (const m of w.planes) if (m !== l && f.length > 2) f = clip(f, p => l.h(p) - m.h(p));
+          if (f.length < 3) continue;
+          const up = [], dn = [];
+          for (const g of less([f])) for (let k = 1; k < g.length - 1; k++) { const [a, b, c] = [g[0], g[k], g[k + 1]].map(p => [p[0], l.h(p), p[1]]), ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), T = ny >= 0 ? [a, b, c] : [a, c, b];
+            up.push(...T); dn.push(...[T[0], T[2], T[1]].map(p => [p[0], p[1] - TK, p[2]])); }
+          const g = tris('roof', up); g.userData.eave = l.eave; g.userData.pitch = l.pitch; tris('stone2', dn);
+        }
+        // the thickness of the tiles along the edges
+        w.q.forEach((a, i) => { const b = w.q[(i + 1) % w.q.length]; if (Math.abs(valley(a)) + Math.abs(valley(b)) < 1e-3) return;
+          const N = 24, at = k => { const p = [a[0] + (b[0] - a[0]) * k / N, a[1] + (b[1] - a[1]) * k / N]; return [p[0], w.H(p), p[1]]; }, L = [];
+          for (let k = 0; k < N; k++) { const A = at(k), B = at(k + 1); if (inside(A[0], A[2], DATA.towerW) || inside(B[0], B[2], DATA.towerW)) continue; const C = [A[0], A[1] - TK, A[2]], D = [B[0], B[1] - TK, B[2]]; L.push(A, B, C, B, D, C, A, C, B, B, C, D); }
+          if (L.length) tris('roof2', L); });
+      }
+      // the walls, up to the underside of the slopes
+      for (const [w, a, b, key] of [[0, [-11.9, -0.2], [-5.98, -8.36], 'stone'], [0, [-5.98, -8.36], [-0.23, -9.34], 'stone'], [0, [-0.23, -9.34], [0.4, -2.8], 'stone3'], [0, [0.4, -2.8], [-6.0, 2.4], 'stone3'], [1, [-6.0, 2.4], [-1.02, 7.65], 'stone3'], [1, [-1.02, 7.65], [-5.525, 12.151], 'stone'], [1, [-5.525, 12.151], [-12.7, 7.0], 'stone3']]) {
+        const N = 24, L = [], q = k => { const p = [a[0] + (b[0] - a[0]) * k / N, a[1] + (b[1] - a[1]) * k / N]; return [p, wings[w].H(p) - TK / 2]; };
+        for (let k = 0; k < N; k++) { const [p, h] = q(k), [r, m] = q(k + 1), A = [p[0], E - 0.05, p[1]], B = [r[0], E - 0.05, r[1]], C = [r[0], m, r[1]], D = [p[0], h, p[1]]; L.push(A, B, C, A, C, D, A, C, B, A, D, C); }
+        tris(key, L);
+      }
     }
     // (the shed itself is built further on, with its doorway)
-    hipRoof('roof', DATA.shed, Hs.shed, 0.4, 0.3);
+    // the shed's roof is a single slope (aerial photo from the south, scale model): from the eave over the courtyard up to the corner
+    // between the house and the curtain
+    {
+      const [H0, H1, H2] = DATA.shed, e = edgesOf(DATA.shed).filter(q => q.kind === 'court').sort((a, b) => b.L - a.L)[0], ov = 0.3, pt = 0.33, TK = 0.08;   // H0: the corner; H1: the tip by the lookout's stair; H2: by the house
+      const A = along(e, -0.12, ov), B = along(e, e.L + 0.12, ov), at = q => [q[0], Hs.shed + pt * (ov - ((q[0] - e.a[0]) * e.ox + (q[1] - e.a[1]) * e.oz)), q[1]], P = [A, B, H0].map(at), w = [];
+      const ny = (P[1][2] - P[0][2]) * (P[2][0] - P[0][0]) - (P[1][0] - P[0][0]) * (P[2][2] - P[0][2]), T = ny >= 0 ? P : [P[0], P[2], P[1]], lo = q => [q[0], q[1] - TK, q[2]];
+      const g = tris('roof', T); g.userData.eave = Hs.shed; g.userData.pitch = pt; tris('stone2', [T[0], T[2], T[1]].map(lo));
+      for (const [a, b] of [[P[0], P[1]], [P[1], P[2]], [P[2], P[0]]]) w.push(a, b, lo(a), b, lo(b), lo(a), a, lo(a), b, b, lo(a), lo(b));
+      tris('roof2', w);
+      const k = [];   // the little wall between the masonry and the tiles over the courtyard front
+      { const a = [e.a[0], Hs.shed - 0.1, e.a[1]], b = [e.b[0], Hs.shed - 0.1, e.b[1]], c = lo(at(e.a)), d = lo(at(e.b)); k.push(a, b, c, b, d, c, a, c, b, b, c, d); } tris('stone3', k);
+    }
     // (the shed's doorway, with its stone step, is drawn further on) the
     // house has its only chimney, a small square stone stack, on its roof just in from the eave over the shed (photos
     // from the east tower's terrace and from the keep)
