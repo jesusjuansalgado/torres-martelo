@@ -115,7 +115,7 @@
     function tris(key, list) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(list.flat()), 3));
-      g.computeVertexNormals(); push(key, g);
+      g.computeVertexNormals(); push(key, g); return g;
     }
 
     // ---------- terrain (MDT02 + MDT05) ----------
@@ -534,7 +534,8 @@
     function opening(e, t, y, w, h, kind, see) { // kind: 'arch' | 'rect' ; with frame; see: a passage open to daylight
       const [x, z] = along(e, t, see ? 0.04 : 0.028), ry = faceRy(e);
       const s = kind === 'arch' ? archShape(w, h) : shape([[-w / 2, 0], [w / 2, 0], [w / 2, -h], [-w / 2, -h]].map(p => [p[0], p[1]]));
-      if (see) {                                   // painted view down the passage, light at the far end
+      if (see === 'open') { }                      // a real way through behind it: nothing in the doorway
+      else if (see) {                              // painted view down the passage, light at the far end
         const g = new THREE.ShapeGeometry(s), P = g.attributes.position, U = g.attributes.uv;
         for (let i = 0; i < P.count; i++) U.setXY(i, P.getX(i) / w + 0.5, P.getY(i) / h);
         add(typeof see === 'string' ? see : 'vista', g, x, y, z, ry);
@@ -562,6 +563,7 @@
       for (let k = 0; k < n; k++) { if (skip && skip((k + 0.5) * e.L / n)) continue; const [x, z] = along(e, (k + 0.5) * e.L / n, 0.04); ys.forEach(y => box('dark', 0.18, 1.1, 0.06, x, y, z, e.ry)); }
     }
 
+    let TERRG = null;
     // ---------- terrain mesh ----------
     {
       const nx = TR.nx, nz = TR.nz, pos = [];
@@ -577,7 +579,7 @@
       for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) Hs2.push(ground(X0 + i * st, Z0 + j * st));
       const Q = (i, j) => [X0 + i * st, Hs2[j * (NX + 1) + i], Z0 + j * st];
       for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const a = Q(i, j), b = Q(i + 1, j), c = Q(i, j + 1), d = Q(i + 1, j + 1); pos.push(a, c, b, b, c, d); }
-      tris('ground', pos);
+      TERRG = tris('ground', pos);
     }
     function ribbon(key, pts, w, lift = 0.06) {
       const out = [];
@@ -1241,7 +1243,8 @@
         const [bx, bz] = along(e, tm, -DN + 0.01); box('vista', 1.4, 2.4, 0.02, bx, 0, bz, e.ry); }       // painted way on, seen only without the live view
       POI.archBack = along(e, tm, -1.0); POI.archAt = along(e, tm, 0.2); POI.archFront = along(e, tm, 2.2);
       { const bp = along(e, tm, -DP); POI.linkB = { b0: [bp[0], 0, bp[1]], fb: [e.ox, e.oz], w: 1.4, h: 2.4 }; }
-      for (const sd of [-1, 1]) { const [x, z] = along(e, tm + sd * 0.77, -0.4); box('wood', 0.06, 1.95, 0.7, x, 0, z, e.ry); }   // open leaves
+      // two iron grille leaves standing open against the reveals (courtyard photo)
+      for (const sd of [-1, 1]) { const [x, z] = along(e, tm + sd * 0.74, -0.42); bars(x, 0.02, z, e.ry + Math.PI / 2, 0.7, 2.0); }
     }
 
     // stone stair up the inner face of the SE curtain to the wall walk
@@ -1440,7 +1443,7 @@
       const g = Math.min(...[0.2, 0.5, 0.8].map(f => ground(...along(e, e.L * f, 0.8)))) - 0.1;
       const [rx, rz] = along(e, e.L / 2, 0.02);
       const tD = 2.6, dw = 1.3, dh = 2.2;
-      opening(e, tD, g, dw, dh, 'rect', 'vistaDoor');   // painted: the leaves standing open inside, under the pointed arch
+      opening(e, tD, g, dw, dh, 'rect', 'vistaDoor');   // painted, seen from outside: the vault, the sunlit way in, the far doorway
       // inside (photo taken from the passage, looking out): the rectangular doorway opens into a tall pointed-arch
       // embrasure; the two teal leaves open inwards against its sides, one panelled with black iron straps, the other
       // of studded planks with a long handle; granite slab floor, then a vaulted vestibule in the thickness of the range
@@ -1451,21 +1454,34 @@
         const holeOf = path => new THREE.Path(path.getPoints(12).reverse());
         // outer wall seen from inside, with the doorway
         { const q = rectS(2.0, 3.25); q.holes.push(holeOf((() => { const p = new THREE.Path(); p.moveTo(-dw / 2, 0); p.lineTo(dw / 2, 0); p.lineTo(dw / 2, dh); p.lineTo(-dw / 2, dh); p.lineTo(-dw / 2, 0); return p; })()));
-          const [x, z] = Pt(0, -0.3); add('intstone', new THREE.ShapeGeometry(q), x, g, z, pin); }
+          const [x, z] = Pt(0, -0.3); add('stone', new THREE.ShapeGeometry(q), x, g, z, pin); }
         // embrasure: side walls and pointed vault in one extrusion (the hole's faces look into the opening)
         { const q = rectS(2.0, 3.25); q.holes.push(holeOf(pointed(1.7, 3.0, 2.0)));
-          const [x, z] = Pt(0, -1.25); add('intstone', new THREE.ExtrudeGeometry(q, { depth: 0.95, bevelEnabled: false, curveSegments: 12 }), x, g, z, fr); }
+          const [x, z] = Pt(0, -1.25); add('stone', new THREE.ExtrudeGeometry(q, { depth: 0.95, bevelEnabled: false, curveSegments: 12 }), x, g, z, fr); }
         // inner face of the arch, towards the vestibule
         { const q = rectS(2.6, 3.7); q.holes.push(holeOf(pointed(1.7, 3.0, 2.0)));
-          const [x, z] = Pt(0, -1.25); add('intstone', new THREE.ShapeGeometry(q), x, g, z, pin); }
-        // vestibule: floor, sides, back and ceiling
-        // (≈1.75 m deep: the wall walk above is narrow, orthophoto; from its far end the whole arch can still be seen)
-        { const [x, z] = Pt(0, -1.575); box('stone3', 2.6, 0.1, 2.85, x, g - 0.1, z, e.ry); }
-        for (const sx of [-1.3, 1.3]) { const [x, z] = Pt(sx, -2.125); box('intstone', 0.08, 3.7, 1.75, x, g, z, e.ry); }
-        { const [cx, cz] = Pt(0, -2.125); box('intstone', 2.6, 0.08, 1.75, cx, g + 3.7, cz, e.ry); }
-        // back wall, with the open doorway of the passage on up to the courtyard (joined to the arch passage: POI.link)
-        for (const sd of [-1, 1]) { const [x, z] = Pt(sd * 1.0, -3.0); box('intstone', 0.6, 3.7, 0.08, x, g, z, e.ry); }
-        { const [x, z] = Pt(0, -3.0); box('intstone', 1.4, 1.3, 0.08, x, g + 2.4, z, e.ry); }
+          const [x, z] = Pt(0, -1.25); add('stone', new THREE.ShapeGeometry(q), x, g, z, pin); }
+        // past the gate vault, a short way open to the sky (visitor's photo from under the vault, looking in): tall
+        // mossy granite walls either side, cobbles with a strip of slabs down the middle, and at the far end the
+        // lintelled doorway under a low relieving arch, its iron grille standing open, with the courtyard beyond
+        const HY = Math.max(4.6, Hs.walk - g);   // the side walls rise to the wall walk; no ceiling
+        { const [x, z] = Pt(0, -1.575); box('cobble', 2.6, 0.1, 2.85, x, g - 0.1, z, e.ry); }
+        { const [x, z] = Pt(0, -1.95); box('stone3', 0.75, 0.1, 2.1, x, g - 0.085, z, e.ry); }   // the slab strip, a hair proud of the cobbles
+        for (const sx of [-1.3, 1.3]) { const [x, z] = Pt(sx * 1.08, -2.125); box('stone', 0.2, HY, 1.75, x, g, z, e.ry); }
+        // back wall: the doorway on to the arch passage, a granite lintel, and a low relieving arch over it
+        for (const sd of [-1, 1]) { const [x, z] = Pt(sd * 1.0, -3.0); box('stone', 0.6, HY, 0.2, x, g, z, e.ry); }
+        { const [x, z] = Pt(0, -3.0); box('stone', 1.4, HY - 2.4, 0.2, x, g + 2.4, z, e.ry); }
+        { const [x, z] = Pt(0, -2.88); box('stone3', 1.7, 0.32, 0.08, x, g + 2.4, z, e.ry); }
+        { const half = 0.8, rise = 0.55, R0 = (half * half + rise * rise) / (2 * rise), a0 = Math.asin(half / R0), R1 = R0 + 0.24, cy = g + 2.72 - R0 * Math.cos(a0);
+          const arc = (R, k) => { const a = -a0 + 2 * a0 * k / 14; return [R * Math.sin(a), R * Math.cos(a)]; };
+          const ring = new THREE.Shape(); ring.moveTo(...arc(R1, 0)); for (let k = 1; k <= 14; k++) ring.lineTo(...arc(R1, k)); for (let k = 14; k >= 0; k--) ring.lineTo(...arc(R0, k));
+          const [x, z] = Pt(0, -2.86); add('stone3', new THREE.ExtrudeGeometry(ring, { depth: 0.07, bevelEnabled: false }), x, cy, z, pin);
+          // the tympanum under it: one stone carved with a shield (photos: lichen over a worn coat of arms)
+          const ty = new THREE.Shape(); ty.moveTo(...arc(R0, 0)); for (let k = 1; k <= 14; k++) ty.lineTo(...arc(R0, k));
+          const [tx, tz] = Pt(0, -2.87); add('dressed', new THREE.ExtrudeGeometry(ty, { depth: 0.05, bevelEnabled: false }), tx, cy, tz, pin);
+          const sh = new THREE.Shape(); sh.moveTo(-0.17, 0.4); sh.lineTo(0.17, 0.4); sh.lineTo(0.17, 0.15); sh.lineTo(0, 0); sh.lineTo(-0.17, 0.15); sh.lineTo(-0.17, 0.4);
+          for (const sd of [-0.28, 0.28]) { const [qx, qz] = Pt(sd, -2.9); add('stone2', new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false }), qx, g + 2.76, qz, pin); }
+        }
         if (POI.linkB) { const a = Pt(0, -3.0); POI.link = { ...POI.linkB, a0: [a[0], g, a[1]], fa: [-e.ox, -e.oz] }; }
         // leaves, open against the sides of the embrasure
         const lw = dw / 2 + 0.02, lh = dh - 0.05;
@@ -1479,13 +1495,41 @@
             { const [px, pz] = Pt(sd * 0.77, -0.32 - lw + 0.1); box('iron', 0.03, 0.42, 0.03, px, g + 1.0, pz, e.ry); }
           }
         }
-        // a dark doorway in the side of the vestibule nearest the keep: the way on into its ground floor
+        // a doorway in the side of the way in, nearest the keep: the way on into its ground floor
         {
           const sx = [-1.3, 1.3].sort((a, b) => Math.hypot(Pt(a, -2.4)[0] - 3.5, Pt(a, -2.4)[1] - 15) - Math.hypot(Pt(b, -2.4)[0] - 3.5, Pt(b, -2.4)[1] - 15))[0], sg = Math.sign(sx);
           const fx = -sg * e.dx, fz = -sg * e.dz, [x, z] = Pt(sx - sg * 0.05, -2.4);
           add('dark', new THREE.ShapeGeometry(archShape(1.0, 2.15)), x, g, z, Math.atan2(fx, fz));
+          // on the other side (visitors' photos: on your left as you walk in) a green door glazed in small panes, under a
+          // projecting granite lintel between ashlar jambs, a white lamp beside it, and a carved wooden knight in front,
+          // kneeling on a boulder on a log, both hands on his sword
+          const L = (o, d) => Pt(-sx + sg * o, d);
+          { const [lx, lz] = L(0.0, -2.4); box('doorG', 0.05, 2.1, 0.95, lx, g, lz, e.ry); }
+          for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const [px, pz] = L(0.03, -2.4 - 0.21 + j * 0.42); box('glass', 0.012, 0.36, 0.34, px, g + 0.5 + i * 0.42, pz, e.ry); }
+          for (const sd of [-1, 1]) { const [jx, jz] = L(0.07, -2.4 + sd * 0.6); box('dressed', 0.2, 2.2, 0.24, jx, g, jz, e.ry); }
+          { const [tx, tz] = L(0.16, -2.4); box('dressed', 0.38, 0.34, 1.5, tx, g + 2.2, tz, e.ry); }
+          { const [lx, lz] = L(0.07, -1.75); box('white', 0.1, 0.24, 0.14, lx, g + 2.75, lz, e.ry); }   // the lamp
+          { const [kx, kz] = L(0.38, -1.55), wd = 'chair';
+            add('wood', new THREE.CylinderGeometry(0.22, 0.24, 0.12, 12), kx, g + 0.06, kz, 0);            // the log
+            { const r = new THREE.SphereGeometry(0.19, 10, 8); r.scale(1, 0.9, 1); add(wd, r, kx, g + 0.28, kz, 0); }   // the boulder, with the carver's name
+            add(wd, new THREE.CylinderGeometry(0.14, 0.16, 0.42, 10), kx, g + 0.62, kz, 0);       // body and mail skirt
+            add(wd, new THREE.CylinderGeometry(0.19, 0.15, 0.14, 10), kx, g + 0.9, kz, 0);        // pauldrons
+            add(wd, new THREE.CylinderGeometry(0.095, 0.1, 0.2, 10), kx, g + 1.07, kz, 0);        // helm
+            add(wd, new THREE.SphereGeometry(0.095, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), kx, g + 1.17, kz, 0);
+            for (let k = 0; k < 5; k++) add('dark', new THREE.BoxGeometry(0.012, 0.07, 0.02), kx + 0.095 * e.ox + (k - 2) * 0.022 * e.dx, g + 1.06, kz + 0.095 * e.oz + (k - 2) * 0.022 * e.dz, e.ry);   // visor slits, towards the gate
+            const [sx2, sz2] = [kx + 0.17 * e.ox, kz + 0.17 * e.oz];
+            add(wd, new THREE.BoxGeometry(0.045, 0.62, 0.03), sx2, g + 0.62, sz2, e.ry);           // the sword, point on the boulder
+            add(wd, new THREE.BoxGeometry(0.2, 0.035, 0.04), sx2, g + 0.9, sz2, e.ry);
+            add(wd, new THREE.BoxGeometry(0.14, 0.08, 0.08), sx2, g + 0.96, sz2, e.ry); }          // both hands on the hilt
+          // the iron grille of the end doorway, swung open towards the way in on the same side (photo)
+          { const h = Pt(sg * 0.7, -2.88), a = e.ry + sg * 1.0, w = 0.7, [gx, gz] = [h[0] - Math.cos(a) * w / 2 * sg, h[1] + Math.sin(a) * w / 2 * sg]; bars(gx, g + 0.02, gz, a, w, 2.3); }
           POI.doorSide = Pt(sx - sg * 0.45, -2.4); POI.doorSideMid = Pt(sx + sg * 0.6, -2.4);
         }
+        // the ground is higher than this floor here: sink it out of the way in (it only shows open to the sky)
+        if (TERRG) { const P = TERRG.attributes.position, o = Pt(0, 0);
+          for (let i = 0; i < P.count; i++) { const dx = P.getX(i) - o[0], dz = P.getZ(i) - o[1], u = dx * e.dx + dz * e.dz, v = dx * e.ox + dz * e.oz;
+            if (Math.abs(u) < 2.0 && v < 0 && v > -3.6) P.setY(i, Math.min(P.getY(i), g - 0.3)); }
+          P.needsUpdate = true; TERRG.computeVertexNormals(); }
         POI.doorIn = Pt(0, -1.0); POI.doorView = Pt(0, -2.75); POI.doorIn2 = Pt(0, -2.9); POI.doorLook = (() => { const [x, z] = Pt(0, 1.5); return [x, g + 1.75, z]; })();
       }
       { // coat of arms over the door (photo of the gate): a shield parted in two, a beast on one side, roundels on the other
@@ -1590,6 +1634,16 @@
           const a = new THREE.Vector3(pts[k - 1][0], pts[k - 1][1] + hh, pts[k - 1][2]), b = new THREE.Vector3(pts[k][0], pts[k][1] + hh, pts[k][2]);
           const g = new THREE.BoxGeometry(0.07, 0.1, a.distanceTo(b)); g.lookAt(b.clone().sub(a)); g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); push('rail', g);
         }
+      }
+      // (photo from the keep) on the right as you go out: a hedge of hydrangeas on a planting wall along the rail
+      // (beyond it a wooden stair goes down into a lower garden; here the ground on that side stands as high as the path)
+      {
+        const hs = -(w / 2 + 0.35), RUN = LL + 4, n0 = Math.ceil(RUN / 0.7);
+        const deckY = o => o < B0 + LL ? yb + (endY - yb) * (o - B0) / LL : ground(...at(0, o)) + 0.1;   // on the bridge, then on the path
+        for (let k = 0; k < n0; k++) { const o = B0 + RUN * (k + 0.5) / n0, yd = deckY(o), [hx, hz] = at(hs, o);
+          { const gy = ground(hx, hz); if (yd - 0.25 > gy + 0.1) box('rubble', 0.7, yd - 0.25 - gy + 0.3, RUN / n0 + 0.02, hx, gy - 0.3, hz, ry); }   // the planting wall it grows on
+          const b = new THREE.IcosahedronGeometry(0.42, 1); b.scale(1, 0.85, 1.1); add(k % 2 ? 'leaf1' : 'leaf2', b, hx, Math.max(yd - 0.2, ground(hx, hz) + 0.25), hz, k);
+          if (k % 2 === 0) add('white', new THREE.IcosahedronGeometry(0.11, 0), ...[hx - 0.25 * cx * Math.sign(hs), Math.max(yd - 0.2, ground(hx, hz) + 0.25) + 0.3, hz - 0.25 * cz * Math.sign(hs)]); }
       }
       bridgeEnd = [G[0] + ux * (L + 0.4), G[1] + uz * (L + 0.4)];
       moatRevetment();

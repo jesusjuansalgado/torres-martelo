@@ -465,14 +465,51 @@ const T = {
     speckle(g, 1200, 0.07); }),
   // the green door from outside: its two teal leaves stand open inwards, a dark vestibule and the slab floor beyond
   vistaDoor: tex((g, S) => {
-    g.fillStyle = '#0c0a09'; g.fillRect(0, 0, S, S);
-    const hz = S * 0.8;                                           // far end of the floor
-    const fl = g.createLinearGradient(0, S, 0, hz); fl.addColorStop(0, '#59544b'); fl.addColorStop(1, '#1d1a17');
-    g.fillStyle = fl; g.beginPath(); g.moveTo(0, S); g.lineTo(S * 0.2, hz); g.lineTo(S * 0.8, hz); g.lineTo(S, S); g.fill();
-    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 2;
-    for (const f of [0.35, 0.6, 0.8]) { const y = S - (S - hz) * f, x = S * 0.2 * f; g.beginPath(); g.moveTo(x, y); g.lineTo(S - x, y); g.stroke(); }
-    g.beginPath(); g.moveTo(S * 0.5, S); g.lineTo(S * 0.5, hz); g.stroke();
-    g.fillStyle = '#060505'; g.fillRect(S * 0.36, S * 0.42, S * 0.28, hz - S * 0.42);   // the passage on, darker still
+    // seen through the gate: the shadowed pointed vault, then the way in open to the sky (cobbles, a strip of slabs,
+    // the glazed green door and the wooden knight on the left), and the far doorway, its grille open, onto the courtyard
+    const poly = (c, ...P) => { g.fillStyle = c; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x * S, y * S) : g.moveTo(x * S, y * S)); g.closePath(); g.fill(); };
+    g.fillStyle = '#211e1b'; g.fillRect(0, 0, S, S);
+    const hz = 0.74, L0 = 0.2, R0 = 0.8, L1 = 0.33, R1 = 0.67, T1 = 0.2;
+    // the walls either side, in daylight, and the far wall
+    poly('#6c665d', [L0, 0.12], [L1, T1], [L1, hz], [L0, 1]);
+    poly('#7d776c', [R0, 0.12], [R1, T1], [R1, hz], [R0, 1]);
+    poly('#938d81', [L1, T1], [R1, T1], [R1, hz], [L1, hz]);
+    const sky = g.createLinearGradient(0, 0, 0, T1 * S); sky.addColorStop(0, '#e9eef0'); sky.addColorStop(1, '#cdd6d8');
+    poly(sky, [L0, 0], [R0, 0], [R0, 0.12], [R1, T1], [L1, T1], [L0, 0.12]);
+    g.strokeStyle = 'rgba(40,36,30,.35)'; g.lineWidth = 1.5;              // coursing on the far wall
+    for (let y = T1 + 0.05; y < hz; y += 0.055) { g.beginPath(); g.moveTo(L1 * S, y * S); g.lineTo(R1 * S, y * S); g.stroke(); }
+    // far doorway: lintel, relieving arch with its carved stone, courtyard light, the grille swung open
+    poly('#b9b2a4', [0.43, 0.43], [0.57, 0.43], [0.57, 0.47], [0.43, 0.47]);
+    g.fillStyle = '#a49d90'; g.beginPath(); g.ellipse(0.5 * S, 0.43 * S, 0.075 * S, 0.06 * S, 0, Math.PI, 0); g.fill();
+    g.strokeStyle = '#5e594f'; g.lineWidth = 3; g.beginPath(); g.ellipse(0.5 * S, 0.43 * S, 0.085 * S, 0.07 * S, 0, Math.PI, 0); g.stroke();
+    const yard = g.createLinearGradient(0, 0.47 * S, 0, hz * S); yard.addColorStop(0, '#c9c2b2'); yard.addColorStop(0.55, '#b9a98c'); yard.addColorStop(1, '#cfc8b8');
+    poly(yard, [0.445, 0.47], [0.555, 0.47], [0.555, hz], [0.445, hz]);
+    poly('#b06a48', [0.445, 0.55], [0.555, 0.53], [0.555, 0.56], [0.445, 0.58]);   // a tiled roof across the courtyard
+    g.strokeStyle = '#1d1d1d'; g.lineWidth = 2;
+    for (let k = 0; k <= 5; k++) { const x = (0.53 + k * 0.012) * S; g.beginPath(); g.moveTo(x, 0.48 * S); g.lineTo(x, hz * S); g.stroke(); }
+    for (const y of [0.5, 0.6, 0.72]) { g.beginPath(); g.moveTo(0.53 * S, y * S); g.lineTo(0.59 * S, y * S); g.stroke(); }
+    // floor: river cobbles with a strip of slabs up the middle
+    poly('#837c70', [0, 1], [L0, 1], [L1, hz], [R1, hz], [R0, 1], [1, 1]);
+    let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 900; i++) { const t = rnd(), y = hz + (1 - hz) * t * t, w = 0.004 + 0.012 * t * t; const x = 0.5 + (rnd() - 0.5) * (0.34 + 0.6 * (y - hz) / (1 - hz));
+      const v = 120 + rnd() * 70 | 0; g.fillStyle = `rgb(${v},${v - 6},${v - 14})`; g.beginPath(); g.ellipse(x * S, y * S, w * S, w * 0.6 * S, 0, 0, 7); g.fill(); }
+    poly('#aaa396', [0.4, 1], [0.6, 1], [0.53, hz], [0.47, hz]);
+    g.strokeStyle = 'rgba(50,45,40,.45)'; g.lineWidth = 1.5;
+    for (const f of [0.15, 0.35, 0.6, 0.85]) { const y = hz + (1 - hz) * f * f, h = 0.03 + 0.07 * f * f; g.beginPath(); g.moveTo((0.5 - h) * S, y * S); g.lineTo((0.5 + h) * S, y * S); g.stroke(); }
+    // on the left: the green glazed door under its lintel, and the knight on his log
+    poly('#2f7f62', [0.235, 0.36], [0.3, 0.41], [0.3, 0.75], [0.235, 0.86]);
+    g.fillStyle = 'rgba(25,40,45,.8)'; for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const x0 = 0.243 + j * 0.03, y0 = 0.42 + i * 0.08 - j * 0.02; poly('rgba(25,40,45,.8)', [x0, y0], [x0 + 0.024, y0 - 0.006 + 0.012], [x0 + 0.024, y0 + 0.06], [x0, y0 + 0.065]); }
+    poly('#c4bdae', [0.225, 0.32], [0.31, 0.37], [0.31, 0.4], [0.225, 0.36]);
+    poly('#f2f0ea', [0.31, 0.3], [0.322, 0.305], [0.322, 0.34], [0.31, 0.335]);   // the lamp
+    poly('#5b4430', [0.31, 0.83], [0.37, 0.83], [0.37, 0.85], [0.31, 0.85]);
+    g.fillStyle = '#c08a55'; g.beginPath(); g.ellipse(0.34 * S, 0.8 * S, 0.028 * S, 0.03 * S, 0, 0, 7); g.fill();
+    poly('#b98250', [0.322, 0.66], [0.358, 0.66], [0.362, 0.78], [0.318, 0.78]);
+    g.fillStyle = '#b07a49'; g.beginPath(); g.ellipse(0.34 * S, 0.645 * S, 0.014 * S, 0.02 * S, 0, 0, 7); g.fill();
+    // the pointed vault of the gate itself, in shadow, framing it all
+    g.fillStyle = '#1d1a17'; g.beginPath(); g.moveTo(0, 0); g.lineTo(S, 0); g.lineTo(S, S); g.lineTo(R0 * S, S); g.lineTo(R0 * S, 0.3 * S);
+    g.quadraticCurveTo(R0 * S, 0.04 * S, 0.5 * S, 0.01 * S); g.quadraticCurveTo(L0 * S, 0.04 * S, L0 * S, 0.3 * S); g.lineTo(L0 * S, S); g.lineTo(0, S); g.closePath(); g.fill();
+    const sh = g.createLinearGradient(0, 0, 0, S * 0.5); sh.addColorStop(0, 'rgba(20,18,16,.55)'); sh.addColorStop(1, 'rgba(20,18,16,0)');
+    g.fillStyle = sh; g.fillRect(L0 * S, 0, (R0 - L0) * S, S * 0.5);
     // a leaf as a trapezoid: near edge on the jamb (canvas side), far edge turned in
     const leaf = (near, far, top0, bot0, top1, bot1, base, dark, deco) => {
       const P = (s, t) => { const x = near + (far - near) * s, y0 = top0 + (top1 - top0) * s, y1 = bot0 + (bot1 - bot0) * s; return [x * S, (y0 + (y1 - y0) * t) * S]; };
