@@ -1483,21 +1483,16 @@
         { const q = rectS(W2, OV); q.holes.push(holeOf(pointed(1.56, 3.0, 2.0)));
           const [x, z] = Pt(0, -GD); add('stone', new THREE.ExtrudeGeometry(q, { depth: GD - 0.3, bevelEnabled: false, curveSegments: 12 }), x, g, z, fr); }
         extrude('stone', [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([a, b]) => Pt(a * GATE.hw, -b * GD)), g + OV, Hs.walk, false);
-        // floor: slabs under the vault, then cobbles with a strip of slabs up the middle to the arch
+        // floor: granite slabs all the way, from the door to the arch
         const inWay = (x, z) => { if (inside(x, z, DATA.pass)) return true; const dx = x - S0[0], dz = z - S0[1], u = dx * e.dx + dz * e.dz, v = dx * e.ox + dz * e.oz - 0.3; return Math.abs(u) < 0.95 && v < 0 && v > -GD - 0.3; };
         { const st = 0.2, L = [];
           for (let x = -4; x < 3; x += st) for (let z = 7.5; z < 16.2; z += st) if (inWay(x + st / 2, z + st / 2)) {
             const q = (a, b) => [a, F(a, b), b], A = q(x, z), B = q(x + st, z), C = q(x, z + st), D = q(x + st, z + st); L.push(A, C, B, B, C, D); }
-          tris('cobble', L); }
+          tris('stone3', L); }
         { const strip = (key, P, w, up) => { const L = []; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25), l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l * w / 2, nz = (b[0] - a[0]) / l * w / 2;
               for (let k = 0; k < n; k++) { const at = (f, sd) => { const x = a[0] + (b[0] - a[0]) * f + sd * nx, z = a[1] + (b[1] - a[1]) * f + sd * nz; return [x, F(x, z) + up, z]; };
                 const A = at(k / n, 1), B = at(k / n, -1), C = at((k + 1) / n, 1), D = at((k + 1) / n, -1); L.push(A, C, B, C, D, B); } } tris(key, L); };
-          strip('stone3', [Pt(0, 0.35), Pt(0, -GD)], 1.6, 0.02);
-          // (from the vault to the arch in one easy curve)
-          const cv = new THREE.CatmullRomCurve3([Pt(0, -GD), Pt(0, -GD - 0.5), [-0.55, 11.6], POI.archIn].map(q => new THREE.Vector3(q[0], 0, q[1]))), M = 24, L = [];
-          for (let k = 0; k < M; k++) { const at = (f, sd) => { const q = cv.getPoint(f), t = cv.getTangent(f), x = q.x - sd * t.z * 0.4, z = q.z + sd * t.x * 0.4; return [x, F(x, z) + 0.025, z]; };
-            const A = at(k / M, 1), B = at(k / M, -1), C = at((k + 1) / M, 1), D = at((k + 1) / M, -1); L.push(A, C, B, C, D, B); }
-          tris('stone3', L); }
+          strip('stone3', [Pt(0, 0.35), Pt(0, -0.05)], 1.6, 0.02); }   // the doorstep
         // the ground is higher than this floor in places: sink it out of the way in
         if (TERRG) { const P = TERRG.attributes.position, o = Pt(0, 0);
           for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), v = (x - o[0]) * e.ox + (z - o[1]) * e.oz;
