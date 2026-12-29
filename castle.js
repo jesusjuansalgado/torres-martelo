@@ -1634,27 +1634,13 @@
       for (let i = 0; i < 3; i++) { const [px, pz] = at(-(gw / 2 + pw) - 0.05, oc + 0.2 - i * 0.2); box('leaf1', 0.1, 0.9 - i * 0.2, 0.3, px, yb + gH - 0.8 + i * 0.2, pz, ry); }   // ivy spilling down one side
       { const [gx, gz] = at(gw / 2 - 0.06, oc - gd / 2 - 0.45); bars(gx, yb, gz, ry + Math.PI / 2, 0.9, 2.0); }   // grille swung open, back against the inside
       // (the low walls either side of the gatehouse are the parapet of the terrace wall, built with it)
-      // a Way of St James waymark on the curtain wall facing the gateway: two blue tiles, the yellow scallop shell above
-      // and the arrow below, pointing the way round to the left, to the castle's door (the shell's rays fan out
-      // towards the way to go)
+      // the town's own sign on the curtain wall facing the gateway (photo): a square terracotta plaque, screwed on at its corners,
+      // with the castle in white relief and below it a white arrow with a triskele, pointing left, the way round to the castle's door
       {
         const wt = se.L - 2.5 - PLAT.goff * (ux * se.dx + uz * se.dz) / (ux * se.ox + uz * se.oz), wr = Math.atan2(se.ox, se.oz);   // where the line of the path meets the curtain
-        const [ax, az] = along(se, wt, 0.012), y0 = yb + 1.5, TS = 0.3, gap = 0.012;
-        for (const dy of [TS / 2 + gap / 2, -TS / 2 - gap / 2]) box('caminoB', TS, TS, 0.016, ax, y0 + dy - TS / 2, az, wr);
-        const shapes = [], poly = P => { const s0 = new THREE.Shape(); s0.moveTo(...P[0]); P.slice(1).forEach(q => s0.lineTo(...q)); s0.closePath(); shapes.push(s0); };
-        // the shell: a hub at the right, nine rays fanning out to the left, a short upright bar behind the hub
-        const hc = [0.085, TS / 2 + gap / 2], top = hc[1];
-        { const s0 = new THREE.Shape(); s0.absarc(hc[0], hc[1], 0.03, 0, Math.PI * 2, false); shapes.push(s0); }
-        poly([[0.098, top - 0.065], [0.11, top - 0.065], [0.11, top + 0.065], [0.098, top + 0.065]]);
-        for (let k = 0; k < 9; k++) {
-          const a = Math.PI + (k - 4) * 0.19, L = 0.2 - Math.abs(k - 4) * 0.018, w = 0.008, ca = Math.cos(a), sa = Math.sin(a), nx = -sa * w, ny = ca * w;
-          poly([[hc[0] + nx * 0.6, hc[1] + ny * 0.6], [hc[0] + ca * L + nx, hc[1] + sa * L + ny], [hc[0] + ca * L - nx, hc[1] + sa * L - ny], [hc[0] - nx * 0.6, hc[1] - ny * 0.6]]);
-        }
-        // the arrow, pointing left
-        const b = -TS / 2 - gap / 2;
-        poly([[-0.115, b], [-0.03, b + 0.08], [-0.03, b + 0.018], [0.11, b + 0.018], [0.11, b - 0.018], [-0.03, b - 0.018], [-0.03, b - 0.08]]);
-        const [qx, qz] = along(se, wt, 0.028);
-        add('camino', new THREE.ShapeGeometry(shapes), qx, y0, qz, wr);
+        const TS = 0.5, y0 = yb + 1.5, [ax, az] = along(se, wt, 0.012), [qx, qz] = along(se, wt, 0.0265);
+        box('barro', TS, TS, 0.028, ax, y0 - TS / 2, az, wr);
+        add('placa', new THREE.PlaneGeometry(TS, TS), qx, y0, qz, wr);
       }
       { let ob = 0; while (ob < 4 && inside(...at(1.75, ob), DATA.moat)) ob += 0.05;   // the wall's line here, beside the gatehouse
         const [bx, bz] = at(1.75, ob - 0.26), by = ground(bx, bz); box('white', 0.5, 0.82, 0.42, bx, by - 0.05, bz, ry); box('green', 0.54, 0.08, 0.46, bx, by + 0.77, bz, ry); POI.bin = [bx, by, bz]; }   // litter bin, back against the inner face of the parapet
@@ -1802,7 +1788,7 @@
         o += g.attributes.position.count;
       }
       const sc = 1 / 4, isRoof = key.startsWith('roof');
-      if (key === 'vista' || key === 'light' || key === 'lightC') { let q = 0; for (const g of gs) { uv.set(g.attributes.uv.array, q * 2); q += g.attributes.uv.count; } }
+      if (key === 'vista' || key === 'placa' || key === 'light' || key === 'lightC') { let q = 0; for (const g of gs) { uv.set(g.attributes.uv.array, q * 2); q += g.attributes.uv.count; } }
       else for (let i = 0; i < n; i++) {
         const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
         const nx = nor[i * 3], ny = nor[i * 3 + 1], nz = nor[i * 3 + 2];
@@ -1826,7 +1812,7 @@
 
   const COLORS = {
     stone: '#a9a49a', stone2: '#8a857b', stone3: '#b8b2a5', moat: '#8a857b', moatC: '#b8b2a5', cobble: '#8f897c', ground: '#6f8f4a',
-    road: '#55575a', path: '#a89a7c', flags: '#9a958c', footing: '#928b7e', post: '#3b1a12', paving: '#a7a196', wood: '#6b5a44', bench: '#ffffff', deck: '#ffffff', roof: '#b4603f', roof2: '#9c5a45', glassT: '#d6e6ea', dressed: '#cdc6b6', rubble: '#8f897f', lightC: '#ffffff', doorG: '#3e7d6f', doorGi: '#4b8c7d', camino: '#f3c40f', caminoB: '#03176e', vista: '#ffffff', rail: '#b39a78', rust: '#7b4a2e', steel: '#3c3f41',
+    road: '#55575a', path: '#a89a7c', flags: '#9a958c', footing: '#928b7e', post: '#3b1a12', paving: '#a7a196', wood: '#6b5a44', bench: '#ffffff', deck: '#ffffff', roof: '#b4603f', roof2: '#9c5a45', glassT: '#d6e6ea', dressed: '#cdc6b6', rubble: '#8f897f', lightC: '#ffffff', doorG: '#3e7d6f', doorGi: '#4b8c7d', barro: '#9c4f33', placa: '#ffffff', vista: '#ffffff', rail: '#b39a78', rust: '#7b4a2e', steel: '#3c3f41',
     // interiors
     tile: '#b8673f', intwall: '#dcd8ce', intwallY: '#cbb873', intstone: '#bdb3a2', woodfloor: '#8c6a47', beam: '#4b3b2c', loomwood: '#b0602c',
     thread: '#ece6da', clay: '#7c3a1b', panelY: '#e3c42a', scarfR: '#b4223a', scarfP: '#d65a9c', scarfV: '#6c2c70', scarfK: '#26262a',

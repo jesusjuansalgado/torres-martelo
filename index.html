@@ -424,6 +424,50 @@ const T = {
   ground: tex((g, S) => { g.fillStyle = '#6f8f4a'; g.fillRect(0, 0, S, S); for (let i = 0; i < 6000; i++) { const v = r(); g.fillStyle = v > .5 ? 'rgba(140,170,80,.35)' : 'rgba(50,80,35,.35)'; g.fillRect(r() * S, r() * S, 2, 3); } }),
   roof: tex((g, S) => { g.fillStyle = '#a9573a'; g.fillRect(0, 0, S, S); for (let x = 0; x < S; x += 16) { g.fillStyle = 'rgba(255,220,190,.18)'; g.fillRect(x, 0, 6, S); g.fillStyle = 'rgba(60,20,10,.3)'; g.fillRect(x + 13, 0, 3, S); } for (let y = 0; y < S; y += 32) { g.fillStyle = 'rgba(60,20,10,.35)'; g.fillRect(0, y, S, 2); } speckle(g, 1500, 0.12); }),
   wood: tex((g, S) => { g.fillStyle = '#6b4a2e'; g.fillRect(0, 0, S, S); for (let x = 0; x < S; x += 22) { g.fillStyle = 'rgba(20,10,0,.45)'; g.fillRect(x, 0, 2, S); } for (let i = 0; i < 200; i++) { g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(r() * S, r() * S, 1, 20 + r() * 40); } }),
+  // the plaque by the gate that points the way to the castle, drawn after a photo of it: terracotta with a white-glazed
+  // relief of the castle, black in its grooves, and an arrow with a triskele. (Also its own bump map)
+  placa: tex((g, S) => {
+    let q = 7; const r = () => ((q = (q * 16807) % 2147483647) / 2147483647), K = '#1d1f24', W = '#dfe3e8';   // its own dice: the other textures keep theirs
+    g.scale(S / 1180, S / 1215); g.translate(-40, -40); g.lineJoin = g.lineCap = 'round';
+    const path = (P, close = true) => { g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); if (close) g.closePath(); };
+    const shape = (P, fill = W, lw = 5) => { path(P); g.fillStyle = fill; g.fill(); g.strokeStyle = K; g.lineWidth = lw; g.stroke(); };
+    const bricks = (P, h, w, x0, y0, x1, y1, sk = 0) => { shape(P); g.save(); path(P); g.clip(); g.strokeStyle = K;   // courses of little blocks, sk: how much they slope
+      for (let y = y0, k = 0; y < y1 + 60; y += h, k++) { g.lineWidth = 3 + r() * 2.5; path([[x0, y], [x1, y + sk]], false); g.stroke();
+        for (let x = x0 + (k % 2) * w / 2; x < x1; x += w * (0.85 + r() * 0.3)) { const d = sk * (x - x0) / (x1 - x0); g.lineWidth = 3 + r() * 4; path([[x, y + d], [x + 1, y + h + d]], false); g.stroke(); } } g.restore(); };
+    g.fillStyle = '#b4623f'; g.fillRect(40, 40, 1180, 1215);
+    for (let i = 0; i < 2600; i++) { g.fillStyle = r() > 0.5 ? 'rgba(255,190,150,.10)' : 'rgba(70,20,5,.10)'; g.fillRect(40 + r() * 1180, 40 + r() * 1215, 4 + r() * 26, 2 + r() * 3); }
+    shape([[165, 135], [1120, 172], [1133, 190], [1112, 805], [1095, 822], [170, 808], [152, 790], [150, 150]], W, 7);
+    shape([[390, 268], [490, 236], [640, 272], [700, 300], [600, 345], [390, 335]], '#d3d8de', 3); shape([[975, 292], [1015, 268], [1128, 325], [1126, 390], [1000, 350]], '#d3d8de', 3);   // hills
+    const leaves = (x0, y0, x1, y1, n, ok) => { for (let i = 0; i < n; i++) { const x = x0 + r() * (x1 - x0), y = y0 + r() * (y1 - y0); if (ok && !ok(x, y)) continue; g.fillStyle = K; g.beginPath(); g.ellipse(x, y, 3 + r() * 6, 2 + r() * 4, r() * 3, 0, 7); g.fill(); } };
+    leaves(156, 275, 220, 480, 90); leaves(1062, 370, 1118, 560, 80);
+    // the keep, with its merlons; the curtain; the east tower under its tiled roof; the range beyond
+    bricks([[230, 540], [226, 300], [214, 285], [212, 226], [236, 226], [236, 244], [256, 244], [256, 224], [282, 224], [282, 242], [304, 242], [304, 224], [330, 224], [330, 242], [346, 242], [346, 226], [386, 236], [386, 285], [376, 300], [376, 540]], 17, 32, 210, 226, 390, 540);
+    g.fillStyle = K; g.fillRect(303, 278, 9, 24);
+    bricks([[272, 365], [272, 340], [290, 362], [304, 338], [322, 360], [338, 336], [356, 358], [372, 334], [392, 356], [408, 332], [426, 354], [444, 330], [462, 352], [480, 328], [498, 350], [514, 326], [532, 348], [548, 324], [560, 346], [628, 340], [628, 572], [278, 542]], 17, 31, 268, 325, 630, 575, 10);
+    bricks([[624, 350], [712, 318], [690, 575], [622, 560]], 17, 24, 620, 330, 714, 575, -8);
+    bricks([[712, 318], [974, 330], [968, 582], [684, 578]], 20, 38, 680, 318, 980, 585, 4);
+    bricks([[976, 372], [1054, 384], [1048, 582], [970, 582]], 18, 26, 970, 374, 1056, 582, 4);
+    shape([[590, 344], [828, 224], [1000, 322], [962, 330], [716, 316], [612, 354]], W, 6); shape([[978, 338], [1004, 316], [1068, 380], [980, 372]], W, 5);
+    g.strokeStyle = K; for (let i = 0; i <= 26; i++) { const x = 610 + i * 14.6; g.lineWidth = 2 + r() * 2; path([[828 + (x - 828) * 0.12, 238], [x, x < 716 ? 350 - (x - 610) * 0.3 : 318 + (x - 716) * 0.04]], false); g.stroke(); }
+    g.lineWidth = 9; path([[770, 446], [770, 482]], false); g.stroke();                     // the slit
+    bricks([[158, 545], [380, 552], [660, 622], [850, 606], [1090, 590], [1096, 618], [900, 640], [660, 655], [420, 612], [158, 588]], 21, 40, 150, 540, 1100, 650, 48);   // the terrace wall
+    leaves(500, 640, 1112, 812, 620, (x, y) => x > 500 + (812 - y) * 0.15 + (y > 730 ? 40 : 0) && y > 660 - (x - 500) * 0.03);
+    // the lettering, scratched in by hand
+    g.fillStyle = K; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 58px "Trebuchet MS", "Segoe UI", sans-serif';
+    const word = (t, x, y, sp) => [...t].forEach((c, i) => { g.save(); g.translate(x + i * sp, y + (r() - 0.5) * 5); g.rotate((r() - 0.5) * 0.08); g.fillText(c, 0, 0); g.restore(); });
+    word('CASTELO', 200, 676, 40); word('DE', 292, 730, 42); word('VIMIANZO', 200, 780, 42);
+    // the arrow and its triskele
+    path([[176, 1050], [395, 900], [425, 892], [440, 912], [392, 985], [1065, 970], [1092, 1000], [1094, 1060], [1070, 1090], [392, 1110], [385, 1122], [452, 1180], [440, 1208], [395, 1208], [290, 1170]]); g.fillStyle = W; g.fill(); g.strokeStyle = '#3a2a24'; g.lineWidth = 6; g.stroke();
+    g.strokeStyle = K; g.lineWidth = 7; g.beginPath(); g.arc(313, 1056, 51, 0, 7); g.stroke();   // three comma-shaped whorls in a ring, cut into the white
+    for (let k = 0; k < 3; k++) { g.save(); g.translate(313, 1056); g.rotate(k * 2.0944 + 0.5); g.fillStyle = K; g.beginPath();
+      g.moveTo(0, 0); g.bezierCurveTo(-26, -8, -30, -38, 4, -49); g.bezierCurveTo(-12, -34, -10, -14, 0, 0); g.fill();
+      g.lineWidth = 5; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-14, -12, -16, -36, 4, -49); g.stroke(); g.restore(); }
+    // the crack across it, and the chip out of the arrow
+    path([[684, 990], [815, 976], [812, 1010], [720, 1062], [664, 1078]]); g.fillStyle = '#a8502c'; g.fill();
+    g.strokeStyle = '#5a2413'; g.lineWidth = 4; path([[1200, 785], [1110, 806], [1010, 838], [915, 880], [850, 930], [845, 955], [760, 1000], [690, 1068], [688, 1125], [612, 1236]], false); g.stroke();
+    // four screws
+    for (const [x, y] of [[102, 100], [1163, 142], [96, 1198], [1138, 1170]]) { g.fillStyle = '#7d3a22'; g.beginPath(); g.arc(x, y, 38, 0, 7); g.fill(); g.fillStyle = '#9a9a92'; g.beginPath(); g.arc(x, y, 30, 0, 7); g.fill(); g.strokeStyle = '#3c3c38'; g.lineWidth = 6; path([[x - 13, y - 9], [x + 13, y + 9]], false); g.stroke(); path([[x + 9, y - 13], [x - 9, y + 13]], false); g.stroke(); }
+  }, 1024),
   // the old tower's footings in the courtyard floor (photo from the keep): flat irregular stones of all sizes, fitted like
   // crazy paving, brown earth in the joints and moss here and there; 4 m per image
   footing: tex((g, S) => {
@@ -534,6 +578,7 @@ for (const k in Vimianzo.COLORS) {
   if (k === 'glass') Object.assign(opt, { roughness: 0.2, metalness: 0.3 });
   if (k === 'glassT') Object.assign(opt, { roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false });
   if (k === 'trunk') opt.map = T.bark, opt.color = '#a49a8c';
+  if (k === 'placa') Object.assign(opt, { color: '#c9c3bb', bumpMap: T.placa, bumpScale: 0.004, roughness: 0.6 });
   if (k === 'vista') Object.assign(opt, { map: T.vista, emissiveMap: T.vista, emissive: '#808080', roughness: 1 });
   if (k === 'dark') Object.assign(opt, { roughness: 1 });   // blind openings: deep, unlit shadow, not a grey patch
   if (k === 'dressed') opt.map = T.grain, opt.color = '#fffaf0', opt.roughness = 0.8;   // smooth dressed granite of the door and window surrounds
