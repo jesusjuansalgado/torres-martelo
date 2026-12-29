@@ -382,7 +382,7 @@
       } else box(k.ceil || 'wood', W, 0.06, D, c[0], y1, c[1], ry);
       // walls, with real openings where k.holes asks for them: { side: 'uA'|'uB'|'dA'|'dB', s: centre along the wall,
       // y: sill, w, h, depth, key }. Each opening is a reveal through the wall's thickness (jambs, sill, head) ending
-      // in the painted view out ('light': countryside, 'lightC': the courtyard)
+      // in the painted view out ('light': countryside, 'lightC': the courtyard), or in nothing (open)
       const walls = { dA: [dA, uA, uB], dB: [dB, uA, uB], uA: [uA, dA, dB], uB: [uB, dA, dB] };
       for (const side in walls) {
         const [c, sa, sb] = walls[side], isD = side[0] === 'd', key = (k.wallKeys && k.wallKeys[side]) || k.wall;
@@ -419,6 +419,7 @@
             const q = P(s, c + sg * (d - 0.016)), o = P(s, c + sg), z0 = P(s, c), nl = Math.hypot(o[0] - z0[0], o[1] - z0[1]);
             (POI.wins || (POI.wins = [])).push({ c: [q[0], y + hh / 2, q[1]], n: [(o[0] - z0[0]) / nl, (o[1] - z0[1]) / nl], w, h: hh });
           };
+          if (h.open) continue;                             // a doorway you walk through
           if (!h.lights) { win(h.s, h.y, h.w, h.h, dp); continue; }
           // the embrasure ends in a stone slab pierced by smaller lights, each with its own reveal through the rest of the wall
           const ls = h.lights, ld = h.lightDepth || 0.3, s0 = h.s - h.w / 2, s1 = h.s + h.w / 2;
@@ -562,6 +563,39 @@
       } else add('dark', new THREE.ShapeGeometry(s, 12), x, y, z, ry);   // flat, flush with the stones round it
       if (w >= 0.6 && h >= 1.0) surround(e, t, y, w, h, kind);
       return { x, z, ry };
+    }
+    // a real doorway through a face built as one flat surface: once everything is built, the stone lying in the plane of the
+    // facade is cut away in the shape of the opening, and what is behind it (a room, a passage) shows and can be walked into
+    const bores = [];
+    function bore(e, t, y, w, h, kind, plain) {   // plain: no dressed stones round it
+      const q = kind === 'arch' ? archShape(w, h).getPoints(10).map(v => [v.x, v.y]) : [[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]];
+      bores.push({ e, P: q.filter((a, i) => { const b = q[(i + 1) % q.length]; return Math.hypot(a[0] - b[0], a[1] - b[1]) > 1e-4; }).map(a => [a[0] + t, a[1] + y]) });   // convex, anticlockwise: [along the facade, height]
+      if (!plain) opening(e, t, y, w, h, kind, 'open');
+    }
+    function carve() {
+      for (const { e, P } of bores) {
+        const s0 = Math.min(...P.map(p => p[0])), s1 = Math.max(...P.map(p => p[0])), ya = Math.min(...P.map(p => p[1])), yb = Math.max(...P.map(p => p[1]));
+        for (const key of STONEK) (parts[key] || []).forEach((g0, gi) => {
+          const g = g0.index ? g0.toNonIndexed() : g0, A = g.attributes.position.array, keep = [], extra = []; let hit = false;
+          for (let i = 0; i < A.length; i += 9) {
+            let on = true; const T = [];
+            for (let k = 0; k < 9 && on; k += 3) { const dx = A[i + k] - e.a[0], dz = A[i + k + 2] - e.a[1]; if (Math.abs(dx * e.ox + dz * e.oz) > 0.012) on = false; else T.push([dx * e.dx + dz * e.dz, A[i + k + 1]]); }
+            const ar = on ? (T[1][0] - T[0][0]) * (T[2][1] - T[0][1]) - (T[1][1] - T[0][1]) * (T[2][0] - T[0][0]) : 0;
+            if (!on || Math.abs(ar) < 1e-6 || Math.min(T[0][0], T[1][0], T[2][0]) >= s1 || Math.max(T[0][0], T[1][0], T[2][0]) <= s0 || Math.min(T[0][1], T[1][1], T[2][1]) >= yb || Math.max(T[0][1], T[1][1], T[2][1]) <= ya) { keep.push(i); continue; }
+            hit = true; let q = T;
+            for (let k = 0; k < P.length && q.length > 2; k++) { const a = P[k], b = P[(k + 1) % P.length], sd = p => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+              const out = clip(q, sd); for (let m = 1; m < out.length - 1; m++) extra.push(out[0], out[m], out[m + 1]); q = clip(q, p => -sd(p)); }
+          }
+          if (!hit) return;
+          const pos = new Float32Array(keep.length * 9 + extra.length * 3); keep.forEach((i, k) => pos.set(A.subarray(i, i + 9), k * 9));
+          extra.forEach((p, k) => pos.set([e.a[0] + e.dx * p[0], p[1], e.a[1] + e.dz * p[0]], keep.length * 9 + k * 3));
+          const n = new THREE.BufferGeometry(), nor = new Float32Array(pos.length), N = g.attributes.normal && g.attributes.normal.array;
+          if (!N) g.computeVertexNormals(); const M = g.attributes.normal.array;
+          keep.forEach((i, k) => nor.set(M.subarray(i, i + 9), k * 9)); extra.forEach((p, k) => nor.set([e.ox, 0, e.oz], keep.length * 9 + k * 3));
+          n.setAttribute('position', new THREE.BufferAttribute(pos, 3)); n.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); n.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+          n.userData = g0.userData; parts[key][gi] = n;
+        });
+      }
     }
     function bars(x, y, z, ry, w, h) { // iron grille / gate
       const n = Math.max(2, Math.round(w / 0.14));
@@ -791,14 +825,38 @@
         box('stone3', 0.3, 0.12, 0.3, x, g - 0.05, z, 0);
       });
     }
-    function roofedTower(p, eave, pitch, plainCourt, face, open) {   // open: it has a room at the level of the wall walk, built apart
-      extrude('stone', p, BASE, open ? Hs.walk : eave, !open);
+    // a bare room taking up a whole building between two heights: its walls TW thick with open doorways ({ e, t, w }: edge, place along it,
+    // width; DH high), lined with the stone of the other rooms, a floor of terracotta tiles and a boarded ceiling
+    function hollow(P, Y0, Y1, doors, DH, key, TW, ceil = 'woodI') {
+      const es = edgesOf(P), n = P.length;
+      const off = d => P.map((v, i) => {                                       // the outline drawn in by d: each corner where its two faces, moved in, meet
+        const f = es[(i + n - 1) % n], g = es[i], A = along(f, 0, -d), B = along(g, 0, -d), den = f.dx * g.dz - f.dz * g.dx;
+        const k = ((B[0] - A[0]) * g.dz - (B[1] - A[1]) * g.dx) / den; return [A[0] + f.dx * k, A[1] + f.dz * k]; });
+      const same = (a, b) => Math.hypot(a.a[0] - b.a[0], a.a[1] - b.a[1]) + Math.hypot(a.b[0] - b.b[0], a.b[1] - b.b[1]) < 0.01;
+      off.lift = (key, d0, d1, y0, y1, gaps) => { const O = off(d0), I = off(d1);
+        es.forEach((e, i) => { const j = (i + 1) % n, D = gaps && doors.find(q => same(q.e, e));
+          if (!D) return extrude(key, [O[i], O[j], I[j], I[i]], y0, y1, false);
+          const at = (s, d) => along(e, D.t + s * D.w / 2, -d);
+          extrude(key, [O[i], at(-1, d0), at(-1, d1), I[i]], y0, y1, false); extrude(key, [at(1, d0), O[j], I[j], at(1, d1)], y0, y1, false); }); };
+      for (const [k, a, b] of [[key, 0, TW - 0.06], ['intstone', TW - 0.06, TW]]) { off.lift(k, a, b, Y0, Y0 + DH, true); off.lift(k, a, b, Y0 + DH, Y1, false); }
+      extrude('tile', off(TW - 0.02), Y0 - 0.02, Y0 + 0.03); extrude(ceil, off(TW - 0.02), Y1 - 0.04, Y1 - 0.005);
+      doors.forEach(({ e, t, w }) => { const [x, z] = along(e, t, -TW / 2); box('stone3', w, 0.05, TW, x, Y0 - 0.02, z, e.ry); });
+      off.game = (id, D, sy) => {                                              // a game's sign on the wall facing the door D (Explore)
+        const Q = off(TW), a = along(D.e, D.t, 0), u = [-D.e.ox, -D.e.oz]; let far = 0;
+        Q.forEach((p, i) => { const q = Q[(i + 1) % n], ex = q[0] - p[0], ez = q[1] - p[1], den = u[0] * ez - u[1] * ex; if (Math.abs(den) < 1e-6) return;
+          const k = ((p[0] - a[0]) * ez - (p[1] - a[1]) * ex) / den, m = ((p[0] - a[0]) * u[1] - (p[1] - a[1]) * u[0]) / den; if (k > TW + 0.1 && m >= 0 && m <= 1) far = far ? Math.min(far, k) : k; });
+        (POI.games || (POI.games = [])).push({ id, y: Y0, at: along(D.e, D.t, -far), front: along(D.e, D.t, 0.95 - far), sy });
+        (POI.rooms || (POI.rooms = [])).push({ id, y: Y0, out: along(D.e, D.t, 0.85), sill: along(D.e, D.t, -TW / 2), in: along(D.e, D.t, 0.95 - far) }); };
+      return off;
+    }
+    function roofedTower(p, eave, pitch, plainCourt, face, open) {   // open: it has a room at the level of the wall walk, built apart; 'rooms': all its walls are
+      if (open !== 'rooms') extrude('stone', p, BASE, open ? Hs.walk : eave, !open);
       const es = edgesOf(p);
       es.forEach(e => {
         if (e.kind === 'out' && face && face(e)) return;   // a face drawn from a photo, with its own openings
         // faces no photo has shown yet are left plain until their openings can be confirmed
       });
-      if (!open) extrude('stone2', grow(hull(p), 0.22), eave - 0.3, eave);
+      if (open !== true) extrude('stone2', grow(hull(p), 0.22), eave - 0.3, eave);
       hipRoof('roof', p, eave, pitch, 0.5);
     }
     // east tower: its courtyard face has the doors and one small window, built with the walkway below (photos). Its south face, over the SE curtain (photos from the
@@ -816,7 +874,7 @@
       { const [x, z] = along(e, t, 0.04); box('dark', 0.16, 1.0, 0.06, x, 3.5, z, e.ry); }
       [[0.6, 6.4], [0.33, 7.3], [0.18, 7.0]].forEach(([f, y]) => { const [x, z] = along(e, e.L * f, 0.1); box('stone2', 0.26, 0.22, 0.3, x, y, z, e.ry); });
       return true;
-    });
+    }, 'rooms');
     roofedTower(DATA.towerN, Hs.towerN, 0.45, false, e => e.ox > 0.9 && e.L > 2);
     // north tower: its east face (photos from the east and from the east tower's terrace): a two-light window just
     // under the eaves, towards the south end, and a slit below it
@@ -844,23 +902,14 @@
       return true;
     }, true);
     {
-      const P = DATA.towerW, es = edgesOf(P), n = P.length, Y0 = Hs.walk, Y1 = Hs.towerW, TW = 0.5, DH = 1.85, YC = Y1 - 0.04;
+      const P = DATA.towerW, es = edgesOf(P), Y0 = Hs.walk, Y1 = Hs.towerW, TW = 0.5, DH = 1.85;
       const near = (q, x, z) => Math.hypot(q[0] - x, q[1] - z) < 0.05;
       const eS = es.find(e => near(e.b, -14.5, 7.2) && near(e.a, -11.9, 6.9)), eN = es.find(e => near(e.a, -14.0, 0.1) && near(e.b, -11.9, -0.2));   // the stretches the two walks abut
       const doors = [{ e: eS, t: (-13.6 - eS.a[0]) / eS.dx, w: 1.0 }, { e: eN, t: eN.L * 0.5, w: 1.0 }];
-      const off = d => P.map((v, i) => {                                       // the outline drawn in by d: each corner where its two faces, moved in, meet
-        const f = es[(i + n - 1) % n], g = es[i], A = along(f, 0, -d), B = along(g, 0, -d), den = f.dx * g.dz - f.dz * g.dx;
-        const k = ((B[0] - A[0]) * g.dz - (B[1] - A[1]) * g.dx) / den; return [A[0] + f.dx * k, A[1] + f.dz * k]; });
-      const lift = (key, d0, d1, y0, y1, gaps) => { const O = off(d0), I = off(d1);
-        es.forEach((e, i) => { const j = (i + 1) % n, D = gaps && doors.find(q => q.e === e);
-          if (!D) return extrude(key, [O[i], O[j], I[j], I[i]], y0, y1, false);
-          const at = (s, d) => along(e, D.t + s * D.w / 2, -d);
-          extrude(key, [O[i], at(-1, d0), at(-1, d1), I[i]], y0, y1, false); extrude(key, [at(1, d0), O[j], I[j], at(1, d1)], y0, y1, false); }); };
-      for (const [key, a, b] of [['stone', 0, TW - 0.06], ['intstone', TW - 0.06, TW]]) { lift(key, a, b, Y0, Y0 + DH, true); lift(key, a, b, Y0 + DH, Y1, false); }
+      const off = hollow(P, Y0, Y1, doors, DH, 'stone', TW);
       { const q = off(TW / 2), v = q.map(a => new THREE.Vector2(a[0], a[1])); ROOMW = THREE.ShapeUtils.triangulateShape(v, []).map(t => t.map(i => q[i])); }
-      lift('stone2', -0.22, 0, Y1 - 0.24, Y1, false);                          // the course under the eaves
-      extrude('tile', off(TW - 0.02), Y0 - 0.02, Y0 + 0.03); extrude('woodI', off(TW - 0.02), YC, Y1);
-      doors.forEach(({ e, t, w }) => { const [x, z] = along(e, t, -TW / 2); box('stone3', w, 0.05, TW, x, Y0 - 0.02, z, e.ry); surround(e, t, Y0, w, DH, 'rect'); });
+      off.lift('stone2', -0.22, 0, Y1 - 0.24, Y1);                             // the course under the eaves
+      doors.forEach(({ e, t, w }) => surround(e, t, Y0, w, DH, 'rect'));
       // the ring-tilt game waits inside, against the outer wall (Explore)
       const eW = es.reduce((a, b) => b.ox < a.ox ? b : a);
       (POI.games || (POI.games = [])).push({ id: 'sortija', y: Y0, at: along(eW, eW.L / 2, -TW), front: along(eW, eW.L / 2, -TW - 0.95), sy: 1.45 });
@@ -868,15 +917,23 @@
     }
 
     // keep (torre da homenaxe): three-tier corbels, projecting parapet, diamond merlons
+    const KEEPWAY = { d: 2.55, v: 1.95, w: 1.3 };   // the way in: its outer door, measured along the west wall from the south, and the arch inside (place and width)
     const KS = 3.2;   // the south slit, along the keep's south wall from its west end (inside frame, below)
     {
       const p = DATA.towerS, top = Hs.keep;
       // the tower is solid below the floor of its hall, then a shell round the hall up to the top course (added below with the
       // stair pit cut into it), so that nothing closes over the stairs that climb through the hall's ceiling to the roof
-      extrude('stone', p, BASE, 0.09, false);   // the shell goes straight on up from it: no worn edge at their joint
+      // (with a cutting in it for the way in, which climbs from the entrance passage to the floor of the hall)
+      { const a = p[0], b = p[1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), on = d => [a[0] + (b[0] - a[0]) * d / l, a[1] + (b[1] - a[1]) * d / l], kat = (u, v) => [0.991 * u + 0.135 * v, 12 - 0.135 * u + 0.991 * v], K = KEEPWAY;
+        extrude('stone', p, BASE, -0.5, false);
+        extrude('stone', [a, on(K.d - 0.5), kat(0.97, K.v + K.w / 2), kat(0.97, K.v - K.w / 2), on(K.d + 0.5), ...p.slice(1)], -0.5, 0.09, false); }   // the shell goes straight on up from it: no worn edge at their joint
       { const kat = (u, v) => [0.991 * u + 0.135 * v, 12 - 0.135 * u + 0.991 * v], e = 0.03, sh = shape(p);
         sh.holes.push(new THREE.Path([[1 - e, 1 - e], [5.6 + e, 1 - e], [5.6 + e, 4.8 + e], [1 - e, 4.8 + e]].map(([u, v]) => { const q = kat(u, v); return new THREE.Vector2(q[0], -q[1]); })));
-        add('stone', new THREE.ExtrudeGeometry(sh, { depth: top - 1.15 - 0.09, bevelEnabled: false }), 0, 0.09, 0, 0, -Math.PI / 2); }
+        // (without its underside, which lies on the base and would close over the cutting)
+        const g0 = new THREE.ExtrudeGeometry(sh, { depth: top - 1.15 - 0.09, bevelEnabled: false }), q0 = g0.index ? g0.toNonIndexed() : g0, A = q0.attributes.position.array, keep = [];
+        for (let i = 0; i < A.length; i += 9) if (Math.max(A[i + 2], A[i + 5], A[i + 8]) > 1e-6) for (let k = 0; k < 9; k++) keep.push(A[i + k]);
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(keep), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(keep.length / 3 * 2), 2)); g.computeVertexNormals();
+        add('stone', g, 0, 0.09, 0, 0, -Math.PI / 2); }
       const h = hull(p);
       // the parapet stands out only a little (orthophoto: seen from above its outer edge is barely outside the tower's plan)
       const KP = 0.36;
@@ -965,6 +1022,7 @@
       // on each side, reached off the flight that climbs past it; above it the paired lights sit at the back of a vaulted
       // embrasure with one seat; the south wall has only a single tall slit; the top door (photo from the wall walk) opens in the west face, towards
       // the great chimney, onto the wall walk of the south-west curtain, from a short gallery along the west wall
+      const KA = { v: KEEPWAY.v, w: KEEPWAY.w, h: 2.45 };   // the inner arch of the way in
       const KTOP = {}, BW = { s: 3.33, y: 4.45, w: 1.5, h: 2.15 }, TD = { v: 2.2, y: Y2 + 0.54, w: 0.9, h: 1.95 }, ufW = v => 0;   // ufW: the west face
       room(at, ry, u0, u1, v0, v1, Y0, YC, { floor: 'tile', wall: 'intstone', ceil: 'woodI', ceilHole: [2.36, 3.21, 1.9, 3.95], holes: [
         { side: 'dA', ...BW, depth: 0.62, seats: 0.28, lights: [{ s: BW.s, y: BW.y + 0.02, w: 0.92, h: 1.72 }], lightDepth: 0.34 },
@@ -973,7 +1031,8 @@
         { side: 'dA', s: 3.33, y: 6.65, w: 1.15, h: 1.95, depth: 0.62, arch: true, seats: 0.32, seatSide: 1, lights: [{ s: 3.05, y: 7.5, w: 0.28, h: 0.78, arch: true }, { s: 3.61, y: 7.5, w: 0.28, h: 0.78, arch: true }], lightDepth: 0.3 },
         // the south wall's single tall slit, high up (photos from outside)
         { side: 'dB', s: KS, y: 7.45, w: 0.16, h: 0.85, depth: 0.95 },
-        { side: 'uA', s: TD.v, y: Y2, w: TD.w, h: TD.y + TD.h - Y2, depth: u0 - ufW(TD.v) - 0.02 },
+        { side: 'uA', s: TD.v, y: Y2, w: TD.w, h: TD.y + TD.h - Y2, depth: u0 - ufW(TD.v) - 0.02, open: true },
+        { side: 'uA', s: KA.v, y: Y0, w: KA.w, h: KA.h, depth: 0.08, open: true, arch: true },
         { side: 'uA', s: 2.9, y: 4.6, w: 0.18, h: 0.9, depth: 0.7 }] });
       // wooden steps up from the west gallery, inside the thickness of the wall, to the sill of the top door
       for (let k = 1; k <= 3; k++) b('woodfloor', u0 - 0.15 - (k - 1) * 0.29, TD.v, Y2 - 0.02, 0.29, 0.18 * k + 0.02, TD.w - 0.02);
@@ -982,7 +1041,9 @@
       {
         const ee = edgesOf(DATA.towerS).find(e => Math.abs(e.a[0] - 0.56) < 0.01 && Math.abs(e.a[1] - 16.1) < 0.01);
         const uf = ufW(TD.v), f = at(uf, TD.v), t = (f[0] - ee.a[0]) * ee.dx + (f[1] - ee.a[1]) * ee.dz;
-        opening(ee, t, TD.y, TD.w, TD.h, 'arch');
+        bore(ee, t, TD.y, TD.w, TD.h, 'arch');
+        { const q = shape([[-TD.w / 2 - 0.02, 0], [TD.w / 2 + 0.02, 0], [TD.w / 2 + 0.02, -TD.h - 0.02], [-TD.w / 2 - 0.02, -TD.h - 0.02]]); q.holes.push(new THREE.Path(archShape(TD.w, TD.h).getPoints(14).reverse()));   // the stone of the arch, behind the face
+          const [x, z] = along(ee, t, -0.16); add('intstone', new THREE.ExtrudeGeometry(q, { depth: 0.155, bevelEnabled: false }), x, TD.y, z, faceRy(ee)); }
         for (let k = 1; k <= 3; k++) b('woodfloor', uf - 0.15 - (3 - k) * 0.3, TD.v, Y2 - 0.02, 0.3, 0.18 * k + 0.02, TD.w + 0.2);
         for (const sd of [-1, 1]) {
           const v = TD.v + sd * 0.6, A = [uf - 0.95, Y2], Bp = [uf - 0.05, TD.y];
@@ -998,10 +1059,12 @@
       // way in at ground level (photo of the ground floor: a broad round stone arch in the thick wall): from the
       // entrance passage behind the green door, through the west wall
       {
-        const fy = Math.atan2(U[0], U[1]), [x, z] = at(u0 + 0.09, 2.5);
-        add('dark', new THREE.ShapeGeometry(archShape(1.3, 2.45)), x, Y0, z, fy);
-        const ring = archShape(1.9, 2.75); ring.holes.push(new THREE.Path(archShape(1.3, 2.45).getPoints(16).reverse()));
-        const [rx, rz] = at(u0 + 0.04, 2.5); add('dressed', new THREE.ExtrudeGeometry(ring, { depth: 0.06, bevelEnabled: false, curveSegments: 12 }), rx, Y0, rz, fy);
+        const fy = Math.atan2(U[0], U[1]);
+        // (and out through the back of the room's west wall, for this arch and for the top door)
+        { const a = at(0.97, 0), we = { a, b: at(0.97, 5), L: 5, dx: Vn[0], dz: Vn[1], ox: Vn[1], oz: -Vn[0], ry: Math.atan2(-Vn[1], Vn[0]) };
+          bore(we, KA.v, Y0, KA.w, KA.h, 'arch', true); bore(we, TD.v, Y2, TD.w, TD.y + TD.h - Y2, 'rect', true); }
+        const ring = archShape(KA.w + 0.6, KA.h + 0.3); ring.holes.push(new THREE.Path(archShape(KA.w, KA.h).getPoints(16).reverse()));
+        const [rx, rz] = at(u0 + 0.04, KA.v); add('dressed', new THREE.ExtrudeGeometry(ring, { depth: 0.06, bevelEnabled: false, curveSegments: 12 }), rx, Y0, rz, fy);
       }
       const plank = (uA, uB, vA, vB, y) => b('woodfloor', (uA + uB) / 2, (vA + vB) / 2, y - 0.1, Math.abs(uB - uA), 0.1, Math.abs(vB - vA));
       const beamU = (uA, uB, v, y) => b('woodI', (uA + uB) / 2, v, y - 0.3, Math.abs(uB - uA), 0.2, 0.14);
@@ -1056,7 +1119,7 @@
         [3.2, v1 - 0.09, 1.65, 0.3, 0.22, 'n'], [3.6, v1 - 0.09, 1.65, 0.3, 0.22, 'n'], [4.0, v1 - 0.09, 1.65, 0.3, 0.22, 'n'], [3.4, v1 - 0.09, 1.2, 0.5, 0.35, 'n'], [1.8, v0 + 0.09, 4.1, 0.6, 0.5, 's'], [2.6, v0 + 0.09, 4.2, 0.35, 0.3, 's']])
         wall === 'w' ? b('clay', u, v, y, 0.02, h, w) : b(w > 0.45 ? 'clay' : 'stone2', u, v, y, w, h, 0.02);
       POI.ki = { ...KTOP,
-        gIn: at(1.65, 2.5), gMid: at(0.3, 2.5), g2: at(1.75, 3.35), mapView: at(4.3, 3.35), floorLook: [at(3.0, 3.3)[0], 1.6, at(3.0, 3.3)[1]],
+        arch: { q: sv => at(u0 - 0.04, KA.v + sv), w: KA.w, h: KA.h, y: Y0 }, gIn: at(1.65, KA.v), gMid: at(0.3, KA.v), g2: at(1.75, 3.35), mapView: at(4.3, 3.35), floorLook: [at(3.0, 3.3)[0], 1.6, at(3.0, 3.3)[1]],
         view: at(5.05, 3.2), look: [at(3.0, 2.3)[0], Y0 + 0.8, at(3.0, 2.3)[1]], lookUp: [at(3.0, 3.0)[0], YC, at(3.0, 3.0)[1]],
         g1: at(5.1, 1.45), s1a: at(4.65, 1.45), s1b: at(1.95, 1.45), land: at(1.5, 1.45), land2: at(1.5, 4.35),
         s2a: at(1.95, 4.35), s2b: at(4.65, 4.35), floor1: at(5.05, 4.2), floorView: at(5.0, 3.0)
@@ -1106,7 +1169,7 @@
         casement(3.35, 3.6, 0.7, 0.75, 2, 2);
         casement(6.85, 3.3, 0.8, 1.05, 3, 3);
         slit(1.6, 4.55, 0.42, 0.2); slit(1.8, 1.35, 0.22, 0.3); slit(3.4, 2.25, 0.15, 0.25); slit(4.6, 4.6, 0.3, 0.16);
-        const d = opening(e, t(5.55), 0.33, 1.1, 1.85, 'arch');                       // ground-floor door, clear of the stair landing in the corner (photo)
+        bore(e, t(5.55), 0.33, 1.1, 1.85, 'arch');                       // ground-floor door, clear of the stair landing in the corner (photo)
         { const [x, z] = along(e, t(5.55), 0.17); box('stone2', 1.3, 0.33, 0.36, x, 0, z, e.ry); }   // its threshold, level with the kitchen floor
         // modern metal ramp (courtyard photos): a dark steel deck along the facade from this door towards the inner arch,
         // falling gently to the courtyard, with railings on both sides
@@ -1132,7 +1195,7 @@
         {
           const at = (u, off) => along(e, t(u), off), y0 = 0.33, P = propsAt(at, e.ry);
           room(at, e.ry, 0.9, 6.6, -0.3, -3.6, y0, 3.0, { floor: 'tile', wall: 'intwall', wallKeys: { uA: 'intstone' }, holes: [   // granite end wall
-            { side: 'dA', s: 5.55, y: y0, w: 1.1, h: 1.85, depth: 0.26, key: 'lightC', arch: true }, { side: 'uA', s: -2.1, y: y0 + 1.15, w: 0.26, h: 0.42, depth: 0.35 }] });
+            { side: 'dA', s: 5.55, y: y0, w: 1.1, h: 1.85, depth: 0.27, open: true, arch: true }, { side: 'uA', s: -2.1, y: y0 + 1.15, w: 0.26, h: 0.42, depth: 0.35 }] });
           for (const dd of [-0.75, -3.4]) P.b('intstone', 1.36, dd, y0, 0.8, 2.0, 0.45); // alcove jambs
           P.b('intstone', 1.42, -2.08, y0 + 2.0, 0.95, 0.67, 3.3);                       // the great lintel of the hood
           P.b('intstone', 1.45, -2.1, y0 + 0.5, 0.95, 0.24, 1.35);                       // raised hearth slab
@@ -1182,7 +1245,7 @@
     // the wing by the great chimney has a gable against it, not a hip (photos from the courtyard)
     const nearChimney = (a, b) => Math.hypot((a[0] + b[0]) / 2 + 3.6, (a[1] + b[1]) / 2 - 9.9) < 2.5;
     DATA.houseWings.forEach((w, i) => hipRoof('roof', w, Hs.house, 0.45, 0.4, i === 1 ? nearChimney : null, ROOMW));
-    extrude('stone3', DATA.shed, 0, Hs.shed);
+    // (the shed itself is built further on, with its doorway)
     hipRoof('roof', DATA.shed, Hs.shed, 0.4, 0.3);
     // (the shed's doorway, with its stone step, is drawn further on) the
     // house has its only chimney, a small square stone stack, on its roof just in from the eave over the shed (photos
@@ -1209,7 +1272,7 @@
       // ground-floor door raised on three broad steps
       const uD = 1.5;
       for (let k = 0; k < 3; k++) { const [x, z] = at(2.0, (1.7 - k * 0.45) / 2); box('stone2', 3.0 - k * 0.5, (k + 1) * 0.15, 1.7 - k * 0.45, x, 0, z, e.ry); }
-      opening(e, T(uD), 0.45, 0.8, 1.9, 'rect');   // a narrow door, a little wider than the window over it (photo from the east tower's terrace)
+      bore(e, T(uD), 0.45, 0.8, 1.9, 'rect');   // a narrow door, a little wider than the window over it (photo from the east tower's terrace)
       { const [lx, lz] = at(uD + 0.4 + 0.05, 0.28); add('doorG', new THREE.BoxGeometry(0.05, 1.82, 0.5), lx, 0.45, lz, e.ry); }   // green leaf standing open
       // the flight
       for (let k = 0; k < n; k++) { const [x, z] = at(u0 + (k + 0.5) * run, w / 2 + 0.02); box('stone2', run + 0.02, (k + 1) * rise, w, x, 0, z, e.ry); }   // solid, built up from the ground
@@ -1235,13 +1298,13 @@
         (POI.games || (POI.games = [])).push({ id: 'dragon', y: 0, at: [gx, gz], front: at(uB + LB / 2, DB + 1.0) });   // behind the grille sleeps the dragon: its game opens here (Explore)
         const [bx, bz] = at(uB + LB / 2, DB + 0.08); bars(bx, 0.1, bz, e.ry, gw, 1.75);                               // iron grille
       }
-      opening(e, T(uU), H, 1.0, 2.0, 'rect');                                                                     // upper door, close to the far end of the landing (photo)
+      bore(e, T(uU), H, 1.0, 2.0, 'rect');                                                                     // upper door, close to the far end of the landing (photo)
       // ---- interiors behind the two doors (visitors' photos) ----
       // ground floor: the crafts room, with models of traditional boats, shells, nets and blue-and-white ceramics
       {
         const y0 = 0.45, P = propsAt(at, e.ry);
         room(at, e.ry, 0.3, 6.2, -0.3, -5.4, y0, 2.85, { floor: 'woodfloor', wall: 'intwall', holes: [   // the doorway onto the courtyard, and a window
-          { side: 'dA', s: uD, y: y0, w: 0.8, h: 1.9, depth: 0.26, key: 'lightC' }, { side: 'dA', s: 4.6, y: y0 + 1.2, w: 0.5, h: 0.6, depth: 0.26 }] });
+          { side: 'dA', s: uD, y: y0, w: 0.8, h: 1.9, depth: 0.27, open: true }, { side: 'dA', s: 4.6, y: y0 + 1.2, w: 0.5, h: 0.6, depth: 0.26 }] });
         P.b('wood', 3.4, -2.6, y0 + 0.72, 2.6, 0.05, 1.0);                             // work table with the boat models
         for (const [du, dd] of [[-1.2, -0.4], [1.2, -0.4], [-1.2, 0.4], [1.2, 0.4]]) P.b('wood', 3.4 + du, -2.6 + dd, y0, 0.06, 0.72, 0.06);
         const boats = ['boatY', 'boatB', 'boatR', 'boatG', 'boatB', 'boatY', 'boatR', 'boatG'];
@@ -1264,7 +1327,7 @@
       {
         const y0 = H, P = propsAt(at, e.ry), lu = 4.0, ld = -2.7;
         room(at, e.ry, 0.6, 8.0, -0.3, -5.6, y0, 5.8, { floor: 'woodfloor', wall: 'intwall', holes: [
-          { side: 'dA', s: uU, y: y0, w: 1.0, h: 2.0, depth: 0.26, key: 'lightC' }, { side: 'uB', s: -2.6, y: y0 + 1.0, w: 0.7, h: 0.9, depth: 0.3 }] });
+          { side: 'dA', s: uU, y: y0, w: 1.0, h: 2.0, depth: 0.27, open: true }, { side: 'uB', s: -2.6, y: y0 + 1.0, w: 0.7, h: 0.9, depth: 0.3 }] });
         for (const du of [-0.85, 0.85]) for (const dd of [-0.75, 0.75]) P.b('loomwood', lu + du, ld + dd, y0, 0.09, 1.75, 0.09);
         for (const dd of [-0.75, 0.75]) P.b('loomwood', lu, ld + dd, y0 + 1.66, 1.8, 0.1, 0.1);
         for (const du of [-0.85, 0.85]) { P.b('loomwood', lu + du, ld, y0 + 1.66, 0.1, 0.1, 1.6); P.b('loomwood', lu + du, ld, y0 + 0.25, 0.08, 0.08, 1.5); }
@@ -1294,8 +1357,9 @@
       const se = edgesOf(DATA.shed).filter(e => e.kind === 'court').sort((a, b) => b.L - a.L)[0];
       const fromHouse = Math.hypot(se.a[0] - DATA.shed[2][0], se.a[1] - DATA.shed[2][1]) < 1;
       const T = u => fromHouse ? u : se.L - u;
-      opening(se, T(3.6), 0.15, 1.15, 2.0, 'rect');
-      (POI.games || (POI.games = [])).push({ id: 'vaca', at: along(se, T(3.6), 0), front: along(se, T(3.6), 1.3) });   // the cow game opens at this door (Explore)
+      // a bare room with a tiled floor (the tiles show through the doorway in a photo from the keep; the rest is not from a photo)
+      { const D = { e: se, t: T(3.6), w: 1.15 }; extrude('stone3', DATA.shed, -0.2, 0.15, false);
+        hollow(DATA.shed, 0.15, Hs.shed, [D], 2.0, 'stone3', 0.5).game('vaca', D); opening(se, D.t, 0.15, 1.15, 2.0, 'rect', 'open'); }
       { const [x, z] = along(se, T(3.6), 0.45); box('stone3', 1.4, 0.15, 0.9, x, 0, z, se.ry); }
       for (const u of [1.0, 2.2]) { const [x, z] = along(se, T(u), 0.4); box('stone3', 0.25, 0.4, 0.4, x, 0, z, se.ry); }   // the bench, clear of the door
       { const [x, z] = along(se, T(1.6), 0.4); box('bench', 1.6, 0.1, 0.45, x, 0.4, z, se.ry); }
@@ -1424,7 +1488,18 @@
         const sEnd = ef.a[1] > ef.b[1] ? 0 : 1;                       // the southern end of the face
         const T = f => (sEnd === 0 ? 1 - f : f) * ef.L;                // f: 0 = north end, 1 = south end
         const ww = 1.1, [x, z] = along(ef, ef.L / 2, ww / 2);
-        box('stone', ef.L, TH, ww, x, 0, z, ef.ry); box('stone3', ef.L, 0.06, ww + 0.08, ...along(ef, ef.L / 2, ww / 2 + 0.04).slice(0, 1), TH, along(ef, ef.L / 2, ww / 2 + 0.04)[1], ef.ry);
+        // the tower itself: two bare rooms, one over the other, behind its two open doorways (their insides are not from a photo)
+        const W2 = 0.7, dLow = { e: ef, t: T(0.74), w: 0.85 }, dUp = { e: ef, t: T(0.62), w: 0.85 }, YL = 2.8, YU = 5.9, YF = TH + 0.06;
+        extrude('stone', DATA.keep, BASE, 0, false); hollow(DATA.keep, 0, YL, [dLow], 1.7, 'stone', W2, 'intstone').game('torre', dLow, 1.6);
+        extrude('stone', DATA.keep, YL, YF, false); hollow(DATA.keep, YF, YU, [dUp], 1.95, 'stone', W2, 'intstone')   // (a stone ceiling: from the courtyard a boarded one looks like a shut door)
+          .game('emisario', dUp, 1.6);
+        extrude('stone', DATA.keep, YU, Hs.east);
+        // the walkway's block, with the passage to the low door through it
+        { const sg = Math.sign(ef.oz * ef.dx - ef.ox * ef.dz), c = sg * (T(0.74) - ef.L / 2), q = new THREE.Shape(), H2 = ef.L / 2; q.moveTo(-H2, 0); q.lineTo(H2, 0); q.lineTo(H2, TH); q.lineTo(-H2, TH); q.lineTo(-H2, 0);
+          q.holes.push(new THREE.Path(archShape(0.85, 1.7).getPoints(14).map(v => new THREE.Vector2(v.x + c, v.y)).reverse()));
+          const [bx, bz] = along(ef, ef.L / 2, 0); add('stone', new THREE.ExtrudeGeometry(q, { depth: ww, bevelEnabled: false }), bx, 0, bz, faceRy(ef));
+          const [fx, fz] = along(ef, T(0.74), ww / 2); box('stone3', 0.85, 0.05, ww, fx, -0.02, fz, ef.ry); }
+        box('stone3', ef.L, 0.06, ww + 0.08, ...along(ef, ef.L / 2, ww / 2 + 0.04).slice(0, 1), TH, along(ef, ef.L / 2, ww / 2 + 0.04)[1], ef.ry);
         { const K = SUNKN, o = ww + 0.08, q = K.at(0, o), V = p => (p[0] - K.c[0]) * (q[0] - K.c[0]) / o + (p[1] - K.c[1]) * (q[1] - K.c[1]) / o, a = [11.0, -8.3], k = (o - V(K.b)) / (V(a) - V(K.b));
           extrude('stone', [K.c, q, [K.b[0] + (a[0] - K.b[0]) * k, K.b[1] + (a[1] - K.b[1]) * k], K.b], BASE, SUNK.Y); }   // solid to the ground at its north end, under the flight there
         // filled out to the curtain at its south end, under the flight that climbs on into the wall (SUNK)
@@ -1451,12 +1526,10 @@
         // a small green-framed window high in the face, under the eaves towards its north end (drone photo from the south)
         framedWindow(ef, T(0.33), Hs.east - 1.6, 0.5, 0.6);
         // upper door from the walkway into the tower: an open, dark doorway with no leaf to be seen (courtyard photo)
-        opening(ef, T(0.62), TH, 0.85, 1.95, 'rect');
-        (POI.games || (POI.games = [])).push({ id: 'emisario', y: TH, at: along(ef, T(0.62), 0), front: along(ef, T(0.62), 0.75) });   // the messenger game opens at this door (Explore)
+        opening(ef, T(0.62), TH + 0.06, 0.85, 1.95, 'rect', 'open');
         // low door at courtyard level in the face of the walkway, a round-headed stone over it, open and dark, no leaf (courtyard photo)
         const fe = Object.assign({}, ef, { a: [ef.a[0] + ef.ox * ww, ef.a[1] + ef.oz * ww] });
-        opening(fe, T(0.74), 0, 0.85, 1.7, 'arch');
-        (POI.games || (POI.games = [])).push({ id: 'torre', at: along(fe, T(0.74), 0), front: along(fe, T(0.74), 1.1) });   // the defend-the-tower game opens at this door (Explore)
+        opening(fe, T(0.74), 0, 0.85, 1.7, 'arch', 'open');
         { const [lx, lz] = along(fe, T(0.4), 0.05); box('dark', 0.42, 0.3, 0.06, lx, 1.2, lz, ef.ry); }    // small box on the wall
         { const [lx, lz] = along(fe, T(0.65), 0.6); box('rail', 0.13, 0.85, 0.13, lx, 0, lz, ef.ry); const [mx, mz] = along(fe, T(0.86), 0.6); box('rail', 0.13, 0.85, 0.13, mx, 0, mz, ef.ry); }
       }
@@ -1537,8 +1610,13 @@
         }
         // on the right, a doorway in the keep's wall: the way on into its ground floor
         const ke = edgesOf(DATA.towerS).find(q => q.a[0] === 0.56 && q.a[1] === 16.1) || edgesOf(DATA.towerS).find(q => q.b[0] === 0.56 && q.b[1] === 16.1);
-        const kt = d => ke.a[0] === 0.56 ? d : ke.L - d, KD = 2.55;
-        { const q = along(ke, kt(KD), 0.4); opening(ke, kt(KD), F(...q) - 0.05, 1.0, 2.15, 'arch'); POI.doorSide = along(ke, kt(KD), 0.55); POI.doorSideMid = along(ke, kt(KD), -0.5); }
+        const kt = d => ke.a[0] === 0.56 ? d : ke.L - d, KD = KEEPWAY.d;
+        { const q = along(ke, kt(KD), 0.4), yo = F(...q) - 0.02, w = 1.0, h = 2.15, A = POI.ki.arch; bore(ke, kt(KD), yo, w, h, 'arch');
+          // the passage through the thickness of the wall, widening from this door to the broad arch inside
+          const N = 14, o = archShape(w, h).getPoints(N), n = archShape(A.w, A.h).getPoints(N), sg = (() => { const a = along(ke, kt(KD) + 1, 0), b = along(ke, kt(KD), 0), c = A.q(1), d = A.q(0); return Math.sign((a[0] - b[0]) * (c[0] - d[0]) + (a[1] - b[1]) * (c[1] - d[1])); })();
+          const Po = v => { const c = along(ke, kt(KD) + v.x, 0.005); return [c[0], yo + v.y, c[1]]; }, Pn = v => { const c = A.q(sg * v.x); return [c[0], A.y + v.y, c[1]]; };
+          for (let i = 0; i < o.length - 1; i++) { const a = Po(o[i]), b = Po(o[i + 1]), c = Pn(n[i]), d = Pn(n[i + 1]); tris(i ? 'intstone' : 'stone3', [a, b, c, b, d, c, a, c, b, b, c, d]); }
+          POI.doorSide = along(ke, kt(KD), 0.55); POI.doorSideMid = along(ke, kt(KD), -0.5); }
         // over it, the wall walk goes on to the keep's upper door on a stone landing, railed on its open sides
         { const [x, z] = along(ke, kt(2.3), 0.72); box('stone2', 1.5, 0.28, 1.5, x, Hs.walk - 0.265, z, ke.ry);
           const rail = (A, B) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), r = Math.atan2(-(B[1] - A[1]), B[0] - A[0]), n = Math.max(1, Math.round(L / 1.3));
@@ -1800,6 +1878,7 @@
 
     // ---------- merge per material, project UVs from world space ----------
     const out = {};
+    carve();
     for (const key in parts) {
       const gs = parts[key];
       let n = 0; gs.forEach(g => (n += g.attributes.position.count));
