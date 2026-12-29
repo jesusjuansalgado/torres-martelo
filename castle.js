@@ -1524,7 +1524,7 @@
       const e = edgesOf(DATA.walls[0]).find(e => e.kind === 'court' && e.L > 10);
       const rise = 0.36, n = Math.round(Hs.walk / rise), run = 0.42, w = 1.0, tStart = e.L - 1.6;
       walkGaps.push([...along(e, tStart - n * run - 0.3, 0), 0.85]);   // opening onto the walk, along the head step and the landing
-      POI.seStair = { bottom: along(e, tStart + 0.7, w / 2), top: along(e, tStart - n * run + 0.1, w / 2), onWall: along(e, tStart - n * run + 0.1, -1.0), wallFar: along(e, 1.2, -1.0), wallNear: along(e, e.L - 0.8, -1.0) };
+      POI.seStair = { bottom: along(e, tStart + 0.4, w * 0.85), top: along(e, tStart - n * run + 0.1, w / 2), onWall: along(e, tStart - n * run + 0.1, -1.0), wallFar: along(e, 1.2, -1.0), wallNear: along(e, e.L - 0.8, -1.0) };
       for (let k = 0; k < n; k++) {
         const [x, z] = along(e, tStart - k * run - run / 2, w / 2);
         // cantilevered granite steps: thick slabs set into the wall, each overlapping the one below, open underneath
@@ -1641,7 +1641,8 @@
         { const K = SUNKN, o = ww + 0.08, q = K.at(0, o), V = p => (p[0] - K.c[0]) * (q[0] - K.c[0]) / o + (p[1] - K.c[1]) * (q[1] - K.c[1]) / o, a = [11.0, -8.3], k = (o - V(K.b)) / (V(a) - V(K.b));
           extrude('stone', [K.c, q, [K.b[0] + (a[0] - K.b[0]) * k, K.b[1] + (a[1] - K.b[1]) * k], K.b], BASE, SUNK.Y); }   // solid to the ground at its north end, under the flight there
         // filled out to the curtain at its south end, under the flight that climbs on into the wall (SUNK)
-        { const o = ww + 0.08; extrude('stone3', [SUNK.c, SUNK.at(0, o), SUNK.onFace(o)], TH - 0.3, SUNK.Y); }
+        { const o = ww + 0.08; extrude('stone3', [SUNK.c, SUNK.at(0, o), SUNK.onFace(o)], TH, SUNK.Y);
+          extrude('stone', [SUNK.c, SUNK.at(0, ww), SUNK.onFace(ww)], BASE, TH, false); }   // solid to the ground: the walkway's front runs on, flush, to the curtain
         // one railing along its outer edge, climbing at both ends with the flights
         const oW = ww - 0.06;
         { const K = SUNKN, yM = TH + (K.U0 - K.uM) / (K.U0 - K.U1) * (Hs.walk - TH), v = (q, y) => new THREE.Vector3(q[0], y, q[1]), A = K.at(K.U0, K.W - 0.05), um = (K.U0 + K.uM) / 2, m = K.at(um, K.W - 0.05);
