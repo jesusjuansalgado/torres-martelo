@@ -1727,14 +1727,16 @@
           for (let x = -4; x < 3; x += st) for (let z = 7.5; z < 16.2; z += st) if (inWay(x + st / 2, z + st / 2)) {
             const q = (a, b) => [a, F(a, b), b], A = q(x, z), B = q(x + st, z), C = q(x, z + st), D = q(x + st, z + st); L.push(A, C, B, B, C, D); }
           tris('cobble', L);
-          const a = Pt(0, -0.05), b = POI.archIn, m = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / m, (b[1] - a[1]) / m], slabs = [[], [], []], bed = [];
-          let nf = 0;
-          const lay = (S, u0, u1, v0, v1, j, up) => { const n = Math.ceil((u1 - u0) / 0.3), q = (u, v) => { const x = a[0] + d[0] * u - d[1] * v, z = a[1] + d[1] * u + d[0] * v; return [x, F(x, z) + up, z]; };   // u: along the way in, v: across it
+          // (photo from the green door) under the vault the floor is all granite; from there a single line of slabs, narrow and unbroken,
+          // runs down the middle of the way to the arch
+          const slabs = [[], [], []], bed = []; let nf = 0;
+          const lay = (S, a, d, u0, u1, v0, v1, j, up) => { const n = Math.ceil((u1 - u0) / 0.3), q = (u, v) => { const x = a[0] + d[0] * u - d[1] * v, z = a[1] + d[1] * u + d[0] * v; return [x, F(x, z) + up, z]; };   // u: along the way in, v: across it
             for (let i = 0; i < n; i++) { const f = u0 + j + (u1 - u0 - 2 * j) * i / n, h = u0 + j + (u1 - u0 - 2 * j) * (i + 1) / n, A = q(f, v0 + j), B = q(f, v1 - j), C = q(h, v1 - j), D = q(h, v0 + j); S.push(A, C, D, A, B, C); } };
-          const flag = (u0, u1, v0, v1) => { lay(slabs[nf++ % 3], u0, u1, v0, v1, 0.014, 0.02); lay(bed, u0, u1, v0, v1, 0, 0.008); };   // three tones by turns, on a bed whose dark shows in the joints
-          let u = 0; const U1 = m - 1.15;
-          for (let k = 0; u < U1 - 0.01; k++) { const l = 0.42 + 0.2 * hash3(k, 3, 7), end = U1 - u - l < 0.3 ? U1 : u + l; flag(u, end, -0.43 - 0.05 * hash3(k, 5, 1), 0.43 + 0.05 * hash3(k, 9, 2)); u = end; }
-          for (const [u0, u1, v0, v1] of [[U1, m - 0.55, -0.85, -0.1], [U1, m - 0.55, -0.1, 0.8], [m - 0.55, m + 0.02, -0.8, 0.25], [m - 0.55, m + 0.02, 0.25, 0.8]]) flag(u0, u1, v0, v1);
+          const flag = (a, d, u0, u1, v0, v1) => { lay(slabs[nf++ % 3], a, d, u0, u1, v0, v1, 0.011, 0.02); lay(bed, a, d, u0, u1, v0, v1, 0, 0.008); };   // three tones by turns, on a bed whose dark shows in the joints
+          const dirOf = (a, b) => { const m = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / m, (b[1] - a[1]) / m, m]; };
+          const p0 = Pt(0, -0.05), p1 = Pt(0, -GD - 0.05), p2 = POI.archIn, dv = dirOf(p0, p1), dw = dirOf(p1, p2);
+          for (const [u0, u1, v0, v1] of [[0, 0.7, -0.92, 0.15], [0, 0.7, 0.15, 0.92], [0.7, 1.35, -0.92, -0.2], [0.7, 1.35, -0.2, 0.92], [1.35, dv[2], -0.92, 0.3], [1.35, dv[2], 0.3, 0.92]]) flag(p0, dv, u0, u1, v0, v1);
+          for (let u = -0.02, k = 0; u < dw[2] - 0.01; k++) { const l = 0.5 + 0.35 * hash3(k, 3, 7), end = dw[2] - u - l < 0.35 ? dw[2] : u + l; flag(p1, dw, u, end, -0.29 - 0.015 * hash3(k, 5, 1), 0.29 + 0.015 * hash3(k, 9, 2)); u = end; }
           for (const S of [...slabs, bed]) for (let i = 0; i < S.length; i += 3) { const [A, B, C] = [S[i], S[i + 1], S[i + 2]]; if ((B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]) < 0) { S[i + 1] = C; S[i + 2] = B; } }
           slabs.forEach((S, i) => tris('losa' + i, S)); tris('losaJ', bed); }
         { const strip = (key, P, w, up) => { const L = []; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25), l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l * w / 2, nz = (b[0] - a[0]) / l * w / 2;
@@ -2046,7 +2048,7 @@
   }
 
   const COLORS = {
-    stone: '#a9a49a', stone2: '#8a857b', stone3: '#b8b2a5', moat: '#8a857b', moatC: '#b8b2a5', cobble: '#8f897c', losa0: '#a9a69e', losa1: '#b5b1a7', losa2: '#9a978f', losaJ: '#3a382f', ground: '#6f8f4a',
+    stone: '#a9a49a', stone2: '#8a857b', stone3: '#b8b2a5', moat: '#8a857b', moatC: '#b8b2a5', cobble: '#8f897c', losa0: '#a9a69e', losa1: '#b5b1a7', losa2: '#9a978f', losaJ: '#1c1a14', ground: '#6f8f4a',
     road: '#55575a', path: '#a89a7c', flags: '#9a958c', footing: '#928b7e', post: '#3b1a12', paving: '#a7a196', wood: '#6b5a44', bench: '#ffffff', deck: '#ffffff', roof: '#b4603f', roof2: '#9c5a45', glassT: '#d6e6ea', dressed: '#cdc6b6', rubble: '#8f897f', lightC: '#ffffff', doorG: '#3e7d6f', doorGi: '#4b8c7d', barro: '#9c4f33', placa: '#ffffff', vista: '#ffffff', rail: '#b39a78', rust: '#7b4a2e', steel: '#3c3f41',
     // interiors
     tile: '#b8673f', intwall: '#dcd8ce', intwallY: '#cbb873', intstone: '#bdb3a2', woodfloor: '#8c6a47', beam: '#4b3b2c', loomwood: '#b0602c',

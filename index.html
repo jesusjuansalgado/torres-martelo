@@ -609,8 +609,9 @@ new THREE.TextureLoader().load('granito_ia.jpg', t0 => {
   const tint = { stone: '#ffffff', stone2: '#c9c4ba', stone3: '#f2ead8', moat: null, moatC: '#e6e0d0', cobble: null, intstone: '#c9bda8' };
   for (const k in tint) if (tint[k] && mats[k]) { mats[k].map = t; mats[k].color.set(tint[k]); if (k === 'intstone') { mats[k].emissiveMap = t; mats[k].emissiveIntensity = 0.18; } mats[k].needsUpdate = true; }
 });
-// weathering, after the photos: granite darkened in big damp blotches, black rain streaks running down from the
-// wall tops and machicolations, a darker greenish band at the foot of the walls and on north faces, and pale lichen
+// weathering, after the photos of the courtyard, the way in and the air: brownish granite under great stains of black patina,
+// rain streaks running down from the wall tops and machicolations, green algae at the foot of the walls, on north faces and in
+// the way in, and clusters of pale lichen
 const WEATHER = `
 float wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -629,20 +630,44 @@ function weather(m, amt, moss = 0) {
     float side = abs(wNrm.y) < 0.6 ? 1.0 : 0.0;                 // walls (not tops)
     vec2 tdir = length(wNrm.xz) > 0.01 ? normalize(vec2(-wNrm.z, wNrm.x)) : vec2(1.0, 0.0);
     vec2 hp = vec2(dot(wPos.xz, tdir), wPos.y);                  // along the face, height
-    float blot = smoothstep(0.42, 0.78, wf(hp * vec2(0.2, 0.3) + wPos.xz * 0.05));
-    float streak = smoothstep(0.5, 0.85, wn(vec2(hp.x * 1.6, hp.y * 0.08 + wh(vec2(floor(hp.x * 1.6), 2.0)) * 5.0)))
-                 * smoothstep(0.35, 0.7, wn(vec2(hp.x * 0.35, 1.0)));
-    float foot = 1.0 - smoothstep(0.0, 2.2, wPos.y + wn(hp * 0.8) * 1.2);   // damp foot of the walls (courtyard and moat)
-    float north = smoothstep(0.2, 0.9, -wNrm.z) * side;
-    float lichen = smoothstep(0.66, 0.74, wf(hp * 4.2 + 11.0) * 0.65 + wf(hp * 0.4 + 3.0) * 0.45) * side;   // white crustose lichen: small spots, in clusters
-    vec3 c = diffuseColor.rgb; float wD = wAmt * 0.5;               // the dirt at half strength: the walls are fairly clean (photos)
+    vec3 c = diffuseColor.rgb, c0 = c; if (side < 0.5) hp = wPos.xz; float north = smoothstep(0.2, 0.9, -wNrm.z) * side;
+    // the way in behind the green door, narrow and out of the sun: everything there is damper, and mossy (photo from the door)
+    float way = smoothstep(0.7, 0.0, max(max(-4.1 - wPos.x, wPos.x - 1.4), max(9.2 - wPos.z, wPos.z - 16.0))) * (1.0 - smoothstep(4.6, 6.1, wPos.y))
+      * smoothstep(-0.62, -0.74, (wPos.x - wPos.z + 8.67) * 0.7071) * smoothstep(-0.12, -0.3, wPos.z - 16.1 - (wPos.x - 0.56) * 0.163);   // not on the courtyard's face of the arch, nor outside
     // stone to stone and patch to patch the granite is lighter or darker: a noise along the face that never repeats,
     // so the texture's tiling does not show as a pattern from afar (the picture itself is evened out)
-    c *= 0.84 + 0.32 * wf(hp * vec2(2.3, 3.7) + wPos.xz * 0.19 + 31.0);
-    c *= 1.0 - wD * (0.38 * blot + 0.45 * streak * side + 0.2 * north);
-    c = mix(c, c * vec3(0.72, 0.6, 0.52), wD * foot * side);                 // reddish-brown stained foot
-    c = mix(c, c * vec3(0.62, 0.68, 0.55), wD * 0.5 * north * blot);
-    c = mix(c, vec3(0.86, 0.86, 0.82) * (0.8 + 0.2 * wn(hp * 9.0)), wAmt * 0.6 * lichen * (1.0 - 0.6 * foot));
+    float tone = wf(hp * vec2(2.3, 3.7) + wPos.xz * 0.19 + 31.0), fine = wf(hp * 7.0 + 5.0), grit = wn(hp * 38.0);
+    if (wMoss < 0.5) {                                           // the castle's own walls (the moat's have theirs below)
+      // the granite of these walls is a brownish grey, not white
+      c *= mix(vec3(0.42, 0.39, 0.34), vec3(0.74, 0.70, 0.63), smoothstep(0.2, 0.8, tone));
+      // how high this wall is carried: the rain runs down from there
+      float top = wPos.x > -0.2 && wPos.x < 7.6 && wPos.z > 10.9 ? 8.9 : wPos.x > 12.8 && wPos.z < 3.2 ? 8.6 : 5.7, dn = max(top - wPos.y, 0.0);
+      // black patina: great soft-edged stains, frayed at every scale, heavier towards the top and on the faces that see less sun
+      float big = wf(hp * vec2(0.26, 0.2) + wPos.xz * 0.05) * 0.62 + wf(hp * vec2(1.1, 0.7) + 9.0) * 0.26 + fine * 0.14;
+      float damp = smoothstep(0.44, 0.66, big + 0.10 * exp(-dn * 0.8) + 0.05 * north);
+      // rain streaks, each of its own width and length, blackest just under the corbels and the copings
+      float sx = hp.x * 2.3 + 0.35 * wn(hp * vec2(0.6, 0.5)), len = 0.8 + 3.6 * wn(vec2(sx * 0.55, 4.0));
+      float streak = smoothstep(0.42, 0.75, wn(vec2(sx, 1.7)) * 0.7 + wn(vec2(sx * 3.1, hp.y * 0.12)) * 0.3) * (1.0 - smoothstep(len * 0.35, len, dn)) * side;
+      float foot = (1.0 - smoothstep(0.1, 1.7, wPos.y + wn(hp * vec2(0.8, 0.4)) * 1.1)) * side;   // damp rising from the ground
+      float dark = 1.0 - (1.0 - 0.52 * damp * (0.75 + 0.5 * fine)) * (1.0 - 0.55 * streak) * (1.0 - 0.34 * foot);
+      c = mix(c, c * vec3(0.30, 0.275, 0.25), clamp(dark * mix(0.62, 1.0, side), 0.0, 1.0) * min(1.0, wAmt * 1.15));
+      // pale crusts of lichen, in clusters: small ragged spots that leave the joints showing, most on the drier, sunnier stone
+      float clu = smoothstep(0.42, 0.7, wf(hp * 0.45 + 3.0) * 0.8 + 0.2 * wn(hp * 1.7)), spot = wf(hp * 5.2 + 11.0) * 0.55 + wn(hp * 13.0) * 0.27 + grit * 0.18;
+      float lichen = smoothstep(0.60, 0.74, spot + 0.15 * clu - 0.05 * north) * (0.35 + 0.65 * clu) * (1.0 - 0.75 * foot);
+      float lum = dot(c, vec3(0.33));
+      c = mix(c, vec3(0.60, 0.585, 0.53) * (0.70 + 0.45 * grit) * clamp(dot(c0, vec3(0.33)) * 1.9, 0.25, 1.15), lichen * smoothstep(0.02, 0.10, lum) * mix(0.35, 0.72, side) * wAmt);
+      // green algae: at the foot, on the north faces, and all over the shaded way in behind the green door
+      float alg = smoothstep(0.46, 0.68, wf(hp * vec2(0.9, 0.7) + 21.0) * 0.7 + fine * 0.3 + 0.12 * foot + 0.10 * north + 0.10 * way) * max(max(0.9 * foot, 0.45 * north), max(0.85 * way, 0.2));
+      c = mix(c, c * vec3(0.76, 0.86, 0.52) + vec3(0.003, 0.007, 0.0), alg * 0.75 * wAmt);
+      c *= 0.90 + 0.2 * grit;
+    } else {
+      float blot = smoothstep(0.42, 0.78, wf(hp * vec2(0.2, 0.3) + wPos.xz * 0.05));
+      float foot = 1.0 - smoothstep(0.0, 2.2, wPos.y + wn(hp * 0.8) * 1.2), wD = wAmt * 0.5;
+      float lichen = smoothstep(0.66, 0.74, wf(hp * 4.2 + 11.0) * 0.65 + wf(hp * 0.4 + 3.0) * 0.45) * side;
+      c *= (0.84 + 0.32 * tone) * (1.0 - wD * (0.38 * blot + 0.2 * north));
+      c = mix(c, c * vec3(0.72, 0.6, 0.52), wD * foot * side);                 // reddish-brown stained foot
+      c = mix(c, vec3(0.86, 0.86, 0.82) * (0.8 + 0.2 * wn(hp * 9.0)), wAmt * 0.6 * lichen * (1.0 - 0.6 * foot));
+    }
     // moss (moat wall, photos): soft green cushions in patches, most on the top and the upper part of the faces
     float mz = wf(wPos.xz * 0.32 + vec2(wPos.y * 0.5, 0.0) + 4.0) * 0.7 + wf(wPos.xz * 1.9 + wPos.y * 1.3) * 0.4;
     // the cushions themselves from the picture, laid on the face (or on the top) at their real size; their own light and
@@ -650,15 +675,16 @@ function weather(m, amt, moss = 0) {
     vec3 mt = pow(texture2D(mossMap, (abs(wNrm.y) > 0.6 ? wPos.xz : hp) * 1.4).rgb, vec3(2.2));
     float ml = dot(mt, vec3(0.3, 0.55, 0.15));
     float joint = 1.0 - smoothstep(0.02, 0.12, dot(c, vec3(0.33)));   // the dark joints between the stones take it first
-    float moss = smoothstep(0.6, 0.7, mz + 0.12 * smoothstep(0.3, 0.9, wNrm.y) + 0.06 * north + (sqrt(ml) - 0.5) * 0.3 + joint * 0.12);
+    float moss = smoothstep(0.6, 0.7, mix(mz, wf(hp * vec2(0.8, 0.95) + 13.0) * 0.62 + wf(hp * 3.3) * 0.40 - 0.075 + 0.03 * smoothstep(1.0, 4.0, wPos.y), way * (1.0 - wMoss)) + 0.12 * smoothstep(0.3, 0.9, wNrm.y) + 0.06 * north + (sqrt(ml) - 0.5) * 0.3 + joint * 0.12);
     moss *= smoothstep(0.12, 0.35, ml + joint * 0.25);                      // gaps between the cushions, the stone showing through
     vec3 mc = mt * vec3(0.42, 0.62, 0.22);                               // a deep, damp green
-    c = mix(c, mc, wMoss * moss * 0.95);
+    mc = mix(mc, mt * vec3(0.40, 0.45, 0.17), way * (1.0 - wMoss));   // (yellower in the way in)
+    c = mix(c, mc, max(wMoss, way * side * smoothstep(0.1, 1.0, wPos.y + 0.9) * 0.85) * moss * 0.95);
     diffuseColor.rgb = c;
   }`);
   };
 }
-weather(mats.stone, 1.0); weather(mats.stone2, 0.8); weather(mats.stone3, 0.55); weather(mats.moat, 0.8, 1); weather(mats.moatC, 0.55, 1);
+weather(mats.stone, 1.0); weather(mats.stone2, 0.9); weather(mats.stone3, 0.75); weather(mats.dressed, 0.8); weather(mats.moat, 0.8, 1); weather(mats.moatC, 0.55, 1);
 // roof tiles, leaves, bark and the rooms' floors and walls: AI-generated textures (ChatGPT, shared as CC0), made to
 // tile without joins and repeated inside each image so that a tile or a leaf comes out its real size. The roof tiles
 // each get a tone of their own, and the blotches of the old photo of these roofs, so they are not all alike
@@ -692,7 +718,7 @@ float cn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     diffuseColor.rgb *= mix(vec3(0.62, 0.62, 0.58), vec3(1.22, 1.19, 1.12), smoothstep(0.25, 0.75, a)); }`);
 };
 new THREE.TextureLoader().load('cantos_n.jpg', n => { n.wrapS = n.wrapT = THREE.RepeatWrapping; n.repeat.set(4 / 3, 4 / 3); n.anisotropy = 8; mats.cobble.normalMap = n; mats.cobble.normalScale.set(0.9, 0.9); mats.cobble.needsUpdate = true; });
-photoTex('labrado_ia.jpg', [7, 7], t => ['#e2ded4', '#f3eee2', '#cbc8c0'].forEach((c, i) => { const m = mats['losa' + i]; m.map = t; m.color.set(c); m.needsUpdate = true; }));   // the broad slabs of the way in
+photoTex('labrado_ia.jpg', [7, 7], t => ['#b3aea2', '#c2bcae', '#a19c92'].forEach((c, i) => { const m = mats['losa' + i]; m.map = t; m.color.set(c); m.needsUpdate = true; }));   // the broad slabs of the way in
 // rubble masonry round the postern: cut from a CC BY-SA 4.0 photo of the courtyard (Wolffoxylady, Wikimedia Commons)
 photoTex('empedrado_cc.jpg', [1.3, 1.3], t => {
   mats.rubble.map = t; mats.rubble.color.set('#b4ada3'); mats.rubble.needsUpdate = true;   // rubble masonry round the postern
