@@ -660,7 +660,8 @@ new THREE.TextureLoader().load('chapa_n.jpg', n => { n.wrapS = n.wrapT = THREE.R
 // the earth paths outside the walls: AI-generated texture (ChatGPT, shared as CC0), packed earth with gravel and a little
 // moss, about 2.5 m per image
 // the earth paths: bare earth with grit, pebbles and tufts of grass (AI-generated, ChatGPT, CC0), about 2.5 m per image
-photoTex('tierra_ia.jpg', [1.6, 1.6], t => { mats.path.map = t; mats.path.color.set('#ffffff'); mats.path.needsUpdate = true; });
+photoTex('tierra_ia.jpg', [1.6, 1.6], t => { mats.path.map = t; mats.path.color.set('#ffffff'); mats.path.needsUpdate = true;
+  mats.earth.map = t; mats.earth.color.set('#342f2b'); mats.earth.needsUpdate = true; });   // and, darker, the damp earth inside the stone kist in the courtyard
 // the green doors, shutters and window frames: painted boards, grain upright, knots and worn patches (AI-generated, ChatGPT,
 // CC0); kept grey here so that each keeps its own green from the photos, about 1 m per image
 photoTex('verde_ia.jpg', [4, 4], t => { for (const k of ['green', 'doorG', 'doorGi']) if (mats[k]) { const m = mats[k]; m.map = t; m.color.multiplyScalar(1.45); if (m.emissiveMap === null && k === 'doorGi') m.emissiveMap = t; m.needsUpdate = true; } });

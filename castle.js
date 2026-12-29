@@ -1603,7 +1603,7 @@
       slab([x0, z0 + h], [x1, z0 + h], 0.6, T, 1); slab([x0, z1 - h], [x1, z1 - h], 0.66, T, 3);
       slab([x1 - h, z0 + T - 0.04], [x1 - h, z1 - T + 0.04], 0.62, T, 2); slab([x0 + h, z0 + T - 0.04], [x0 + h, z1 - T + 0.04], 0.64, T, 4);
       extrude('earth', [[x0 + h, z0 + h], [x1 - h, z0 + h], [x1 - h, z1 - h], [x0 + h, z1 - h]], 0, 0.03);
-      box('rust', 0.13, 0.92, 0.1, 7.25, 0, -1.5, 0.35); add('plate', new THREE.BoxGeometry(0.2, 0.02, 0.24), 7.25, 0.95, -1.5, 0.35, 0.6);
+      box('post', 0.13, 0.92, 0.1, 7.25, 0, -1.5, 0.35); add('plate', new THREE.BoxGeometry(0.2, 0.02, 0.24), 7.25, 0.95, -1.5, 0.35, 0.6);
     }
     function ribbonFlat(key, pts, w, y) {
       const out = [];
@@ -1831,7 +1831,7 @@
 
   const COLORS = {
     stone: '#a9a49a', stone2: '#8a857b', stone3: '#b8b2a5', moat: '#8a857b', moatC: '#b8b2a5', cobble: '#8f897c', ground: '#6f8f4a',
-    road: '#55575a', path: '#a89a7c', flags: '#9a958c', footing: '#928b7e', paving: '#a7a196', wood: '#6b5a44', bench: '#ffffff', deck: '#ffffff', roof: '#b4603f', roof2: '#9c5a45', glassT: '#d6e6ea', dressed: '#cdc6b6', rubble: '#8f897f', lightC: '#ffffff', doorG: '#3e7d6f', doorGi: '#4b8c7d', camino: '#f3c40f', caminoB: '#03176e', vista: '#ffffff', rail: '#b39a78', rust: '#7b4a2e', steel: '#3c3f41',
+    road: '#55575a', path: '#a89a7c', flags: '#9a958c', footing: '#928b7e', post: '#3b1a12', paving: '#a7a196', wood: '#6b5a44', bench: '#ffffff', deck: '#ffffff', roof: '#b4603f', roof2: '#9c5a45', glassT: '#d6e6ea', dressed: '#cdc6b6', rubble: '#8f897f', lightC: '#ffffff', doorG: '#3e7d6f', doorGi: '#4b8c7d', camino: '#f3c40f', caminoB: '#03176e', vista: '#ffffff', rail: '#b39a78', rust: '#7b4a2e', steel: '#3c3f41',
     // interiors
     tile: '#b8673f', intwall: '#dcd8ce', intwallY: '#cbb873', intstone: '#bdb3a2', woodfloor: '#8c6a47', beam: '#4b3b2c', loomwood: '#b0602c',
     thread: '#ece6da', clay: '#7c3a1b', panelY: '#e3c42a', scarfR: '#b4223a', scarfP: '#d65a9c', scarfV: '#6c2c70', scarfK: '#26262a',
