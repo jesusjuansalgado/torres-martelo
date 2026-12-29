@@ -297,8 +297,10 @@
         if (inside(x, z, DATA.moat)) best.d = -best.d;
         return best;
       };
+      const bx = [0, 1].map(k => [Math.min(...DATA.moat.map(p => p[k])) - 6, Math.max(...DATA.moat.map(p => p[k])) + 6]);
       const h = (x, z) => {
-        const g = groundL(x, z), n = near(x, z);
+        const g = groundL(x, z); if (x < bx[0][0] || x > bx[0][1] || z < bx[1][0] || z > bx[1][1]) return g;   // (well clear of the moat: nothing to work out)
+        const n = near(x, z);
         if (n.d > 6) return g;
         const L = level(n.e, n.t);
         if (n.d < -IN) return Math.max(g, L);                                   // inside the ring the ground never falls below the terrace
@@ -1409,19 +1411,20 @@
       // ground-floor door raised on three broad steps
       const uD = 1.5;
       for (let k = 0; k < 3; k++) { const [x, z] = at(2.0, (1.7 - k * 0.45) / 2); box('stone2', 3.0 - k * 0.5, (k + 1) * 0.15, 1.7 - k * 0.45, x, 0, z, e.ry); }
-      // (courtyard photo) closed by two green leaves, each glazed in small panes, two across and five up; both stand open inwards
+      // (courtyard photo) closed by two green leaves, each glazed in small panes, two across and five up; both stand wide open, folded back flat against
+      // the facade, so that they leave the way in and the foot of the stair clear
       const WD = 1.05;
       bore(e, T(uD), 0.45, WD, 1.9, 'rect');
-      for (const [sd, open] of [[-1, 1.15], [1, 1.35]]) {
-        const LW = WD / 2 - 0.03, HL = 1.82, Y = 0.47, ca = Math.cos(open), sa = Math.sin(open), pt = q => at(uD + sd * (WD / 2 - 0.03 - q * ca), -0.2 - q * sa);
+      for (const sd of [-1, 1]) {
+        const LW = WD / 2 - 0.01, HL = 1.86, Y = 0.47, pt = q => at(uD + sd * (WD / 2 + 0.01 + q), 0.075);
         const [p, q] = [pt(0), pt(LW)], ry = Math.atan2(-(q[1] - p[1]), q[0] - p[0]), [mx, mz] = pt(LW / 2);
         for (const [u, w, d] of [[0.035, 0.07, 0.05], [LW - 0.035, 0.07, 0.05], [LW / 2, 0.025, 0.035]]) { const [x, z] = pt(u); box('green', w, HL, d, x, Y, z, ry); }
         box('green', LW, 0.12, 0.05, mx, Y, mz, ry); box('green', LW, 0.07, 0.05, mx, Y + HL - 0.07, mz, ry);
         for (const k of [1, 2, 3, 4]) box('green', LW, 0.025, 0.035, mx, Y + 0.12 + (HL - 0.19) * k / 5 - 0.012, mz, ry);
         box('glassT', LW - 0.12, HL - 0.18, 0.008, mx, Y + 0.11, mz, ry);
-        const [jx, jz] = at(uD + sd * (WD / 2 - 0.015), -0.2); box('green', 0.03, 1.88, 0.07, jx, 0.46, jz, e.ry);   // the frame they hang on
+        const [jx, jz] = at(uD + sd * (WD / 2 - 0.015), -0.04); box('green', 0.03, 1.88, 0.07, jx, 0.46, jz, e.ry);   // the frame they hang on
       }
-      { const [x, z] = at(uD, -0.2); box('green', WD, 0.04, 0.07, x, 2.3, z, e.ry); }
+      { const [x, z] = at(uD, -0.04); box('green', WD, 0.04, 0.07, x, 2.3, z, e.ry); }
       // the flight
       for (let k = 0; k < n; k++) { const [x, z] = at(u0 + (k + 0.5) * run, w / 2 + 0.02); box('stone2', run + 0.02, (k + 1) * rise, w, x, 0, z, e.ry); }   // solid, built up from the ground
       { // sloping side wall under the flight's outer edge

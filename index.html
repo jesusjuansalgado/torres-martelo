@@ -378,8 +378,9 @@ a{color:var(--acc)}
 <script>
 {
 const cv = document.getElementById('c');
+let prCap = 2;                                     // lowered on its own where the machine cannot keep up (easePace)
 const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, prCap, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
@@ -612,16 +613,32 @@ new THREE.TextureLoader().load('granito_ia.jpg', t0 => {
 // weathering, after the photos of the courtyard, the way in and the air: brownish granite under great stains of black patina,
 // rain streaks running down from the wall tops and machicolations, green algae at the foot of the walls, on north faces and in
 // the way in, and clusters of pale lichen
+// Its noise is worked out once, here, into a small seamless picture that the shader looks up (32 cells across; green: smooth noise;
+// red, blue and alpha: three different ones of three octaves each, so that one look gives several). Working it out for every pixel of every wall was heavy on slower machines
+const NOISE = (() => {
+  const N = 512, C = 32, px = new Uint8Array(N * N * 4), rnd = new Float32Array(128 * 128);
+  let q = 12345; for (let i = 0; i < rnd.length; i++) { q = (q * 1103515245 + 12345) & 0x7fffffff; rnd[i] = q / 0x7fffffff; }
+  const layer = (cells, ox, oy) => {   // value noise with a period of `cells`
+    const o = new Float32Array(N * N), st = cells / N, sm = f => f * f * (3 - 2 * f), at = (x, y) => rnd[((y + oy) % cells + cells) % cells * 128 + ((x + ox) % cells + cells) % cells];
+    for (let j = 0; j < N; j++) { const y = j * st, yi = Math.floor(y), v = sm(y - yi);
+      for (let i = 0; i < N; i++) { const x = i * st, xi = Math.floor(x), u = sm(x - xi);
+        o[j * N + i] = (at(xi, yi) * (1 - u) + at(xi + 1, yi) * u) * (1 - v) + (at(xi, yi + 1) * (1 - u) + at(xi + 1, yi + 1) * u) * v; } }
+    return o; };
+  const oct = (x, y) => { const a = layer(C, x, y), b = layer(C * 2, x + 7, y + 7), c = layer(C * 4, x + 2, y + 2); return a.map((v, i) => 0.5 * v + 0.3 * b[i] + 0.2 * c[i]); };
+  [oct(0, 0), layer(C, 11, 5), oct(37, 51), oct(71, 23)].forEach((o, k) => { for (let i = 0; i < N * N; i++) px[i * 4 + k] = 255 * o[i]; });
+  const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapNearestFilter; t.generateMipmaps = true; t.needsUpdate = true;
+  return t;
+})();
 const WEATHER = `
-float wh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float wn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(wh(i), wh(i + vec2(1, 0)), f.x), mix(wh(i + vec2(0, 1)), wh(i + vec2(1, 1)), f.x), f.y); }
-float wf(vec2 p){ return 0.5 * wn(p) + 0.3 * wn(p * 2.1 + 7.3) + 0.2 * wn(p * 4.3 + 1.7); }`;
+uniform sampler2D wNoise;
+vec4 wt(vec2 p){ return texture2D(wNoise, p * 0.03125, -1.0); }
+float wn(vec2 p){ return texture2D(wNoise, p * 0.03125, -1.0).g; }
+float wf(vec2 p){ return texture2D(wNoise, p * 0.03125, -1.0).r; }`;
 // the moss on the moat walls: a picture of moss cushions (AI-generated, ChatGPT, CC0), about 0.7 m per image
 const MOSS = new THREE.TextureLoader().load('musgo_ia.jpg'); MOSS.wrapS = MOSS.wrapT = THREE.RepeatWrapping; MOSS.anisotropy = 4;
 function weather(m, amt, moss = 0) {
   m.onBeforeCompile = sh => {
-    sh.uniforms.wAmt = { value: amt }; sh.uniforms.wMoss = { value: moss }; sh.uniforms.mossMap = { value: MOSS };
+    sh.uniforms.wAmt = { value: amt }; sh.uniforms.wMoss = { value: moss }; sh.uniforms.mossMap = { value: MOSS }; sh.uniforms.wNoise = { value: NOISE };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wPos; varying vec3 wNrm;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nwPos = (modelMatrix * vec4(transformed, 1.0)).xyz; wNrm = normalize(mat3(modelMatrix) * objectNormal);');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 wPos; varying vec3 wNrm; uniform float wAmt; uniform float wMoss; uniform sampler2D mossMap;' + WEATHER)
@@ -636,30 +653,33 @@ function weather(m, amt, moss = 0) {
       * smoothstep(-0.62, -0.74, (wPos.x - wPos.z + 8.67) * 0.7071) * smoothstep(-0.12, -0.3, wPos.z - 16.1 - (wPos.x - 0.56) * 0.163);   // not on the courtyard's face of the arch, nor outside
     // stone to stone and patch to patch the granite is lighter or darker: a noise along the face that never repeats,
     // so the texture's tiling does not show as a pattern from afar (the picture itself is evened out)
-    float tone = wf(hp * vec2(2.3, 3.7) + wPos.xz * 0.19 + 31.0), fine = wf(hp * 7.0 + 5.0), grit = wn(hp * 38.0);
+    vec4 nT = wt(hp * vec2(2.3, 3.7) + wPos.xz * 0.19 + 31.0); float tone = nT.r, mz;
     if (wMoss < 0.5) {                                           // the castle's own walls (the moat's have theirs below)
+      vec4 nL = wt(hp * vec2(0.26, 0.2) + wPos.xz * 0.05), nK = wt(hp * 0.45 + 3.0), nM = wt(hp * vec2(1.0, 0.8) + 9.0), nF = wt(hp * 6.0 + 5.0), nG = wt(hp * 26.0);
+      float fine = nF.r, grit = nG.g;
       // the granite of these walls is a brownish grey, not white
       c *= mix(vec3(0.42, 0.39, 0.34), vec3(0.74, 0.70, 0.63), smoothstep(0.2, 0.8, tone));
       // how high this wall is carried: the rain runs down from there
       float top = wPos.x > -0.2 && wPos.x < 7.6 && wPos.z > 10.9 ? 8.9 : wPos.x > 12.8 && wPos.z < 3.2 ? 8.6 : 5.7, dn = max(top - wPos.y, 0.0);
       // black patina: great soft-edged stains, frayed at every scale, heavier towards the top and on the faces that see less sun
-      float big = wf(hp * vec2(0.26, 0.2) + wPos.xz * 0.05) * 0.62 + wf(hp * vec2(1.1, 0.7) + 9.0) * 0.26 + fine * 0.14;
+      float big = nL.r * 0.62 + nM.r * 0.26 + fine * 0.14;
       float damp = smoothstep(0.44, 0.66, big + 0.10 * exp(-dn * 0.8) + 0.05 * north);
       // rain streaks, each of its own width and length, blackest just under the corbels and the copings
-      float sx = hp.x * 2.3 + 0.35 * wn(hp * vec2(0.6, 0.5)), len = 0.8 + 3.6 * wn(vec2(sx * 0.55, 4.0));
+      float sx = hp.x * 2.3 + 0.35 * nK.g, len = 0.8 + 3.6 * nM.g;
       float streak = smoothstep(0.42, 0.75, wn(vec2(sx, 1.7)) * 0.7 + wn(vec2(sx * 3.1, hp.y * 0.12)) * 0.3) * (1.0 - smoothstep(len * 0.35, len, dn)) * side;
-      float foot = (1.0 - smoothstep(0.1, 1.7, wPos.y + wn(hp * vec2(0.8, 0.4)) * 1.1)) * side;   // damp rising from the ground
+      float foot = (1.0 - smoothstep(0.1, 1.7, wPos.y + nM.g * 1.1)) * side;   // damp rising from the ground
       float dark = 1.0 - (1.0 - 0.52 * damp * (0.75 + 0.5 * fine)) * (1.0 - 0.55 * streak) * (1.0 - 0.34 * foot);
       c = mix(c, c * vec3(0.30, 0.275, 0.25), clamp(dark * mix(0.62, 1.0, side), 0.0, 1.0) * min(1.0, wAmt * 1.15));
       // pale crusts of lichen, in clusters: small ragged spots that leave the joints showing, most on the drier, sunnier stone
-      float clu = smoothstep(0.42, 0.7, wf(hp * 0.45 + 3.0) * 0.8 + 0.2 * wn(hp * 1.7)), spot = wf(hp * 5.2 + 11.0) * 0.55 + wn(hp * 13.0) * 0.27 + grit * 0.18;
+      float clu = smoothstep(0.42, 0.7, nK.b * 0.8 + 0.2 * nT.g), spot = nF.b * 0.62 + nF.g * 0.14 + nG.r * 0.24;
       float lichen = smoothstep(0.60, 0.74, spot + 0.15 * clu - 0.05 * north) * (0.35 + 0.65 * clu) * (1.0 - 0.75 * foot);
       float lum = dot(c, vec3(0.33));
       c = mix(c, vec3(0.60, 0.585, 0.53) * (0.70 + 0.45 * grit) * clamp(dot(c0, vec3(0.33)) * 1.9, 0.25, 1.15), lichen * smoothstep(0.02, 0.10, lum) * mix(0.35, 0.72, side) * wAmt);
       // green algae: at the foot, on the north faces, and all over the shaded way in behind the green door
-      float alg = smoothstep(0.46, 0.68, wf(hp * vec2(0.9, 0.7) + 21.0) * 0.7 + fine * 0.3 + 0.12 * foot + 0.10 * north + 0.10 * way) * max(max(0.9 * foot, 0.45 * north), max(0.85 * way, 0.2));
+      float alg = smoothstep(0.46, 0.68, nM.b * 0.7 + fine * 0.3 + 0.12 * foot + 0.10 * north + 0.10 * way) * max(max(0.9 * foot, 0.45 * north), max(0.85 * way, 0.2));
       c = mix(c, c * vec3(0.76, 0.86, 0.52) + vec3(0.003, 0.007, 0.0), alg * 0.75 * wAmt);
       c *= 0.90 + 0.2 * grit;
+      mz = nM.a * 0.62 + nT.a * 0.40 - 0.075 + 0.03 * smoothstep(1.0, 4.0, wPos.y);   // (moss, only in the way in)
     } else {
       float blot = smoothstep(0.42, 0.78, wf(hp * vec2(0.2, 0.3) + wPos.xz * 0.05));
       float foot = 1.0 - smoothstep(0.0, 2.2, wPos.y + wn(hp * 0.8) * 1.2), wD = wAmt * 0.5;
@@ -667,15 +687,15 @@ function weather(m, amt, moss = 0) {
       c *= (0.84 + 0.32 * tone) * (1.0 - wD * (0.38 * blot + 0.2 * north));
       c = mix(c, c * vec3(0.72, 0.6, 0.52), wD * foot * side);                 // reddish-brown stained foot
       c = mix(c, vec3(0.86, 0.86, 0.82) * (0.8 + 0.2 * wn(hp * 9.0)), wAmt * 0.6 * lichen * (1.0 - 0.6 * foot));
+      mz = wf(wPos.xz * 0.32 + vec2(wPos.y * 0.5, 0.0) + 4.0) * 0.7 + wf(wPos.xz * 1.9 + wPos.y * 1.3) * 0.4;
     }
     // moss (moat wall, photos): soft green cushions in patches, most on the top and the upper part of the faces
-    float mz = wf(wPos.xz * 0.32 + vec2(wPos.y * 0.5, 0.0) + 4.0) * 0.7 + wf(wPos.xz * 1.9 + wPos.y * 1.3) * 0.4;
     // the cushions themselves from the picture, laid on the face (or on the top) at their real size; their own light and
     // dark breaks up the edge of each patch, so it frays into tufts instead of ending in a smooth line
     vec3 mt = pow(texture2D(mossMap, (abs(wNrm.y) > 0.6 ? wPos.xz : hp) * 1.4).rgb, vec3(2.2));
     float ml = dot(mt, vec3(0.3, 0.55, 0.15));
     float joint = 1.0 - smoothstep(0.02, 0.12, dot(c, vec3(0.33)));   // the dark joints between the stones take it first
-    float moss = smoothstep(0.6, 0.7, mix(mz, wf(hp * vec2(0.8, 0.95) + 13.0) * 0.62 + wf(hp * 3.3) * 0.40 - 0.075 + 0.03 * smoothstep(1.0, 4.0, wPos.y), way * (1.0 - wMoss)) + 0.12 * smoothstep(0.3, 0.9, wNrm.y) + 0.06 * north + (sqrt(ml) - 0.5) * 0.3 + joint * 0.12);
+    float moss = smoothstep(0.6, 0.7, mz + 0.12 * smoothstep(0.3, 0.9, wNrm.y) + 0.06 * north + (sqrt(ml) - 0.5) * 0.3 + joint * 0.12);
     moss *= smoothstep(0.12, 0.35, ml + joint * 0.25);                      // gaps between the cushions, the stone showing through
     vec3 mc = mt * vec3(0.42, 0.62, 0.22);                               // a deep, damp green
     mc = mix(mc, mt * vec3(0.40, 0.45, 0.17), way * (1.0 - wMoss));   // (yellower in the way in)
@@ -1246,7 +1266,7 @@ async function startWalk() {
   stopSpeech(); panel.hidden = true; anim = null; ctl.autoRotate = false; spin.setAttribute('aria-pressed', 'false');
   Object.assign(saved, { p: cam.position.clone(), t: ctl.target.clone(), fov: cam.fov, near: cam.near });
   ctl.enabled = false; cam.fov = 66; cam.near = 0.1; cam.updateProjectionMatrix();
-  if (innerWidth < 700) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+  if (innerWidth < 700) renderer.setPixelRatio(Math.min(devicePixelRatio, prCap, 1.25));
   const p0 = sample(0), p1 = sample(12);
   cam.position.set(p0[0], p0[1] + EYE, p0[2]); cam.lookAt(p1[0], p1[1] + EYE - 0.07, p1[2]);
   walk = { s: 0, next: 0, dwell: 0, dist: 0, side: 1, paused: false, narr: walk ? walk.narr : true, base: cam.quaternion.clone(), yaw: 0, pitch: 0, drag: null, last: performance.now(), done: false };
@@ -1263,7 +1283,7 @@ function endWalk() {
   if (synth) synth.cancel();
   if (aud) { aud.birdsG.gain.setTargetAtTime(0, ac.currentTime, 0.4); aud.windG.gain.setTargetAtTime(0, ac.currentTime, 0.4); }
   walk = null; stage.classList.remove('walking'); hud.hidden = true; fade.style.opacity = 0;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); size();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, prCap, 2)); size();
   cam.fov = saved.fov; cam.near = saved.near; cam.updateProjectionMatrix();
   cam.position.copy(saved.p); ctl.target.copy(saved.t); ctl.enabled = true;
   document.getElementById('walk').focus();
@@ -1691,7 +1711,7 @@ async function startFree() {
   stopSpeech(); panel.hidden = true; anim = null; ctl.autoRotate = false; spin.setAttribute('aria-pressed', 'false');
   Object.assign(saved, { p: cam.position.clone(), t: ctl.target.clone(), fov: cam.fov, near: cam.near });
   ctl.enabled = false; cam.fov = 66; cam.near = 0.1; cam.updateProjectionMatrix();
-  if (innerWidth < 700) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+  if (innerWidth < 700) renderer.setPixelRatio(Math.min(devicePixelRatio, prCap, 1.25));
   const p0 = route.pts[0], p1 = route.pts[12];
   free = { x: p0[0], y: p0[1], z: p0[2], eye: p0[1] + EYE, vy: 0, yaw: Math.atan2(-(p1[0] - p0[0]), -(p1[2] - p0[2])), pitch: 0, dist: 0, side: 1,
     last: performance.now(), drag: null, joy: null, jv: [0, 0], cool: null, busy: false, P: portals(), fallFrom: null, hurt: 0, stun: 0, bal: false };
@@ -1724,7 +1744,7 @@ function endFree(fromBack) {
   if (joyStick) joyStick.release(); joy.hidden = true; fX.hidden = true; stage.classList.remove('ftouch');
   free = null; keys.clear(); stage.classList.remove('walking'); fhud.hidden = true; fade.style.opacity = 0;
   if (marks) marks.grp.visible = false; hint(''); fHurt.style.opacity = 0; document.getElementById('fJump').hidden = true;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); size();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, prCap, 2)); size();
   cam.fov = saved.fov; cam.near = saved.near; cam.updateProjectionMatrix();
   cam.position.copy(saved.p); ctl.target.copy(saved.t); ctl.enabled = true;
   document.getElementById('free').focus();
@@ -2302,7 +2322,7 @@ async function vrOnOff(quiet) {
   if (free) { free.jv = [0, 0]; free.drag = null; }
   if (joyStick) joyStick.release();
   stage.classList.add('vr'); vrUi.hidden = false; vrUi.classList.remove('go'); vrWake(true);
-  cam.fov = 80; cam.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25)); size(); vrPlace();
+  cam.fov = 80; cam.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(devicePixelRatio, prCap, 1.25)); size(); vrPlace();
   try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); p && p.catch && p.catch(() => {}); } catch (e) {}
   const t = VR_TX[tourLang] || VR_TX.es; if (quiet !== true) vrSay((innerHeight > innerWidth ? t.rot + ' ' : '') + (walk ? t.walk : t.free) + ' ' + t.ipd, 12);
 }
@@ -2311,7 +2331,7 @@ function vrOff() {
   removeEventListener('deviceorientation', vrOrient);
   vrWake(false); cam.focus = 10; if (free) free.burnBtn = free.ventBtn = false; vrUi.classList.remove('burn', 'vent');
   vr.on = false; vr.go = false; vr.q = null; vr.gz = null; vr.gt = 0; vrRets.forEach(r => (r.firstChild.textContent = '')); stage.classList.remove('vr'); vrUi.hidden = true; vrSay('');
-  cam.fov = vr.fov; cam.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 700 ? 1.25 : 2)); size();
+  cam.fov = vr.fov; cam.updateProjectionMatrix(); renderer.setPixelRatio(Math.min(devicePixelRatio, prCap, innerWidth < 700 ? 1.25 : 2)); size();
   if (walk) { walk.yaw = 0; walk.pitch = 0; }
   try { screen.orientation && screen.orientation.unlock && screen.orientation.unlock(); } catch (e) {}
   document.getElementById('vrBtn').focus();
@@ -2445,6 +2465,28 @@ function size() {
 new MutationObserver(size).observe(document.getElementById('guide'), { attributes: true, attributeFilter: ['hidden'] });
 const ro = new ResizeObserver(size); ro.observe(cv); size();
 const gameOpen = () => Object.values(GAMES).some(g => { const m = g.mod(); return m && m.isOpen; });
+// the shadows are drawn again only when something that casts one has moved, come or gone (or the sun has): most of the time nothing has
+let shSig = '', shN = 0;
+renderer.shadowMap.autoUpdate = false;
+function shadowsIfNeeded() {
+  if (shN++ % 3) return;
+  let q = sun.position.x.toFixed(1) + sun.position.y.toFixed(1);
+  const f = (o, vis) => { vis = vis && o.visible; if (o.isMesh && o.castShadow && vis) { const e = o.matrixWorld.elements; q += '|' + o.id + ',' + e[12].toFixed(2) + ',' + e[13].toFixed(2) + ',' + e[14].toFixed(2) + ',' + e[0].toFixed(2); } if (vis) for (const c of o.children) f(c, vis); };
+  f(scene, true); if (q !== shSig) { shSig = q; renderer.shadowMap.needsUpdate = true; }
+}
+// where the machine cannot keep up, the picture is drawn a little coarser, step by step, until walking is smooth
+// (and if a step does not help, because what holds it back is something else, it is undone and left alone)
+let pace = [], paceT = 0, paceWas = null, paceDone = false;
+function easePace() {
+  if (paceDone) return;
+  const now = performance.now(), d = now - paceT; paceT = now;
+  if (d > 2000 || document.hidden || vr.on) { pace = []; return; }
+  pace.push(d); if (pace.length < 45 && (pace.length < 7 || pace.reduce((a, b) => a + b) < 2500)) return;
+  const mid = pace.sort((a, b) => a - b)[pace.length >> 1], pr = renderer.getPixelRatio(); pace = [];
+  if (paceWas && mid > paceWas.mid * 0.94) { prCap = paceWas.pr; renderer.setPixelRatio(prCap); size(); paceDone = true; return; }
+  paceWas = null;
+  if (mid > 27 && pr > 0.8) { paceWas = { mid, pr }; prCap = Math.max(0.8, pr * 0.82); renderer.setPixelRatio(prCap); size(); }
+}
 function loop() {
   if (free && gameOpen()) { free.last = performance.now(); requestAnimationFrame(loop); return; }   // a mini-game covers the view: leave it the whole machine
   if (anim) {
@@ -2457,6 +2499,7 @@ function loop() {
   if (walk && route) stepWalk(); else if (free) stepFree(); else ctl.update();
   if (vr.on) vrAfter();
   bal.g.visible = !!(free || walk) && soloBtn.getAttribute('aria-pressed') !== 'true';   // the balloon is there only on foot
+  shadowsIfNeeded(); easePace();
   portalPass();
   if (vr.on) vrRender(); else renderer.render(scene, cam);
   requestAnimationFrame(loop);
