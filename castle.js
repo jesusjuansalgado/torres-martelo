@@ -1021,9 +1021,9 @@
       // the big window to the courtyard, with its iron balustrade, opens at the back of a deep embrasure with a stone seat
       // on each side, reached off the flight that climbs past it; above it the paired lights sit at the back of a vaulted
       // embrasure with one seat; the south wall has only a single tall slit; the top door (photo from the wall walk) opens in the west face, towards
-      // the great chimney, onto the wall walk of the south-west curtain, from a short gallery along the west wall
+      // the great chimney, onto the wall walk of the south-west curtain, in line with it and near its parapet, from a short gallery along the west wall
       const KA = { v: KEEPWAY.v, w: KEEPWAY.w, h: 2.45 };   // the inner arch of the way in
-      const KTOP = {}, BW = { s: 3.33, y: 4.45, w: 1.5, h: 2.15 }, TD = { v: 2.2, y: Y2 + 0.54, w: 0.9, h: 1.95 }, ufW = v => 0;   // ufW: the west face
+      const KTOP = {}, BW = { s: 3.33, y: 4.45, w: 1.5, h: 2.15 }, TD = { v: 3.25, y: Y2 + 0.54, w: 0.9, h: 1.95 }, ufW = v => 0;   // ufW: the west face
       room(at, ry, u0, u1, v0, v1, Y0, YC, { floor: 'tile', wall: 'intstone', ceil: 'woodI', ceilHole: [2.36, 3.21, 1.9, 3.95], holes: [
         { side: 'dA', ...BW, depth: 0.62, seats: 0.28, lights: [{ s: BW.s, y: BW.y + 0.02, w: 0.92, h: 1.72 }], lightDepth: 0.34 },
         // up above it, the paired round-headed lights split by a stone column, at the back of a vaulted embrasure with one
@@ -1037,7 +1037,7 @@
       // wooden steps up from the west gallery, inside the thickness of the wall, to the sill of the top door
       for (let k = 1; k <= 3; k++) b('woodfloor', u0 - 0.15 - (k - 1) * 0.29, TD.v, Y2 - 0.02, 0.29, 0.18 * k + 0.02, TD.w - 0.02);
       // outside: the round-arched top door from the wall walk (photo), up three solid wooden steps with iron handrails,
-      // its green leaf ajar
+      // its green leaf standing open
       {
         const ee = edgesOf(DATA.towerS).find(e => Math.abs(e.a[0] - 0.56) < 0.01 && Math.abs(e.a[1] - 16.1) < 0.01);
         const uf = ufW(TD.v), f = at(uf, TD.v), t = (f[0] - ee.a[0]) * ee.dx + (f[1] - ee.a[1]) * ee.dz;
@@ -1051,8 +1051,7 @@
           const L = Math.hypot(A[0] - Bp[0], A[1] - Bp[1]), g = new THREE.BoxGeometry(L, 0.04, 0.04); g.rotateZ(Math.atan2(Bp[1] - A[1], Bp[0] - A[0]));
           const c = at((A[0] + Bp[0]) / 2, v); add('iron', g, c[0], (A[1] + Bp[1]) / 2 + 0.95, c[1], ry);
         }
-        const hg = [uf - 0.06, TD.v + TD.w / 2], th = Math.PI / 6;
-        b('doorG', hg[0] - Math.cos(th) * 0.42, hg[1] - Math.sin(th) * 0.42, TD.y, 0.85, TD.h - 0.3, 0.05, -th);
+        b('doorG', uf + 0.52, TD.v + TD.w / 2 - 0.04, TD.y, 0.8, TD.h - 0.42, 0.05);   // (photo: it opens inwards, back against the right-hand side)
         Object.assign(KTOP, { topOut: at(uf - 1.3, TD.v), topMid: at(uf + 0.45, TD.v), topIn: at(u0 + 0.45, TD.v), topView: at(4.0, 2.6),
           topY: TD.y });
       }
@@ -1617,13 +1616,11 @@
           const Po = v => { const c = along(ke, kt(KD) + v.x, 0.005); return [c[0], yo + v.y, c[1]]; }, Pn = v => { const c = A.q(sg * v.x); return [c[0], A.y + v.y, c[1]]; };
           for (let i = 0; i < o.length - 1; i++) { const a = Po(o[i]), b = Po(o[i + 1]), c = Pn(n[i]), d = Pn(n[i + 1]); tris(i ? 'intstone' : 'stone3', [a, b, c, b, d, c, a, c, b, b, c, d]); }
           POI.doorSide = along(ke, kt(KD), 0.55); POI.doorSideMid = along(ke, kt(KD), -0.5); }
-        // over it, the wall walk goes on to the keep's upper door on a stone landing, railed on its open sides
-        { const [x, z] = along(ke, kt(2.3), 0.72); box('stone2', 1.5, 0.28, 1.5, x, Hs.walk - 0.265, z, ke.ry);
-          const rail = (A, B) => { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), r = Math.atan2(-(B[1] - A[1]), B[0] - A[0]), n = Math.max(1, Math.round(L / 1.3));
-            for (let k = 0; k <= n; k++) box('iron', 0.05, 1.0, 0.05, A[0] + (B[0] - A[0]) * k / n, Hs.walk, A[1] + (B[1] - A[1]) * k / n, r);
-            for (const h of [0.5, 0.95]) box('iron', L, 0.045, 0.045, (A[0] + B[0]) / 2, Hs.walk + h, (A[1] + B[1]) / 2, r); };
-          const c1 = along(ke, kt(3.0), 1.42), c2 = along(ke, kt(2.3), 1.42);
-          rail(along(ke, kt(3.0), 0.05), c1); rail(c1, c2); rail(c2, Pt(1.65, -GD + 0.08)); }
+        // over it, the railing along the inner edge of the wall walk runs straight on to the keep's wall, beside the steps of its upper door (photo from the walk)
+        { const A = Pt(1.65, -GD + 0.08), k = 0.06 - ((A[0] - ke.a[0]) * ke.ox + (A[1] - ke.a[1]) * ke.oz), m = k / (e.dx * ke.ox + e.dz * ke.oz), B = [A[0] + e.dx * m, A[1] + e.dz * m];
+          const L = Math.hypot(B[0] - A[0], B[1] - A[1]), r = Math.atan2(-(B[1] - A[1]), B[0] - A[0]), n = Math.max(1, Math.round(L / 1.3));
+          for (let k = 0; k <= n; k++) box('iron', 0.05, 1.0, 0.05, A[0] + (B[0] - A[0]) * k / n, Hs.walk, A[1] + (B[1] - A[1]) * k / n, r);
+          for (const h of [0.5, 0.95]) box('iron', L, 0.045, 0.045, (A[0] + B[0]) / 2, Hs.walk + h, (A[1] + B[1]) / 2, r); }
         // on the left (visitors' photos) the foot of the great chimney: first a green door glazed in small panes, then an
         // ashlar pier under a corbelled lintel that carries the block above, a lamp, and a carved wooden knight in front,
         // kneeling on a boulder on a log, both hands on his sword
