@@ -1720,12 +1720,23 @@
         { const q = rectS(W2, OV); q.holes.push(holeOf(pointed(1.56, 3.0, 2.0)));
           const [x, z] = Pt(0, -GD); add('stone', new THREE.ExtrudeGeometry(q, { depth: GD - 0.3, bevelEnabled: false, curveSegments: 12 }), x, g, z, fr); }
         extrude('stone', [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([a, b]) => Pt(a * GATE.hw, -b * GD)), g + OV, Hs.walk, false);
-        // floor: granite slabs all the way, from the door to the arch
+        // floor (photo from the way in): river cobbles, with a line of broad granite slabs down the middle from the door to the arch and
+        // large flags before the arch
         const inWay = (x, z) => { if (inside(x, z, DATA.pass)) return true; const dx = x - S0[0], dz = z - S0[1], u = dx * e.dx + dz * e.dz, v = dx * e.ox + dz * e.oz - 0.3; return Math.abs(u) < 0.95 && v < 0 && v > -GD - 0.3; };
         { const st = 0.2, L = [];
           for (let x = -4; x < 3; x += st) for (let z = 7.5; z < 16.2; z += st) if (inWay(x + st / 2, z + st / 2)) {
             const q = (a, b) => [a, F(a, b), b], A = q(x, z), B = q(x + st, z), C = q(x, z + st), D = q(x + st, z + st); L.push(A, C, B, B, C, D); }
-          tris('stone3', L); }
+          tris('cobble', L);
+          const a = Pt(0, -0.05), b = POI.archIn, m = Math.hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / m, (b[1] - a[1]) / m], slabs = [[], [], []], bed = [];
+          let nf = 0;
+          const lay = (S, u0, u1, v0, v1, j, up) => { const n = Math.ceil((u1 - u0) / 0.3), q = (u, v) => { const x = a[0] + d[0] * u - d[1] * v, z = a[1] + d[1] * u + d[0] * v; return [x, F(x, z) + up, z]; };   // u: along the way in, v: across it
+            for (let i = 0; i < n; i++) { const f = u0 + j + (u1 - u0 - 2 * j) * i / n, h = u0 + j + (u1 - u0 - 2 * j) * (i + 1) / n, A = q(f, v0 + j), B = q(f, v1 - j), C = q(h, v1 - j), D = q(h, v0 + j); S.push(A, C, D, A, B, C); } };
+          const flag = (u0, u1, v0, v1) => { lay(slabs[nf++ % 3], u0, u1, v0, v1, 0.014, 0.02); lay(bed, u0, u1, v0, v1, 0, 0.008); };   // three tones by turns, on a bed whose dark shows in the joints
+          let u = 0; const U1 = m - 1.15;
+          for (let k = 0; u < U1 - 0.01; k++) { const l = 0.42 + 0.2 * hash3(k, 3, 7), end = U1 - u - l < 0.3 ? U1 : u + l; flag(u, end, -0.43 - 0.05 * hash3(k, 5, 1), 0.43 + 0.05 * hash3(k, 9, 2)); u = end; }
+          for (const [u0, u1, v0, v1] of [[U1, m - 0.55, -0.85, -0.1], [U1, m - 0.55, -0.1, 0.8], [m - 0.55, m + 0.02, -0.8, 0.25], [m - 0.55, m + 0.02, 0.25, 0.8]]) flag(u0, u1, v0, v1);
+          for (const S of [...slabs, bed]) for (let i = 0; i < S.length; i += 3) { const [A, B, C] = [S[i], S[i + 1], S[i + 2]]; if ((B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]) < 0) { S[i + 1] = C; S[i + 2] = B; } }
+          slabs.forEach((S, i) => tris('losa' + i, S)); tris('losaJ', bed); }
         { const strip = (key, P, w, up) => { const L = []; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25), l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l * w / 2, nz = (b[0] - a[0]) / l * w / 2;
               for (let k = 0; k < n; k++) { const at = (f, sd) => { const x = a[0] + (b[0] - a[0]) * f + sd * nx, z = a[1] + (b[1] - a[1]) * f + sd * nz; return [x, F(x, z) + up, z]; };
                 const A = at(k / n, 1), B = at(k / n, -1), C = at((k + 1) / n, 1), D = at((k + 1) / n, -1); L.push(A, C, B, C, D, B); } } tris(key, L); };
@@ -1763,7 +1774,7 @@
           for (const h of [0.5, 0.95]) box('iron', L, 0.045, 0.045, (A[0] + B[0]) / 2, Hs.walk + h, (A[1] + B[1]) / 2, r); }
         // on the left (visitors' photos) the foot of the great chimney: first a green door glazed in small panes, then an
         // ashlar pier under a corbelled lintel that carries the block above, a lamp, and a carved wooden knight in front,
-        // kneeling on a boulder on a log, both hands on his sword
+        // behind a boulder on a round of oak, both hands on his sword
         {
           const q = Math.SQRT1_2, cr = Math.PI / 4, L = (t, o) => [-2.93 + q * t + q * (0.9 + o), 10.97 - q * t + q * (0.9 + o)];
           const put = (key, w, h, d, t, o, y) => { const [x, z] = L(t, o); box(key, w, h, d, x, y, z, cr); }, fd = F(...L(-1.0, 0.2));
@@ -1775,28 +1786,11 @@
           put('stone', 3.4, Hs.walk - fd - 2.45, 0.3, 0, 0.14, fd + 2.45);         // and the block it carries
           put('white', 0.16, 0.24, 0.1, -0.35, 0.34, fd + 2.7);                    // the lamp
           const g = F(...L(0.15, 0.55));
-          { const [kx, kz] = L(0.15, 0.55), wd = 'chair';
+          { const [kx, kz] = L(0.15, 0.55);
             // local frame: f forward (towards the gate), r to his side
             const ka = Math.atan2(e.ox, e.oz) + 0.35, fx = Math.sin(ka), fz = Math.cos(ka), K = (r, f) => [kx + r * fz + f * fx, kz - r * fx + f * fz];
-            const ball = (r, y, f, a, b, c, key = wd) => { const G = new THREE.SphereGeometry(1, 12, 9); G.scale(a, b, c); const [x, z] = K(r, f); add(key, G, x, g + y, z, ka); };
-            const limb = (p, q, r0, r1) => { const A = new THREE.Vector3(K(p[0], p[2])[0], g + p[1], K(p[0], p[2])[1]), B = new THREE.Vector3(K(q[0], q[2])[0], g + q[1], K(q[0], q[2])[1]), D = B.clone().sub(A);
-              const G = new THREE.CylinderGeometry(r1, r0, D.length(), 9); G.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.normalize()))); G.translate((A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2); push(wd, G); };
-            const slab = (key, r, y, f, w, h, d) => { const [x, z] = K(r, f); box(key, w, h, d, x, g + y, z, ka); };
-            add('wood', new THREE.CylinderGeometry(0.29, 0.31, 0.14, 14), kx, g + 0.07, kz, 0);     // the log
-            ball(0, 0.32, 0.1, 0.2, 0.22, 0.17);                                                     // the boulder, with the carver's name
-            limb([-0.1, 0.14, -0.1], [-0.09, 0.62, -0.06], 0.085, 0.1); limb([0.12, 0.14, -0.06], [0.1, 0.62, -0.04], 0.085, 0.1);   // legs
-            limb([0, 0.54, -0.05], [0, 0.76, -0.05], 0.21, 0.15);                                    // skirt of the mail coat
-            ball(0, 0.92, -0.05, 0.185, 0.23, 0.14);                                                 // breastplate
-            for (const sd of [-1, 1]) {
-              ball(sd * 0.21, 1.06, -0.05, 0.095, 0.08, 0.1); ball(sd * 0.235, 0.99, -0.05, 0.08, 0.06, 0.09);   // pauldrons, in two plates
-              limb([sd * 0.235, 1.0, -0.05], [sd * 0.25, 0.8, 0.0], 0.06, 0.055);                    // upper arm
-              limb([sd * 0.25, 0.8, 0.0], [sd * 0.05, 0.84, 0.19], 0.06, 0.05);                      // forearm, in to the hilt
-              ball(sd * 0.045, 0.84, 0.2, 0.05, 0.05, 0.05); }                                       // hands
-            limb([0, 1.1, -0.05], [0, 1.2, -0.05], 0.12, 0.09);                                      // gorget
-            ball(0, 1.3, -0.04, 0.115, 0.15, 0.13); ball(0, 1.38, -0.05, 0.11, 0.12, 0.125);         // helm, coming to a blunt point
-            slab('dark', 0, 1.345, 0.045, 0.17, 0.008, 0.09);                                        // the edge of the visor
-            for (let k = -3; k <= 3; k++) slab('dark', k * 0.022, 1.255, 0.079 - Math.abs(k) * 0.006, 0.007, 0.07, 0.02);   // and its slits
-            slab(wd, 0, 0.5, 0.22, 0.05, 0.36, 0.02); slab(wd, 0, 0.86, 0.22, 0.2, 0.035, 0.035); slab(wd, 0, 0.89, 0.22, 0.03, 0.13, 0.03); slab(wd, 0, 1.0, 0.22, 0.055, 0.05, 0.045); }   // the sword, point on the boulder
+            POI.knight = { at: [kx, g, kz], ry: ka };                                                // the carving itself is a mesh of its own (caballero.json)
+            for (const [r, f, w, h] of [[0.02, 0.03, 0.46, 0.5], [0, 0, 0.42, 1.4]]) { const [x, z] = K(r, f); box('guard', w, h, w * 0.8, x, g, z, ka); } }
         }
         POI.openWay = F; POI.doorIn = Pt(0, -1.0); POI.doorView = Pt(0, -2.75); POI.doorLook = (() => { const [x, z] = Pt(0, 1.5); return [x, g + 1.75, z]; })();
       }
@@ -2052,7 +2046,7 @@
   }
 
   const COLORS = {
-    stone: '#a9a49a', stone2: '#8a857b', stone3: '#b8b2a5', moat: '#8a857b', moatC: '#b8b2a5', cobble: '#8f897c', ground: '#6f8f4a',
+    stone: '#a9a49a', stone2: '#8a857b', stone3: '#b8b2a5', moat: '#8a857b', moatC: '#b8b2a5', cobble: '#8f897c', losa0: '#a9a69e', losa1: '#b5b1a7', losa2: '#9a978f', losaJ: '#3a382f', ground: '#6f8f4a',
     road: '#55575a', path: '#a89a7c', flags: '#9a958c', footing: '#928b7e', post: '#3b1a12', paving: '#a7a196', wood: '#6b5a44', bench: '#ffffff', deck: '#ffffff', roof: '#b4603f', roof2: '#9c5a45', glassT: '#d6e6ea', dressed: '#cdc6b6', rubble: '#8f897f', lightC: '#ffffff', doorG: '#3e7d6f', doorGi: '#4b8c7d', barro: '#9c4f33', placa: '#ffffff', vista: '#ffffff', rail: '#b39a78', rust: '#7b4a2e', steel: '#3c3f41',
     // interiors
     tile: '#b8673f', intwall: '#dcd8ce', intwallY: '#cbb873', intstone: '#bdb3a2', woodfloor: '#8c6a47', beam: '#4b3b2c', loomwood: '#b0602c',
