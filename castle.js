@@ -1577,28 +1577,17 @@
     }
 
     // courtyard: the base of the early tower, marked out in the paving (photo from a window of the keep, its plan checked
-    // against the 6 cm orthophoto): broad bands of flat, irregular slabs between kerbs of cut stone where its walls stood,
-    // square to north, and cobbles between them. The south, north and east bands are seen in the photo; the east one runs
-    // on to the north curtain. (No sight of a west one, so none is drawn)
+    // against the 6 cm orthophoto): broad bands of flat, irregular slabs where its walls stood, square to north, and
+    // cobbles between them. The south, north and east bands are seen in the photo (no sight of a west one, so none is drawn).
+    // The north and east bands meet in the stone kist below, each exactly as wide as the kist
+    const KIST = { x0: 7.5, x1: 9.5, z0: -4.45, z1: -1.7 };
     {
-      const band = (key, y, P) => {   // a strip of flat quads between two lines of points
-        const L = [];
-        for (let i = 0; i < P.length - 1; i++) { const [a, b] = P[i], [c, d] = P[i + 1], v = q => [q[0], y, q[1]]; L.push(v(a), v(b), v(c), v(c), v(b), v(d)); }
-        const n = (L[1][2] - L[0][2]) * (L[2][0] - L[0][0]) - (L[1][0] - L[0][0]) * (L[2][2] - L[0][2]);
-        if (n < 0) for (let i = 0; i < L.length; i += 3) { const t = L[i + 1]; L[i + 1] = L[i + 2]; L[i + 2] = t; }   // facing up
-        tris(key, L);
-      };
-      const strip = (P, k, y) => {     // the slabs, and a kerb along each side
-        const mix = (a, b, d) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [a[0] + (b[0] - a[0]) * d / l, a[1] + (b[1] - a[1]) * d / l]; };
-        band('footing', y, P);
-        if (k[0]) band('stone2', y + 0.006, P.map(([a, b]) => [a, mix(a, b, 0.17)]));
-        if (k[1]) band('stone2', y + 0.006, P.map(([a, b]) => [mix(b, a, 0.17), b]));
-      };
-      strip([[[-3.9, 4.75], [-3.9, 6.45]], [[7.65, 4.75], [7.65, 6.45]]], [1, 1], 0.012);          // south
-      strip([[[-0.6, -3.95], [-0.6, -2.7]], [[7.45, -3.95], [7.45, -2.7]]], [1, 1], 0.012);        // north
-      strip([[[8.35, -9.2], [9.95, -9.2]], [[7.6, -1.7], [9.3, -1.7]], [[7.65, 6.45], [9.35, 6.45]]], [1, 1], 0.016);   // east
+      const { x0, x1, z0, z1 } = KIST, y = 0.014, band = (a, b, c, d) => tris('footing', [[a, y, b], [a, y, d], [c, y, b], [c, y, b], [a, y, d], [c, y, d]]);   // from corner a, b to corner c, d
+      band(-3.9, 4.75, x0, 6.45);                                   // south
+      band(-1.0, z0, x0, z1);                                       // north
+      band(x0, z1, x1, 6.45);                                       // east
     }
-    // on the bands' north-east corner, a kist of rough granite slabs set on edge, a little askew, with bare earth inside, and a
+    // where the north and east bands meet, a kist of rough granite slabs set on edge, with bare earth inside, and a
     // rust-red sign post at its corner. Sign: "Cimentos dun antigo castelo"
     {
       const slab = (a, b, h, t, sd) => {
@@ -1610,9 +1599,10 @@
         const n = g.toNonIndexed(); n.computeVertexNormals();
         add('stone2', n, (a[0] + b[0]) / 2, h / 2 - 0.12, (a[1] + b[1]) / 2, Math.atan2(-(b[1] - a[1]), b[0] - a[0]));
       };
-      const NW = [7.25, -4.35], NE = [9.3, -4.45], SE = [9.5, -1.85], SW = [7.6, -1.8];
-      slab(NW, [9.4, -4.45], 0.6, 0.36, 1); slab([9.33, -4.3], [9.5, -1.95], 0.62, 0.34, 2); slab([7.55, -1.8], [9.68, -1.85], 0.66, 0.42, 3); slab([7.2, -4.55], [7.55, -1.95], 0.64, 0.28, 4);
-      extrude('earth', [NW, NE, SE, SW], 0, 0.03);
+      const { x0, x1, z0, z1 } = KIST, T = 0.36, h = T / 2;
+      slab([x0, z0 + h], [x1, z0 + h], 0.6, T, 1); slab([x0, z1 - h], [x1, z1 - h], 0.66, T, 3);
+      slab([x1 - h, z0 + T - 0.04], [x1 - h, z1 - T + 0.04], 0.62, T, 2); slab([x0 + h, z0 + T - 0.04], [x0 + h, z1 - T + 0.04], 0.64, T, 4);
+      extrude('earth', [[x0 + h, z0 + h], [x1 - h, z0 + h], [x1 - h, z1 - h], [x0 + h, z1 - h]], 0, 0.03);
       box('rust', 0.13, 0.92, 0.1, 7.25, 0, -1.5, 0.35); add('plate', new THREE.BoxGeometry(0.2, 0.02, 0.24), 7.25, 0.95, -1.5, 0.35, 0.6);
     }
     function ribbonFlat(key, pts, w, y) {
